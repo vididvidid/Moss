@@ -15,6 +15,7 @@ import { host_policy } from './settings.js';
 const ICON_SIZES = [16, 48, 128];
 const POPUP_HTML = 'src/export/popup.html';
 const POPUP_JS = 'src/export/popup.js';
+const SIDE_PANEL_FILES = ['sidepanel.html', 'sidepanel.css', 'sidepanel.js', 'frame.html', 'frame.js'];
 
 /*
  * chrome_version(version) -> a version Chrome accepts: up to 4 numbers, each ≤ 65535
@@ -135,6 +136,14 @@ export async function export_extension(script, args) {
         manifest.action.default_popup = 'popup.html';
         add('popup.html', await sources.text(POPUP_HTML), 'menu commands');
         add('popup.js', await sources.text(POPUP_JS), 'menu commands');
+    }
+
+    if (p.host_features.includes('panel')) {
+        manifest.side_panel = { default_path: 'sidepanel/sidepanel.html' };
+        manifest.sandbox = { pages: ['sidepanel/frame.html'] };
+        for (const file of SIDE_PANEL_FILES) {
+            add(`sidepanel/${file}`, await sources.text(`src/sidepanel/${file}`), 'side panel (GM_sidePanel)');
+        }
     }
 
     for (const size of ICON_SIZES) {

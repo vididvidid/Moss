@@ -23,6 +23,7 @@ function port_for(id, frame) {
         }
     });
     port.onDisconnect.addListener(function () {
+        void chrome.runtime.lastError;
         if (frame.port !== port) {
             return;
         }

@@ -92,6 +92,11 @@
                 });
             });
             port.onDisconnect.addListener(function () {
+                // Read it, or Chrome reports "unchecked runtime.lastError" when the page
+                // went into the back/forward cache or was closed.
+                if (chrome.runtime) {
+                    void chrome.runtime.lastError;
+                }
                 detach(conn);
             });
             return conn;

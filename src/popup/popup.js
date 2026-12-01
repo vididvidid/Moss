@@ -205,6 +205,15 @@ async function main() {
     $('open-dashboard').addEventListener('click', function () {
         open_dashboard('');
     });
+    $('open-side-panel').hidden = !chrome.sidePanel;
+    $('open-side-panel').addEventListener('click', function () {
+        // First call in the click: Chrome opens the side panel only during a user gesture.
+        chrome.sidePanel.open({ windowId: popup.tab ? popup.tab.windowId : chrome.windows.WINDOW_ID_CURRENT }).then(function () {
+            window.close();
+        }, function (e) {
+            console.error('Moss: could not open the side panel', e);
+        });
+    });
     $('new-here').addEventListener('click', function () {
         open_dashboard(/^https?:/.test(url) ? `?new=${encodeURIComponent(new URL(url).origin)}` : '?new=');
     });

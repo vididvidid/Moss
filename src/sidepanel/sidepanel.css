@@ -1,0 +1,12 @@
+/* Self-contained (no Moss files), so an exported extension can ship it as is. */
+:root { --bg: #ffffff; --fg: #1d232b; --muted: #6a7480; --line: #dfe4ea; color-scheme: light dark; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #1b1f24; --fg: #e6e9ee; --muted: #9aa4b0; --line: #343b44; }
+}
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; background: var(--bg); color: var(--fg); font: 13px/1.45 system-ui, sans-serif; }
+#bar { padding: 6px 8px; border-bottom: 1px solid var(--line); }
+#bar select { width: 100%; font: inherit; }
+#frame { flex: 1; border: 0; width: 100%; }
+.empty { margin: auto; padding: 24px; text-align: center; color: var(--muted); max-width: 280px; }
+.empty strong { color: var(--fg); }

@@ -28,7 +28,9 @@
     "offscreen",
     "alarms",
     "notifications",
-    "contextMenus"
+    "contextMenus",
+    "debugger",
+    "sidePanel"
   ],
   "optional_permissions": [
     "history",
@@ -45,10 +47,14 @@
   ],
   "sandbox": {
     "pages": [
-      "src/runner/sandbox.html"
+      "src/runner/sandbox.html",
+      "src/sidepanel/frame.html"
     ]
   },
   "content_security_policy": {
     "sandbox": "sandbox allow-scripts allow-forms allow-popups allow-modals; script-src 'self' 'unsafe-inline' 'unsafe-eval'; child-src 'self';"
+  },
+  "side_panel": {
+    "default_path": "src/sidepanel/sidepanel.html"
   }
 }

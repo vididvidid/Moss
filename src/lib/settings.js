@@ -80,6 +80,7 @@ export const SETTINGS = [
     { section: 'Popup', key: 'menu.context_menu', label: 'Show menu commands in the right-click menu', type: 'checkbox', default: true,
         help: 'Scripts with "@run-at context-menu" are always listed there.' },
     { section: 'Popup', key: 'menu.open_moss', label: 'Show "Open Moss" in the right-click menu', type: 'checkbox', default: true },
+    { section: 'Popup', key: 'menu.side_panel', label: 'Show "Moss side panel" in the right-click menu', type: 'checkbox', default: true },
     { section: 'Popup', key: 'popup.on_toggle', label: 'When I switch a script on or off in the popup', type: 'select',
         options: [
             { value: 'reload', label: 'Reload the page' },

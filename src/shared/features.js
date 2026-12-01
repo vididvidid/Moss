@@ -19,6 +19,7 @@
  *     host: boolean;           needs the privileged side (src/shared/host/<name>.js)
  *     permissions: string[];   manifest permissions it needs when bundled with a host
  *     popup: boolean;          needs the toolbar popup in an exported extension
+ *     sidepanel: boolean;      needs Moss's side panel pages in an exported extension
  * }
  */
 
@@ -136,6 +137,33 @@ export const FEATURES = {
         detect: uses_any(['GM[_.]audio']),
         grants: ['GM_audio', 'GM.audio'],
         host: true,
+    },
+    device: {
+        label: 'Device emulation',
+        summary: 'GM_device.set("mobile" | "tablet" | "desktop") — show the script\'s tab as a phone or tablet (@grant GM_device)',
+        api: ['GM_device'],
+        detect: uses_any(['GM[_.]device']),
+        grants: ['GM_device', 'GM.device'],
+        host: true,
+        permissions: ['debugger'],
+    },
+    split: {
+        label: 'Split view',
+        summary: 'GM_split.open / close / data — open a page beside the script\'s tab (Chrome split view, or two windows side by side)',
+        api: ['GM_split'],
+        detect: uses_any(['GM[_.]split']),
+        grants: ['GM_split', 'GM.split'],
+        host: true,
+    },
+    panel: {
+        label: 'Side panel',
+        summary: 'GM_sidePanel.mirror — show part of the script\'s page UI in Chrome\'s side panel, next to the page instead of over it',
+        api: ['GM_sidePanel'],
+        detect: uses_any(['GM[_.]sidePanel']),
+        grants: ['GM_sidePanel', 'GM.sidePanel'],
+        host: true,
+        permissions: ['sidePanel'],
+        sidepanel: true,
     },
     chrome: {
         label: 'Browser APIs',

@@ -25,6 +25,9 @@ import './shared/host/window.js';
 import './shared/host/tab.js';
 import './shared/host/cookie.js';
 import './shared/host/audio.js';
+import './shared/host/device.js';
+import './shared/host/split.js';
+import './shared/host/panel.js';
 import { build, build_relay, plan, with_blocked_pages } from './lib/bundler.js';
 import { parse_meta, url_matches } from './lib/meta.js';
 import { migrate_state, upgrade_examples, SCHEMA_VERSION } from './lib/migrate.js';
@@ -37,6 +40,7 @@ import { apply_update, check_for_update, effective_source } from './lib/updater.
 const RUNNER = 'src/runner/offscreen.html';
 const DASHBOARD = 'src/dashboard/index.html';
 const OPEN_MOSS_ITEM = 'moss-open';
+const SIDE_PANEL_ITEM = 'moss-side-panel';
 const EXAMPLES = ['page-tools.user.js', 'fetch-logger.user.js'];
 const EXAMPLE_MODULES = { 'utils/text': 'src/examples/utils-text.js' };
 const UPDATE_ALARM = 'moss-updates';
@@ -555,6 +559,9 @@ async function rebuild_menus() {
         // Shown even while Moss is off, so it can be switched back on from there.
         chrome.contextMenus.create({ id: OPEN_MOSS_ITEM, title: 'Open Moss', contexts: ['all'] });
     }
+    if (chrome.sidePanel && st.settings['menu.side_panel']) {
+        chrome.contextMenus.create({ id: SIDE_PANEL_ITEM, title: 'Moss side panel', contexts: ['all'] });
+    }
     if (!st.enabled) {
         return;
     }
@@ -638,6 +645,13 @@ if (chrome.contextMenus) {
         if (id === OPEN_MOSS_ITEM) {
             open_dashboard(tab).catch(function (e) {
                 console.error('Moss: could not open the dashboard', e);
+            });
+            return;
+        }
+        if (id === SIDE_PANEL_ITEM && tab) {
+            // Must be called right away: Chrome allows it only during the click.
+            chrome.sidePanel.open({ windowId: tab.windowId }).catch(function (e) {
+                console.error('Moss: could not open the side panel', e);
             });
             return;
         }

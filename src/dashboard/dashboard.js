@@ -1074,7 +1074,7 @@ async function new_module() {
 /*
  * struct import_item { url, label, path, code, meta, error, checked }
  */
-const importer = { items: [] };
+const importer = { items: [], show_other: false };   // show_other: list files that aren't scripts
 
 /*
  * every_select(value, on_change) -> a <select> of update intervals
@@ -1096,6 +1096,7 @@ function every_select(value, on_change) {
  */
 function open_import() {
     importer.items = [];
+    importer.show_other = false;
     $('im-url').value = '';
     $('im-results').replaceChildren();
     $('im-error').textContent = '';
@@ -1142,6 +1143,7 @@ function pick_row(item) {
 function render_picks() {
     let picked = 0;
     let any_code = false;
+    let other = 0;
     const rows = [];
     for (const item of importer.items) {
         if (item.checked) {
@@ -1150,7 +1152,25 @@ function render_picks() {
         if (item.code) {
             any_code = true;
         }
+        // Files without a header (a script's helpers, build sources, data) are only
+        // counted, so a folder shows just the scripts in it.
+        if (item.not_script && !importer.show_other) {
+            other++;
+            continue;
+        }
         rows.push(pick_row(item));
+    }
+    if (other > 0) {
+        rows.push(h('div', { class: 'pick hint' },
+            `${other} other file${other === 1 ? '' : 's'} without a script header ${other === 1 ? 'is' : 'are'} not listed. `,
+            h('button', {
+                class: 'btn',
+                on_click: function (event) {
+                    event.preventDefault();
+                    importer.show_other = true;
+                    render_picks();
+                },
+            }, 'Show')));
     }
     $('im-go').disabled = picked === 0;
     $('im-go').textContent = picked > 1 ? `Import ${picked} scripts` : 'Import';
@@ -1179,7 +1199,7 @@ async function fetch_item(file, token) {
         const code = await fetch_text(file.url, { token: token });
         const parsed = parse_meta(code);
         if (parsed.errors.indexOf(MISSING_HEADER) >= 0) {
-            return Object.assign({}, file, { error: 'Not a script (no "// ==UserScript==" or "// ==Moss==" header).' });
+            return Object.assign({}, file, { not_script: true, error: 'Not a script (no "// ==UserScript==" or "// ==Moss==" header).' });
         }
         const dup = already_imported(file.url);
         return Object.assign({}, file, {
@@ -1221,6 +1241,7 @@ async function lookup() {
             pending.push(fetch_item(f, token));
         }
         importer.items = await Promise.all(pending);
+        importer.show_other = false;
         importer.items.sort(function (a, b) {
             return Number(!!b.code) - Number(!!a.code);
         });
