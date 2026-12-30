@@ -1,7 +1,7 @@
 'use strict';
 
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { cp, lstat, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { basename, dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { plan } from '../src/lib/bundler.js';
 import { export_extension } from '../src/lib/exporter.js';
@@ -76,20 +76,132 @@ async function check_script(path) {
 }
 
 /*
- * build_script(script, output) -> export the script into a new directory
+ * output_entry(path) -> file metadata, or null when absent
  */
-async function build_script(script, output) {
-    const result = await export_extension(script, { sources: SOURCES, settings: SETTINGS });
-    await mkdir(output);
+async function output_entry(path) {
     try {
-        for (const file of result.files) {
-            const path = join(output, file.path);
+        return await lstat(path);
+    } catch (error) {
+        if (error.code !== 'ENOENT') {
+            throw error;
+        }
+        return null;
+    }
+}
+
+/*
+ * publish_files(files, output) -> replace a Moss build after staging the new files
+ */
+async function publish_files(files, output) {
+    const dest = resolve(output);
+    const lock = join(dirname(dest), `.${basename(dest)}.moss-lock`);
+    const inventory = join(dirname(dest), `.${basename(dest)}.moss-files.json`);
+    await mkdir(lock);
+    let retain_stage = false;
+    try {
+        const existing = await output_entry(dest);
+        const previous = new Set();
+        if (existing !== null) {
+            const owner = await output_entry(inventory);
+            if (!existing.isDirectory() || owner === null || !owner.isFile()) {
+                throw new Error(`Output already exists and has no Moss inventory: ${dest}`);
+            }
+            const paths = JSON.parse(await readFile(inventory, 'utf8'));
+            if (!Array.isArray(paths)) {
+                throw new Error(`Invalid Moss inventory: ${inventory}`);
+            }
+            for (const path of paths) {
+                if (typeof path !== 'string') {
+                    throw new Error(`Invalid Moss inventory entry: ${inventory}`);
+                }
+                previous.add(path);
+            }
+        }
+        const stage = await mkdtemp(join(lock, 'stage-'));
+        const next = join(stage, 'next');
+        const backup = join(stage, 'previous');
+        if (existing === null) {
+            await mkdir(next);
+        } else {
+            await cp(dest, next, { recursive: true, verbatimSymlinks: true });
+        }
+        for (const path of previous) {
+            await remove_generated(next, path);
+        }
+        const paths = [];
+        for (const file of files) {
+            const path = await output_file(next, file.path);
+            if (await output_entry(path) !== null) {
+                throw new Error(`Output would overwrite an unmanaged file: ${file.path}`);
+            }
             await mkdir(dirname(path), { recursive: true });
             await writeFile(path, file.content, { flag: 'wx' });
+            paths.push(file.path);
         }
-    } catch (error) {
-        await rm(output, { recursive: true, force: true });
-        throw error;
+        const next_inventory = join(stage, 'inventory.json');
+        await writeFile(next_inventory, JSON.stringify(paths) + '\n');
+        if (existing !== null) {
+            await rename(dest, backup);
+        }
+        let installed = false;
+        try {
+            await rename(next, dest);
+            installed = true;
+            await rename(next_inventory, inventory);
+        } catch (error) {
+            try {
+                if (installed) {
+                    await rename(dest, next);
+                }
+                if (existing !== null) {
+                    await rename(backup, dest);
+                }
+            } catch (restore_error) {
+                retain_stage = true;
+                throw new Error(`Could not restore the output. Recover files from ${stage}: ${restore_error.message}`);
+            }
+            throw error;
+        }
+    } finally {
+        if (!retain_stage) {
+            await rm(lock, { recursive: true, force: true });
+        }
+    }
+}
+
+/*
+ * output_file(root, file) -> a relative build path with no symlink parents
+ */
+async function output_file(root, file) {
+    const parts = file.split('/');
+    let path = root;
+    for (let i = 0; i < parts.length; i++) {
+        const part = parts[i];
+        if (!part || part === '.' || part === '..' || part.includes('\\')) {
+            throw new Error(`Invalid output path: ${file}`);
+        }
+        path = join(path, part);
+        if (i + 1 < parts.length) {
+            const entry = await output_entry(path);
+            if (entry !== null && !entry.isDirectory()) {
+                throw new Error(`Invalid output directory: ${path}`);
+            }
+        }
+    }
+    return path;
+}
+
+/*
+ * remove_generated(root, file) -> remove a previously generated file from staging
+ */
+async function remove_generated(root, file) {
+    const path = await output_file(root, file);
+    const entry = await output_entry(path);
+    if (entry !== null) {
+        if (!entry.isFile()) {
+            throw new Error(`Generated file has been replaced: ${file}`);
+        }
+        await rm(path);
     }
 }
 
@@ -108,7 +220,8 @@ async function main() {
     try {
         const script = await check_script(path);
         if (command === 'build') {
-            await build_script(script, output);
+            const result = await export_extension(script, { sources: SOURCES, settings: SETTINGS });
+            await publish_files(result.files, output);
             console.log(output);
         } else {
             console.log(`${path}: ${parse_meta(script.code).meta.name}`);
