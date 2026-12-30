@@ -53,4 +53,10 @@ async function render() {
     }
 }
 
+chrome.storage.onChanged.addListener(function (changes, area) {
+    if (area === 'local' && changes.entries) {
+        render();
+    }
+});
+
 render();

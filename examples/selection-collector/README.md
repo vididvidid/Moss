@@ -30,3 +30,7 @@ The default keyboard shortcut is **Ctrl+Shift+Y** or **Command+Shift+Y** on
 macOS. Chromium can reassign it in `chrome://extensions/shortcuts`. It uses
 `activeTab` and `scripting` to read the current selection after you press the
 shortcut. No entry is created for an empty selection.
+
+The collector also appears in Chromium’s side panel menu. Open it, save an
+entry using the context menu, and verify the side panel updates. Close and
+reopen it to check that it reads the stored list.

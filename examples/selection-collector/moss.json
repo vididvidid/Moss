@@ -8,7 +8,8 @@
             "contextMenus",
             "storage",
             "activeTab",
-            "scripting"
+            "scripting",
+            "sidePanel"
         ],
         "commands": {
             "save-selection": {
@@ -18,6 +19,9 @@
                 },
                 "description": "Save the selected text"
             }
+        },
+        "side_panel": {
+            "default_path": "popup.html"
         }
     },
     "entries": [

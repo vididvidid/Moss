@@ -6,7 +6,8 @@
         "contextMenus",
         "storage",
         "activeTab",
-        "scripting"
+        "scripting",
+        "sidePanel"
     ],
     "background": {
         "service_worker": "worker.js",
@@ -27,5 +28,8 @@
             },
             "description": "Save the selected text"
         }
+    },
+    "side_panel": {
+        "default_path": "popup.html"
     }
 }
