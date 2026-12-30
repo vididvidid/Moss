@@ -139,7 +139,7 @@ function diagnostic_error(diagnostics) {
 }
 
 /*
- * check_script(path, sources) -> read and validate a Moss or userscript file
+ * check_script(path, sources) -> validated script and compatibility warnings
  */
 async function check_script(path, sources) {
     const code = await readFile(path, 'utf8');
@@ -176,7 +176,7 @@ async function check_script(path, sources) {
     for (const resource of parse_resources(parsed.meta)) {
         await sources.resource(resource.url);
     }
-    return script;
+    return { script: script, warnings: result.warnings };
 }
 
 /*
@@ -330,8 +330,8 @@ async function init_starter(name, output) {
  */
 async function export_script(path, inputs) {
     const sources = file_sources(path, inputs);
-    const script = await check_script(path, sources);
-    return export_extension(script, { sources: sources, settings: SETTINGS });
+    const checked = await check_script(path, sources);
+    return export_extension(checked.script, { sources: sources, settings: SETTINGS });
 }
 
 /*
@@ -459,10 +459,10 @@ async function main() {
             }
         } else if (extname(path) === '.json') {
             const result = await export_input(path, new Map());
-            print_check(path, result.manifest.name, json);
+            print_check(path, result.manifest.name, json, []);
         } else {
-            const script = await check_script(path, file_sources(path, new Map()));
-            print_check(path, parse_meta(script.code).meta.name, json);
+            const checked = await check_script(path, file_sources(path, new Map()));
+            print_check(path, parse_meta(checked.script.code).meta.name, json, checked.warnings);
         }
     } catch (error) {
         if (json) {
@@ -479,13 +479,16 @@ async function main() {
 }
 
 /*
- * print_check(path, name, json) -> display a successful check
+ * print_check(path, name, json, warnings) -> display a successful check and its warnings
  */
-function print_check(path, name, json) {
+function print_check(path, name, json, warnings) {
     if (json) {
-        console.log(JSON.stringify({ ok: true, path: path, name: name, diagnostics: [] }));
+        console.log(JSON.stringify({ ok: true, path: path, name: name, diagnostics: [], warnings: warnings }));
     } else {
         console.log(`${path}: ${name}`);
+        for (const warning of warnings) {
+            console.warn(`${path}: ${warning}`);
+        }
     }
 }
 

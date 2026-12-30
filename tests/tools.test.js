@@ -129,3 +129,30 @@ test('check: published examples pass and a damaged example names its file', func
         rmSync(dir, { recursive: true, force: true });
     }
 });
+
+test('check: unsupported grants warn without disabling the script', function () {
+    const dir = mkdtempSync(join(tmpdir(), 'moss-grants-'));
+    try {
+        const path = join(dir, 'grants.user.js');
+        writeFileSync(path, [
+            '// ==UserScript==',
+            '// @name Grant compatibility',
+            '// @match https://example.test/*',
+            '// @grant GM_device',
+            '// @grant GM_split',
+            '// @grant GM.xmlHttpRequest',
+            '// @grant GM_getValue',
+            '// ==/UserScript==',
+        ].join('\n'));
+        const result = spawnSync(process.execPath, [CLI, 'check', path, '--json'], { encoding: 'utf8' });
+        assert.equal(result.status, 0, result.stderr);
+        const data = JSON.parse(result.stdout);
+        assert.equal(data.ok, true);
+        assert.deepEqual(data.diagnostics, []);
+        assert.equal(data.warnings.length, 2);
+        assert.match(data.warnings[0], /GM_device/);
+        assert.match(data.warnings[1], /GM_split/);
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+});

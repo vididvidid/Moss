@@ -29,6 +29,19 @@ import { file_extension } from './formats.js';
 import { meta_block, parse_meta, parse_resources, targets } from './meta.js';
 import { ALL_API, CHROME_PERMISSION, FEATURES, RUNTIME_CORE, RUNTIME_RELAY, runtime_feature, runtime_transport } from '../shared/features.js';
 
+const GM_GRANTS = new Set();
+for (const api_name of ALL_API) {
+    if (api_name.startsWith('GM_')) {
+        GM_GRANTS.add(api_name);
+        GM_GRANTS.add('GM.' + api_name.slice(3));
+    }
+}
+for (const feature of Object.values(FEATURES)) {
+    for (const grant of feature.grants || []) {
+        GM_GRANTS.add(grant);
+    }
+}
+
 export const MOSS_VERSION = '0.2.0';
 const REQUIRE_RE = /\brequire\(\s*(['"])([^'"\n]+)\1\s*\)/g;
 
@@ -153,6 +166,11 @@ export async function plan(script, args) {
     const meta = parsed.meta;
     const errors = parsed.errors;
     const warnings = parsed.warnings;
+    for (const grant of new Set(meta.grant)) {
+        if (/^GM[_.]/.test(grant) && !GM_GRANTS.has(grant)) {
+            warnings.push(`Moss does not provide the requested grant "${grant}". Features that use it may be unavailable.`);
+        }
+    }
     const opt = with_blocked_pages(script.options || {}, settings);
     const mode = opt.sandbox || meta.sandbox;
     const inject = opt.inject || meta.inject;
