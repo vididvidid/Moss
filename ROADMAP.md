@@ -73,7 +73,7 @@ Start from the existing `src/modules/moss/ui/` implementations. For each preview
 - [x] **D6** Add a form preview with one required field. Submit empty, correct it, and submit again. Verify one accessible error followed by one successful submission.
 - [x] **D7** Introduce shared spacing, color, typography and focus tokens in the existing UI core. Apply them to the button first. Verify readable labels and visible focus in both light and dark modes.
 - [x] **D8** Add hostile page CSS to the fixture. Verify the injected panel remains usable and mounting it leaves the host page’s own button styled as before.
-- [ ] **D9** Apply the verified tokens to the remaining previews one component per change. Check reduced motion for animated controls and a 320px-wide popup layout for clipping.
+- [x] **D9** Apply the verified tokens to the remaining previews one component per change. Check reduced motion for animated controls and a 320px-wide popup layout for clipping.
 
 ## E · Build a selection collector in working increments
 

@@ -11,15 +11,15 @@
 const core = require('moss/ui/core');
 
 core.style('form', [
-    '.form { display: flex; flex-direction: column; gap: 12px; }',
-    '.field { display: flex; flex-direction: column; gap: 4px; }',
-    '.field.check { flex-direction: row; align-items: center; gap: 8px; }',
+    '.form { display: flex; flex-direction: column; gap: var(--space-3); }',
+    '.field { display: flex; flex-direction: column; gap: var(--space-1); }',
+    '.field.check { flex-direction: row; align-items: center; gap: var(--space-2); }',
     '.field label { font-weight: 600; font-size: 12px; }',
     '.field .hint { color: var(--muted); font-size: 12px; }',
     '.field input:not([type=checkbox]), .field select, .field textarea { font: inherit; color: var(--fg); background: var(--bg);',
     '  border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; width: 100%; }',
     '.field textarea { min-height: 70px; resize: vertical; }',
-    '.field input:focus, .field select:focus, .field textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }',
+    '.field input:focus, .field select:focus, .field textarea:focus { outline: var(--focus-width) solid var(--focus-color); outline-offset: -1px; }',
     '.field input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; }',
 ].join('\n'));
 
