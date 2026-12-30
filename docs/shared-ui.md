@@ -39,3 +39,9 @@ a floating panel. Actions take `label`, `on_click`, and an optional
 `variant`. Use the returned `close()` to remove it. **Panel** mounts or
 closes the preview. Mount it repeatedly and check **Count in panel** responds
 once per click.
+
+Use `modal({ title, body, actions, dismiss_value })` for a dialog. Its promise
+resolves with the selected action value or the dismissal value. The module
+also exports `alert`, `confirm`, and `prompt`. Open **Open dialog** with Enter,
+then use Tab and Escape. Tab should stay within the dialog and Escape should
+return focus to its opener.

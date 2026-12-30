@@ -28,6 +28,9 @@ function modal(opts) {
     return new Promise(function (resolve) {
         const actions = opts.actions || [{ label: 'OK', value: true, variant: 'primary' }];
         const dismiss_value = opts.dismiss_value === undefined ? null : opts.dismiss_value;
+        const layer = core.layer('modals');
+        const root = core.root();
+        const opener = root.activeElement || document.activeElement;
         let backdrop = null;
 
         /*
@@ -36,16 +39,37 @@ function modal(opts) {
         function done(value) {
             document.removeEventListener('keydown', on_key, true);
             backdrop.remove();
+            if (opener && opener.isConnected) {
+                opener.focus();
+            }
             resolve(value);
         }
 
         /*
-         * on_key(event) — Escape dismisses
+         * on_key(event) — Escape dismisses and Tab stays within the active dialog
          */
         function on_key(event) {
+            if (layer.lastElementChild !== backdrop) {
+                return;
+            }
             if (event.key === 'Escape') {
+                event.preventDefault();
                 event.stopPropagation();
                 done(dismiss_value);
+            } else if (event.key === 'Tab') {
+                const controls = [];
+                for (const control of dialog.querySelectorAll('a[href], button, input, select, textarea, [tabindex]')) {
+                    if (control.tabIndex >= 0 && !control.matches(':disabled') && control.getClientRects().length > 0) {
+                        controls.push(control);
+                    }
+                }
+                const current = root.activeElement;
+                const end = event.shiftKey ? controls[0] : controls[controls.length - 1];
+                if (current === end || !controls.includes(current)) {
+                    event.preventDefault();
+                    const next = event.shiftKey ? controls[controls.length - 1] : controls[0];
+                    (next || dialog).focus();
+                }
             }
         }
 
@@ -55,7 +79,7 @@ function modal(opts) {
                 done(typeof action.value === 'function' ? action.value() : action.value);
             }, { variant: action.variant }));
         }
-        const dialog = core.h('div', { class: 'modal', role: 'dialog' },
+        const dialog = core.h('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': opts.title || 'Dialog', tabindex: -1 },
             opts.title ? core.h('h2', null, opts.title) : null,
             core.h('div', { class: 'modal-body' }, opts.body),
             core.h('div', { class: 'modal-actions' }, buttons));
@@ -69,10 +93,12 @@ function modal(opts) {
         }, dialog);
 
         document.addEventListener('keydown', on_key, true);
-        core.layer('modals').appendChild(backdrop);
+        layer.appendChild(backdrop);
         const focus = backdrop.querySelector('input, textarea, select') || buttons[buttons.length - 1];
         if (focus) {
             focus.focus();
+        } else {
+            dialog.focus();
         }
     });
 }

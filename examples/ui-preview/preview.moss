@@ -7,6 +7,7 @@
 //   - moss/ui/button as button
 //   - moss/ui/toast as toast
 //   - moss/ui/panel as panel
+//   - moss/ui/modal as dialogs
 // ==/Moss==
 
 'use strict';
@@ -40,4 +41,8 @@ controls.appendChild(button('Panel', function () {
     } else {
         current_panel.close();
     }
+}));
+
+controls.appendChild(button('Open dialog', function () {
+    dialogs.confirm('Continue with the preview?', { title: 'Keyboard preview' });
 }));
