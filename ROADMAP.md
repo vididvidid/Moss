@@ -42,7 +42,7 @@ Use `examples/page-toast/page-toast.moss` as the input for each step. Start with
 
 - [x] **B1** Trace the dashboard export call into `src/lib/exporter.js`. Write a test that invokes the same entry point with the example. Verify it returns a manifest and the referenced content script. The dashboard calls `export_extension` from `refresh_export`. The test matches the Phase A manifest and checks the bundled toast text.
 - [x] **B2** Add `node tools/moss.js check <file>` using the existing header parser. The sample exits 0. A missing file exits nonzero and names its path.
-- [ ] **B3** Remove the closing header marker in a temporary copy. Make `check` point to the opening line and suggest the missing marker. Restore it and rerun successfully.
+- [x] **B3** Remove the closing header marker in a temporary copy. Make `check` point to the opening line and suggest the missing marker. Restore it and rerun successfully.
 - [ ] **B4** Connect `check` to the existing bundle planner. Change the toast import to a nonexistent module. Verify the error names the module and import line. Restore the original import.
 - [ ] **B5** Add `build <file> --out <dir>` using B1. Build into a fresh directory and confirm every content script path in the manifest exists.
 - [ ] **B6** Compare B5 with A5 for the same effective settings. Check filenames, match patterns, host access and permissions. Load the CLI output with Moss disabled and verify one toast per click.
