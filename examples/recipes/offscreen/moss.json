@@ -1,0 +1,16 @@
+{
+    "version": 1,
+    "manifest": {
+        "manifest_version": 3,
+        "name": "Moss Offscreen Parser",
+        "version": "1.0.0",
+        "permissions": ["offscreen"]
+    },
+    "entries": [
+        {"role": "worker", "source": "worker.js", "output": "worker.js"},
+        {"role": "popup", "source": "popup.html", "output": "popup.html"},
+        {"role": "asset", "source": "popup.js", "output": "popup.js"},
+        {"role": "asset", "source": "parser.html", "output": "parser.html"},
+        {"role": "asset", "source": "parser.js", "output": "parser.js"}
+    ]
+}
