@@ -19,13 +19,46 @@ const SOURCES = {
     binary: function (path) {
         return readFile(new URL('../' + path, import.meta.url));
     },
-    module: function (name) {
-        if (!Object.hasOwn(BUILTIN_MODULES, name)) {
-            return null;
-        }
-        return SOURCES.text(BUILTIN_MODULES[name]);
-    },
 };
+
+/*
+ * file_stamp(path) -> a change detector for edits, replacement and removal
+ */
+async function file_stamp(path) {
+    try {
+        const info = await stat(path, { bigint: true });
+        return `${info.ino}:${info.mtimeNs}:${info.size}`;
+    } catch (error) {
+        if (error.code === 'ENOENT') {
+            return 'missing';
+        }
+        throw error;
+    }
+}
+
+/*
+ * file_sources(path, inputs) -> bundle sources for one script and its local modules
+ */
+function file_sources(path, inputs) {
+    return Object.assign({}, SOURCES, {
+        module: async function (name) {
+            if (/^[\w-]+(?:\/[\w-]+)*$/.test(name)) {
+                const local = join(dirname(resolve(path)), 'modules', name + '.js');
+                const stamp = await file_stamp(local);
+                if (!inputs.has(local)) {
+                    inputs.set(local, stamp);
+                }
+                if (stamp !== 'missing') {
+                    return readFile(local, 'utf8');
+                }
+            }
+            if (!Object.hasOwn(BUILTIN_MODULES, name)) {
+                return null;
+            }
+            return SOURCES.text(BUILTIN_MODULES[name]);
+        },
+    });
+}
 
 /*
  * plan_message(code, message) -> locate a missing module mentioned in the header
@@ -48,9 +81,9 @@ function plan_message(code, message) {
 }
 
 /*
- * check_script(path) -> read and validate a Moss or userscript file
+ * check_script(path, sources) -> read and validate a Moss or userscript file
  */
-async function check_script(path) {
+async function check_script(path, sources) {
     const code = await readFile(path, 'utf8');
     const parsed = parse_meta(code);
     if (parsed.errors.includes(MISSING_HEADER)) {
@@ -66,7 +99,7 @@ async function check_script(path) {
         throw new Error(parsed.errors.join('\n'));
     }
     const script = { id: 'local', code: code, enabled: true, options: {} };
-    const result = await plan(script, { sources: SOURCES, settings: SETTINGS, target: 'export' });
+    const result = await plan(script, { sources: sources, settings: SETTINGS, target: 'export' });
     if (result.errors.length > 0) {
         const messages = [];
         for (const message of result.errors) {
@@ -224,33 +257,37 @@ async function init_page_toast(output) {
 }
 
 /*
- * build_script(path, output) -> check and publish a script
+ * build_script(path, output, inputs) -> check and publish a script
  */
-async function build_script(path, output) {
-    const script = await check_script(path);
-    const result = await export_extension(script, { sources: SOURCES, settings: SETTINGS });
+async function build_script(path, output, inputs) {
+    const sources = file_sources(path, inputs);
+    const script = await check_script(path, sources);
+    const result = await export_extension(script, { sources: sources, settings: SETTINGS });
     await publish_files(result.files, output);
+}
+
+/*
+ * inputs_changed(inputs) -> whether a tracked input changed
+ */
+async function inputs_changed(inputs) {
+    for (const [path, previous] of inputs) {
+        if (await file_stamp(path) !== previous) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /*
  * watch_script(path, output) -> rebuild after source saves
  */
 async function watch_script(path, output) {
-    let previous = null;
+    let inputs = new Map([[path, null]]);
     while (true) {
-        let current = 'missing';
-        try {
-            const info = await stat(path, { bigint: true });
-            current = `${info.ino}:${info.mtimeNs}:${info.size}`;
-        } catch (error) {
-            if (error.code !== 'ENOENT') {
-                throw error;
-            }
-        }
-        if (current !== previous) {
-            previous = current;
+        if (await inputs_changed(inputs)) {
+            inputs = new Map([[path, await file_stamp(path)]]);
             try {
-                await build_script(path, output);
+                await build_script(path, output, inputs);
                 console.log(`Built ${output}. Reload the extension, then reload the page.`);
             } catch (error) {
                 console.error(`${path}: ${error.message}`);
@@ -281,10 +318,10 @@ async function main() {
         if (command === 'dev') {
             await watch_script(path, output);
         } else if (command === 'build') {
-            await build_script(path, output);
+            await build_script(path, output, new Map());
             console.log(output);
         } else {
-            const script = await check_script(path);
+            const script = await check_script(path, file_sources(path, new Map()));
             console.log(`${path}: ${parse_meta(script.code).meta.name}`);
         }
     } catch (error) {

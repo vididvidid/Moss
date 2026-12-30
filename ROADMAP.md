@@ -55,7 +55,7 @@ Use `examples/page-toast/page-toast.moss` as the input for each step. Start with
 ## C · Shorten the edit loop
 
 - [x] **C1** Add `dev <file> --out <dir>` to rebuild on save. Change the message twice. Confirm the final output contains the latest text and the terminal prints the reload step.
-- [ ] **C2** Watch imported local modules. Edit one helper and confirm the output updates once. Leave the output directory alone for ten seconds and confirm no rebuild loop.
+- [x] **C2** Watch imported local modules. Edit one helper and confirm the output updates once. Leave the output directory alone for ten seconds and confirm no rebuild loop.
 - [ ] **C3** Break an import during watch mode. Confirm the process stays alive, reports the error, and rebuilds when the module is restored.
 - [ ] **C4** Add a fixture with a cached dependency. Disconnect the network and build it. Remove the cache entry and verify the error identifies the missing input and how to supply it.
 - [ ] **C5** Add `pack <file>` through the same build path. Pack twice at different times, compare ZIP bytes, unpack, and compare file contents with B5.
