@@ -12,10 +12,10 @@ const button = require('moss/ui/button');
 core.style('modal', [
     '.backdrop { position: fixed; inset: 0; background: rgba(10, 14, 8, .45); display: grid; place-items: center; }',
     '.modal { background: var(--bg); color: var(--fg); border: 1px solid var(--border); border-radius: var(--radius);',
-    '  box-shadow: var(--shadow); width: min(440px, calc(100vw - 32px)); max-height: 85vh; display: flex; flex-direction: column; }',
+    '  box-shadow: var(--shadow); width: min(440px, calc(100vw - 2 * var(--space-4))); max-height: 85vh; display: flex; flex-direction: column; }',
     '.modal h2 { font-size: 15px; margin: 0; padding: 14px 16px 0; }',
-    '.modal-body { padding: 12px 16px; overflow: auto; }',
-    '.modal-actions { display: flex; gap: 8px; justify-content: flex-end; padding: 0 16px 14px; }',
+    '.modal-body { padding: var(--space-3) var(--space-4); overflow: auto; }',
+    '.modal-actions { display: flex; gap: var(--space-2); justify-content: flex-end; padding: 0 16px 14px; }',
     '.modal input.prompt { width: 100%; font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--border);',
     '  border-radius: 6px; padding: 6px 8px; margin-top: 8px; }',
 ].join('\n'));
