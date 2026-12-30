@@ -2,7 +2,7 @@
 
 **Goal** — A first-time developer chooses where an extension appears, tries a working example, then edits one function. Moss owns layout, browser wiring, persistence and packaging. The first session works offline without an account, AI, Node, MCP or browser automation.
 
-[Open the interactive design sketch](studio-sketch.html) locally in a browser. It illustrates the first decision and uses sample data. All Studio features below are proposals.
+[Open the interactive design sketch](studio-sketch.html) locally in a browser. It illustrates the first decision and uses sample data. The implemented workflow and verification status are in the [Studio guide](studio.md).
 
 ## The first minute
 
@@ -58,8 +58,8 @@ Each unchecked item ends in its own tested commit. Record the command or browser
 ### 1 · Ship one popup end to end
 
 - [ ] **1.1** Save a word-count project fixture and expected output for empty, single-word and multiline input. Reject duplicate IDs and missing handlers with field paths.
-- [ ] **1.2** Separate shared project validation from Node file reads. Compare the selection collector file list and manifest before and after.
-- [ ] **1.3** Compile the fixture to a popup with a field, button and result. Load unpacked and get “2 words” from “hello moss” with no host or API permissions.
+- [x] **1.2** Separate shared project validation from Node file reads. Compare the selection collector file list and manifest before and after.
+- [x] **1.3** Compile the fixture to a popup with a field, button and result. Load unpacked and get “2 words” from “hello moss” with no host or API permissions.
 - [ ] **1.4** Add New extension alongside New script. Create a local draft from the popup example. Reload the dashboard and recover the draft.
 - [ ] **1.5** Render the sample with the shared controls. Change a label, undo and redo it. Verify the preview and export agree.
 - [ ] **1.6** Add the isolated action test runner. Test blocked network, forged messages, runaway code and markup returned as text. A failed test must leave the editor usable.
@@ -97,7 +97,7 @@ This track can start independently after 1.8. Pin [followMe 0.4.0](https://githu
 - [ ] **4.1** Preserve the unchanged desktop smoke test. Add separate failing fixtures for device mode and a job between two local origins. Keep unsupported warnings until each adapter works.
 - [ ] **4.2** Prototype browser support in a disposable profile. Record supported versions, permissions, prompts, reload behavior, native split availability and limits. Reject unsupported requests explicitly.
 - [ ] **4.3** Add grant checks in the planner, runtime and privileged host for each API separately. Bind calls to the invoking script and tab. Deny undeclared, forged and page-originated requests. Test denial without breaking desktop playback.
-- [ ] **4.4** Implement GM_device.get, set and clear for the current tab. Match mobile and tablet mode, orientation and returned width and height. Verify actual page viewport and touch behavior across reload. Require explicit consent for any debugger access.
+- [x] **4.4** Implement GM_device.get, set and clear for the current tab. Match mobile and tablet mode, orientation and returned width and height. Verify actual page viewport and touch behavior across reload. Require explicit consent for any debugger access.
 - [ ] **4.5** Restore normal view on clear, detach, disable and close. Test interrupted sessions, another debugger already attached and independent tabs. Never detach someone else's session.
 - [ ] **4.6** Implement GM_split.open, isOpen and close for left and right companion windows. Restrict control to owned handles. Test manual close, blocked URLs and cleanup.
 - [ ] **4.7** Support explicit split only when verified available. For auto, disclose a window fallback. Never silently downgrade an explicit split request. Report native split as pending if blocked.

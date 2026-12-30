@@ -160,6 +160,14 @@ Moss is written as strict-mode, C-style JavaScript. The rules are in [STYLE.md](
 
 Moss's own runtime code always runs strict, but it never forces strict mode on your code. That keeps sloppy scripts imported from elsewhere working.
 
+## Build visually with Moss Studio
+
+Open the Moss dashboard and select **+ Extension**. Start with a word counter,
+text cleaner, selection menu or click recorder. Choose the browser placements,
+reorder the controls and edit the JavaScript in **Logic**. The local preview runs
+against sample text. **Download source** saves an editable Studio project and
+**Export extension** creates a standalone ZIP. See [the Studio guide](docs/studio.md).
+
 ## Build a local starter
 
 From the repository root, run:
