@@ -25,6 +25,7 @@ import './shared/host/window.js';
 import './shared/host/tab.js';
 import './shared/host/cookie.js';
 import './shared/host/audio.js';
+import './shared/host/split.js';
 import { build, build_relay, plan, with_blocked_pages } from './lib/bundler.js';
 import { parse_meta, url_matches } from './lib/meta.js';
 import { migrate_state, upgrade_examples, SCHEMA_VERSION } from './lib/migrate.js';
@@ -248,6 +249,7 @@ if (chrome.runtime.onUserScriptConnect) {
             script_id: parts[1],
             token: parts[2],
             tab_id: sender.tab ? sender.tab.id : null,
+            frame_id: sender.frameId,
             url: sender.url,
         });
     });

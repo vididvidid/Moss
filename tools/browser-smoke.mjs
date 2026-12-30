@@ -112,6 +112,83 @@ async function smoke_collector(temp, origin) {
 }
 
 /*
+ * smoke_studio(temp) -> exercise the Studio editor and run the downloaded popup
+ */
+async function smoke_studio(temp) {
+    const output = join(temp, 'studio-export');
+    const context = await launch(join(temp, 'studio-profile'), ROOT);
+    try {
+        const worker = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
+        const dashboard = await context.newPage();
+        await dashboard.goto(new URL('dashboard/index.html', worker.url()).href);
+        await dashboard.getByRole('link', { name: '+ Extension' }).click();
+        await dashboard.getByRole('button', { name: 'Count words' }).click();
+        await dashboard.getByText('2 words', { exact: true }).waitFor({ timeout: 5000 });
+        await dashboard.locator('#logic summary').click();
+        for (const [code, result] of [
+            ['while (true) {}', 'Action timed out.'],
+            ['try { await fetch("https://example.test"); return "escaped"; } catch { return "network blocked"; }', 'network blocked'],
+            ['return "<b>sample</b>";', '<b>sample</b>'],
+        ]) {
+            await dashboard.locator('#code').fill(code);
+            await dashboard.getByRole('button', { name: 'Count words' }).click();
+            await dashboard.getByText(result, { exact: true }).waitFor({ timeout: 5000 });
+        }
+        assert.equal(await dashboard.locator('#preview output b').count(), 0);
+        await dashboard.reload();
+        assert.equal(await dashboard.locator('#code').inputValue(), 'return "<b>sample</b>";');
+        const pending = dashboard.waitForEvent('download');
+        await dashboard.locator('#export').click();
+        const archive = join(temp, 'studio.zip');
+        await (await pending).saveAs(archive);
+        execFileSync('unzip', ['-q', archive, '-d', output]);
+    } finally {
+        await context.close();
+    }
+    const fresh = await launch(join(temp, 'studio-export-profile'), output);
+    try {
+        const popup = await fresh.newPage();
+        await popup.goto('chrome://extensions');
+        const id = await popup.locator('extensions-item').first().getAttribute('id');
+        await popup.goto('chrome-extension://' + id + '/popup.html');
+        await popup.getByRole('button', { name: 'Count words' }).click();
+        await popup.getByText('<b>sample</b>', { exact: true }).waitFor({ timeout: 5000 });
+    } finally {
+        await fresh.close();
+    }
+}
+
+/*
+ * smoke_companion(temp, origin) -> test standalone cross-origin handoff and tab ownership
+ */
+async function smoke_companion(temp, origin) {
+    const output = join(temp, 'companion-export');
+    build('tests/fixtures/userscripts/companion.user.js', output);
+    const context = await launch(join(temp, 'companion-profile'), output);
+    try {
+        const parent = context.pages()[0];
+        await parent.goto(origin + '/smoke.html');
+        const pending = context.waitForEvent('page');
+        await parent.getByRole('button', { name: 'Open companion' }).click();
+        const child = await pending;
+        await child.getByText('Handoff received', { exact: true }).waitFor({ timeout: 5000 });
+        assert.equal(new URL(child.url()).hostname, 'localhost');
+        await parent.getByText(/^(window|split):true$/).waitFor();
+        const unrelated = await context.newPage();
+        await unrelated.goto(child.url());
+        await unrelated.getByText('No companion data', { exact: true }).waitFor();
+        await child.goto(origin + '/smoke.html');
+        await child.getByText('No companion data', { exact: true }).waitFor();
+        await parent.getByRole('button', { name: 'Close companion' }).click();
+        await parent.getByText('Closed:true', { exact: true }).waitFor();
+        assert.equal(child.isClosed(), true);
+        assert.equal(unrelated.isClosed(), false);
+    } finally {
+        await context.close();
+    }
+}
+
+/*
  * serve() -> loopback server for the two checked-in HTML fixtures
  */
 async function serve() {
@@ -140,6 +217,10 @@ try {
     console.log('B6: standalone toast and dashboard manifest parity passed.');
     await smoke_collector(temp, origin);
     console.log('E6: the first shortcut after stopping the worker saved exactly once.');
+    await smoke_studio(temp);
+    console.log('Studio preview isolation and standalone export passed.');
+    await smoke_companion(temp, origin);
+    console.log('Companion handoff, origin isolation and close passed.');
 } finally {
     server.close();
     await rm(temp, { recursive: true, force: true });

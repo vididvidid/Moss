@@ -150,9 +150,8 @@ test('check: unsupported grants warn without disabling the script', function () 
         const data = JSON.parse(result.stdout);
         assert.equal(data.ok, true);
         assert.deepEqual(data.diagnostics, []);
-        assert.equal(data.warnings.length, 2);
+        assert.equal(data.warnings.length, 1);
         assert.match(data.warnings[0], /GM_device/);
-        assert.match(data.warnings[1], /GM_split/);
     } finally {
         rmSync(dir, { recursive: true, force: true });
     }

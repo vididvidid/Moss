@@ -183,6 +183,12 @@ export async function plan(script, args) {
     if (!raw) {
         for (const name of Object.keys(FEATURES)) {
             const forced = opt.features ? opt.features[name] : undefined;
+            if (name === 'split' && (mode !== 'isolated' || !meta.grant.includes('GM_split'))) {
+                if (meta.grant.includes('GM_split')) {
+                    warnings.push('GM_split requires an isolated userscript.');
+                }
+                continue;
+            }
             if (forced === 'exclude') {
                 continue;
             }

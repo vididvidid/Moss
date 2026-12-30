@@ -207,7 +207,7 @@ async function background_source(p, script, code, sources, settings) {
                 '            return;',
                 '        }',
                 '        const tab_id = port.sender.tab ? port.sender.tab.id : null;',
-                '        host.attach_port(port, { script_id: SCRIPT.id, tab_id: tab_id, url: port.sender.url });',
+                '        host.attach_port(port, { script_id: SCRIPT.id, tab_id: tab_id, frame_id: port.sender.frameId, url: port.sender.url });',
                 '    });');
         }
         if (p.needs_popup) {

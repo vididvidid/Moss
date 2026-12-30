@@ -138,6 +138,15 @@ export const FEATURES = {
         grants: ['GM_audio', 'GM.audio'],
         host: true,
     },
+    split: {
+        label: 'Companion tab',
+        summary: 'GM_split opens a companion tab and passes data to the same script on the destination origin',
+        api: ['GM_split'],
+        detect: uses_any(['GM_split']),
+        grants: ['GM_split'],
+        host: true,
+        permissions: ['storage'],
+    },
     chrome: {
         label: 'Browser APIs',
         summary: 'moss.chrome.<namespace> — granted with @grant chrome.<namespace>',
