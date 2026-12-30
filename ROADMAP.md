@@ -117,7 +117,7 @@ Pick the next recipe from a real extension request. For each row, first build th
 
 - [x] **G1** Add `check --json` with code, path, line when known, message and suggested fix. Parse stdout in a test for B3 and B4. Verify exit status agrees with the human-readable command.
 - [x] **G2** Add a negative fixture each for conflicting settings and an unsupported export. Verify each diagnostic names the conflicting input and a supported correction.
-- [ ] **G3** Emit a sorted build report listing files, modules, permissions and host patterns. Trace each permission to a header, module or explicit project field. Compare toast and collector reports.
+- [x] **G3** Emit a sorted build report listing files, modules, permissions and host patterns. Trace each permission to a header, module or explicit project field. Compare toast and collector reports.
 - [ ] **G4** Diff two reports. Add one host pattern, verify one added host, remove it and verify one removal. Two identical builds produce an empty diff.
 - [ ] **G5** Add an optional feature that requests browser access on user action. Deny the request and confirm the original feature still works. Grant on retry and verify the optional action.
 - [ ] **G6** Add a standalone packaging check for remote script references and unresolved executable inputs. Verify one remote script fixture fails and a local script fetching JSON still builds.

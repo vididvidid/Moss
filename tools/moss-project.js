@@ -167,15 +167,25 @@ export async function export_project(project, compile_ui) {
     const manifest = project_manifest(project);
     const root = await realpath(project.root);
     const files = [];
+    const modules = new Set();
     for (const entry of project.entries) {
         const path = await realpath(resolve(root, entry.source));
         if (!project_contains(root, path)) {
             throw new Error(`Source is outside the project: ${entry.source}`);
         }
-        const content = entry.role === 'ui' ? await compile_ui(path) : await readFile(path);
+        let content;
+        if (entry.role === 'ui') {
+            const bundle = await compile_ui(path);
+            content = bundle.content;
+            for (const module of bundle.modules) {
+                modules.add(module.name);
+            }
+        } else {
+            content = await readFile(path);
+        }
         files.push({ path: entry.output, content: content });
     }
     validate_references(manifest, files);
     files.unshift({ path: 'manifest.json', content: JSON.stringify(manifest, null, 4) + '\n' });
-    return { manifest: manifest, files: files };
+    return { manifest: manifest, files: files, modules: Array.from(modules) };
 }

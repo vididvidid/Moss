@@ -14,6 +14,7 @@ import { zip } from '../src/lib/zip.js';
 import { BUILTIN_MODULES } from '../src/shared/features.js';
 
 import { export_project, read_project } from './moss-project.js';
+import { build_report } from './moss-report.js';
 
 const SETTINGS = resolve_settings({});
 const STARTERS = {
@@ -351,7 +352,7 @@ async function export_input(path, inputs) {
         }
         for (const file of result.files) {
             if (file.path === 'content.js') {
-                return file.content;
+                return { content: file.content, modules: result.plan.modules };
             }
         }
         throw new Error(`${source}: no UI script was generated.`);
@@ -414,9 +415,9 @@ async function main() {
         return;
     }
     if (!path || args.positionals.length !== 2 || !(
-        (command === 'check' && output === undefined) || (['build', 'dev', 'pack'].includes(command) && output)
+        (command === 'check' && output === undefined) || command === 'report' || (['build', 'dev', 'pack'].includes(command) && output)
     )) {
-        throw new Error('Usage: node tools/moss.js init <page-toast|selection-collector> <dir> | check <file> | <build|dev|pack> <file> --out <path>');
+        throw new Error('Usage: node tools/moss.js init <page-toast|selection-collector> <dir> | check <file> | report <file> [--out <json>] | <build|dev|pack> <file> --out <path>');
     }
     try {
         if (command === 'dev') {
@@ -431,6 +432,14 @@ async function main() {
             });
             await writeFile(output, zip(files, new Date(1980, 0, 1)), { flag: 'wx' });
             console.log(output);
+        } else if (command === 'report') {
+            const result = await export_input(path, new Map());
+            const report = JSON.stringify(build_report(result), null, 2) + '\n';
+            if (output) {
+                await writeFile(output, report, { flag: 'wx' });
+            } else {
+                process.stdout.write(report);
+            }
         } else if (extname(path) === '.json') {
             const result = await export_input(path, new Map());
             print_check(path, result.manifest.name, json);
