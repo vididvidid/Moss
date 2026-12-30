@@ -14,3 +14,12 @@
 Verify the context menu still works and compare build reports before and after
 with `node tools/moss.js diff before.json after.json`. Record Node checks and
 browser checks separately.
+
+## Implementation and review
+
+The shortcut was implemented in commit `92ead77`. Comparing reports from
+its parent and the completed commit added `activeTab` and `scripting` and
+produced no changes to persistent host access. Node project checks, repository
+tests, and syntax checks passed. The Chromium 151 shortcut check saved a
+literal selected string once and kept the same entry IDs when invoked on
+an empty selection. The context menu continued to save selections.

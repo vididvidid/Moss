@@ -128,7 +128,7 @@ All ten recipes now have local examples and recorded Chromium checks in the [bro
 - [x] **H2** After B9, add a short `AGENTS.md` with the verified setup, style rules, example paths and commands. Follow those instructions in a clean directory and reproduce B9.
 - [x] **H3** Generate a local capability index from the feature table and recipe records. Look up toast and selection storage. Verify each result links to an existing example or identifies missing coverage.
 - [x] **H4** Check published starter snippets using the CLI. Break one import in a temporary copy and verify the check identifies the affected example.
-- [ ] **H5** Give H1 to a contributor or assistant with files and terminal access. Review the resulting diff with G4. Record Node results separately from the manual F2 browser check.
+- [x] **H5** Give H1 to a contributor or assistant with files and terminal access. Review the resulting diff with G4. Record Node results separately from the manual F2 browser check.
 - [ ] **H6** Add an optional browser CI job for B6 and E6. Run the ordinary offline suite with automation absent, then run the browser job and confirm both flows execute.
 
 ## Iteration record
