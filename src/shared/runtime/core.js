@@ -183,6 +183,9 @@ function moss_core(ctx) {
                         args.push(require_module(ctx.aliases[name]));
                     } else if (name in rt.api) {
                         args.push(rt.api[name]);
+                    } else if (name === 'GM_device' || name === 'GM_split') {
+                        // These APIs are optional objects. Userscripts probe for them with typeof.
+                        args.push(undefined);
                     } else {
                         args.push(not_bundled(name));
                     }

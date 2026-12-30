@@ -132,7 +132,10 @@ async function run_script(context, dashboard, test) {
         assert.deepEqual(result.value.script_errors, {});
         console.log('PASS ' + test.name);
     } catch (error) {
-        console.error('Failed userscript check: ' + test.name);
+        const result = await dashboard.evaluate(function () {
+            return chrome.runtime.sendMessage({ type: 'status' });
+        }).catch(function () { return null; });
+        console.error('Failed userscript check: ' + test.name, result && result.value && result.value.script_errors);
         throw error;
     } finally {
         await page.close();
