@@ -1,0 +1,11 @@
+{
+    "version": 1,
+    "manifest": {
+        "manifest_version": 3,
+        "name": "Moss Local Image Rule",
+        "version": "1.0.0",
+        "permissions": ["declarativeNetRequest"],
+        "declarative_net_request": {"rule_resources": [{"id": "local_rules", "enabled": true, "path": "rules.json"}]}
+    },
+    "entries": [{"role": "asset", "source": "rules.json", "output": "rules.json"}]
+}
