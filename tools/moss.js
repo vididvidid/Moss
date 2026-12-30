@@ -13,7 +13,7 @@ import { check_integrity } from '../src/lib/sources.js';
 import { zip } from '../src/lib/zip.js';
 import { BUILTIN_MODULES } from '../src/shared/features.js';
 
-import { export_project, read_project } from './moss-project.js';
+import { export_project, read_project, validate_references } from './moss-project.js';
 import { build_report, diff_reports } from './moss-report.js';
 
 const SETTINGS = resolve_settings({});
@@ -338,7 +338,9 @@ async function export_script(path, inputs) {
  */
 async function export_input(path, inputs) {
     if (extname(path) !== '.json') {
-        return export_script(path, inputs);
+        const result = await export_script(path, inputs);
+        validate_references(result.manifest, result.files);
+        return result;
     }
     const project = await read_project(path);
     return export_project(project, async function (source) {

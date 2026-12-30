@@ -2,6 +2,7 @@
 
 import { readFile, realpath } from 'node:fs/promises';
 import { dirname, extname, isAbsolute, posix, relative, resolve, sep } from 'node:path';
+import { is_significant, tokenize } from '../src/lib/js_tokens.js';
 
 /*
  * project_path(value) -> whether a path is a relative package file
@@ -122,7 +123,7 @@ export function project_manifest(project) {
 /*
  * validate_references(manifest, files) -> check declared package paths
  */
-function validate_references(manifest, files) {
+export function validate_references(manifest, files) {
     const paths = new Set();
     for (const file of files) {
         paths.add(file.path);
@@ -135,27 +136,83 @@ function validate_references(manifest, files) {
         ['side_panel.default_path', manifest.side_panel && manifest.side_panel.default_path],
         ['chrome_url_overrides.newtab', manifest.chrome_url_overrides && manifest.chrome_url_overrides.newtab],
     ];
+    for (const rule of (manifest.declarative_net_request && manifest.declarative_net_request.rule_resources) || []) {
+        refs.push(['declarative_net_request.rule_resources.path', rule.path]);
+    }
+    for (const script of manifest.content_scripts || []) {
+        for (const path of (script.js || []).concat(script.css || [])) {
+            refs.push(['content_scripts', path]);
+        }
+    }
     for (const [field, asset] of refs) {
         if (asset !== undefined && !paths.has(asset)) {
             throw new Error(`manifest.${field}: package file "${asset}" does not exist.`);
         }
     }
     for (const file of files) {
-        if (extname(file.path).toLowerCase() !== '.html') {
+        const extension = extname(file.path).toLowerCase();
+        if (extension === '.js' || extension === '.mjs') {
+            if (!file.path.startsWith('source/')) {
+                validate_imports(file, paths);
+            }
+        }
+        if (extension !== '.html') {
             continue;
         }
         const html = file.content.toString('utf8').replace(/<!--[\s\S]*?-->/g, '');
-        const tags = html.matchAll(/<(?:script|img|link)\b[^>]*?\s(?:src|href)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi);
+        const tags = html.matchAll(/<(script|img|link)\b[^>]*?\s(?:src|href)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi);
         for (const tag of tags) {
-            const url = tag[1] || tag[2] || tag[3] || '';
-            if (!url || /^(?:[a-z][\w+.-]*:|\/\/|#)/i.test(url)) {
-                continue;
+            validate_reference(file.path, tag[2] || tag[3] || tag[4] || '', paths, tag[1].toLowerCase() === 'script');
+        }
+    }
+}
+
+/*
+ * validate_reference(file, url, paths, executable) -> check one local or remote reference
+ */
+function validate_reference(file, url, paths, executable) {
+    if (!url || url.startsWith('#')) {
+        return;
+    }
+    if (/^(?:[a-z][\w+.-]*:|\/\/)/i.test(url)) {
+        if (executable) {
+            throw Object.assign(new Error(`${file}: remote executable input "${url}". Bundle it as a local project file.`), {
+                code: 'REMOTE_EXECUTABLE', fix: 'Bundle the executable input as a local project file.',
+            });
+        }
+        return;
+    }
+    const name = decodeURIComponent(url.split(/[?#]/)[0]);
+    const asset = name.startsWith('/') ? posix.normalize(name.slice(1)) : posix.join(posix.dirname(file), name);
+    if (!paths.has(asset)) {
+        throw new Error(`${file}: referenced package file "${asset}" does not exist.`);
+    }
+}
+
+/*
+ * validate_imports(file, paths) -> check literal JavaScript module and worker imports
+ */
+function validate_imports(file, paths) {
+    const tokens = [];
+    for (const token of tokenize(file.content.toString('utf8'))) {
+        if (is_significant(token)) {
+            tokens.push(token);
+        }
+    }
+    for (let i = 0; i + 1 < tokens.length; i++) {
+        const text = tokens[i].text;
+        const next = tokens[i + 1];
+        if ((text === 'import' && next.text === '(') || (text === 'importScripts' && next.text === '(')) {
+            for (let j = i + 2; j < tokens.length && tokens[j].type === 'string'; j += 2) {
+                validate_reference(file.path, tokens[j].text.slice(1, -1), paths, true);
+                if (!tokens[j + 1] || tokens[j + 1].text !== ',') {
+                    break;
+                }
             }
-            const name = decodeURIComponent(url.split(/[?#]/)[0]);
-            const asset = name.startsWith('/') ? posix.normalize(name.slice(1)) : posix.join(posix.dirname(file.path), name);
-            if (!paths.has(asset)) {
-                throw new Error(`${file.path}: referenced package file "${asset}" does not exist.`);
-            }
+        } else if (text === 'import' && next.type === 'string') {
+            validate_reference(file.path, next.text.slice(1, -1), paths, true);
+        } else if (text === 'from' && next.type === 'string') {
+            validate_reference(file.path, next.text.slice(1, -1), paths, true);
         }
     }
 }

@@ -69,3 +69,34 @@ test('check: project conflicts and unsupported UI entries have actionable errors
         rmSync(dir, { recursive: true, force: true });
     }
 });
+
+test('pack: reject remote executable and unresolved imports while allowing JSON fetch', function () {
+    const dir = mkdtempSync(join(tmpdir(), 'moss-remote-'));
+    const path = join(dir, 'moss.json');
+    const popup = join(dir, 'popup.html');
+    const output = join(dir, 'build.zip');
+    const descriptor = {
+        version: 1,
+        manifest: { manifest_version: 3, name: 'Test', version: '1.0' },
+        entries: [{ role: 'popup', source: 'popup.html', output: 'popup.html' },
+            { role: 'asset', source: 'main.js', output: 'main.js' }],
+    };
+    try {
+        writeFileSync(path, JSON.stringify(descriptor));
+        writeFileSync(popup, '<script src="https://example.invalid/remote.js"></script>');
+        writeFileSync(join(dir, 'main.js'), 'fetch("https://example.invalid/data.json");');
+        let result = spawnSync(process.execPath, [CLI, 'pack', path, '--out', output], { encoding: 'utf8' });
+        assert.equal(result.status, 1);
+        assert.match(result.stderr, /remote executable input/);
+        writeFileSync(popup, '<script type="module" src="main.js"></script>');
+        writeFileSync(join(dir, 'main.js'), 'import "./missing.js";');
+        result = spawnSync(process.execPath, [CLI, 'pack', path, '--out', output], { encoding: 'utf8' });
+        assert.equal(result.status, 1);
+        assert.match(result.stderr, /missing\.js/);
+        writeFileSync(join(dir, 'main.js'), 'fetch("https://example.invalid/data.json");');
+        result = spawnSync(process.execPath, [CLI, 'pack', path, '--out', output], { encoding: 'utf8' });
+        assert.equal(result.status, 0, result.stderr);
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+});

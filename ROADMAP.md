@@ -120,7 +120,7 @@ Pick the next recipe from a real extension request. For each row, first build th
 - [x] **G3** Emit a sorted build report listing files, modules, permissions and host patterns. Trace each permission to a header, module or explicit project field. Compare toast and collector reports.
 - [x] **G4** Diff two reports. Add one host pattern, verify one added host, remove it and verify one removal. Two identical builds produce an empty diff.
 - [ ] **G5** Add an optional feature that requests browser access on user action. Deny the request and confirm the original feature still works. Grant on retry and verify the optional action.
-- [ ] **G6** Add a standalone packaging check for remote script references and unresolved executable inputs. Verify one remote script fixture fails and a local script fetching JSON still builds.
+- [x] **G6** Add a standalone packaging check for remote script references and unresolved executable inputs. Verify one remote script fixture fails and a local script fetching JSON still builds.
 
 ## H · Work with a human or an AI assistant
 
