@@ -1,0 +1,7 @@
+// ==Moss==
+// name: Offline example
+// match: http://127.0.0.1/moss-toast.html
+// require: https://example.invalid/helper.js
+// ==/Moss==
+
+console.log(offline_message);

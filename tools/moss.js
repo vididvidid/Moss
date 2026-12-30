@@ -7,8 +7,9 @@ import { setTimeout } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import { plan } from '../src/lib/bundler.js';
 import { export_extension } from '../src/lib/exporter.js';
-import { find_header, MISSING_HEADER, parse_meta } from '../src/lib/meta.js';
+import { find_header, MISSING_HEADER, parse_meta, parse_resources } from '../src/lib/meta.js';
 import { resolve_settings } from '../src/lib/settings.js';
+import { check_integrity } from '../src/lib/sources.js';
 import { BUILTIN_MODULES } from '../src/shared/features.js';
 
 const SETTINGS = resolve_settings({});
@@ -40,10 +41,40 @@ async function file_stamp(path) {
  * file_sources(path, inputs) -> bundle sources for one script and its local modules
  */
 function file_sources(path, inputs) {
+    const root = dirname(resolve(path));
+    const manifest = join(root, 'moss-dependencies.json');
+    const cache = new Map();
+
+    /*
+     * dependency(url) -> load a declared local copy of a remote dependency
+     */
+    async function dependency(url) {
+        if (!cache.has(url)) {
+            if (!inputs.has(manifest)) {
+                inputs.set(manifest, await file_stamp(manifest));
+            }
+            const entries = inputs.get(manifest) === 'missing' ? {} : JSON.parse(await readFile(manifest, 'utf8'));
+            const entry = Object.hasOwn(entries, url) ? entries[url] : null;
+            if (!entry || typeof entry.file !== 'string') {
+                throw new Error(`Missing offline dependency ${url}. Map it to a local file in ${manifest}.`);
+            }
+            const file = await output_file(root, entry.file);
+            const stamp = await file_stamp(file);
+            inputs.set(file, stamp);
+            if (stamp === 'missing') {
+                throw new Error(`Missing offline dependency ${url}: supply the file ${file}.`);
+            }
+            const bytes = await readFile(file);
+            await check_integrity(url, bytes);
+            cache.set(url, { bytes: bytes, mime: entry.mime || 'application/octet-stream' });
+        }
+        return cache.get(url);
+    }
+
     return Object.assign({}, SOURCES, {
         module: async function (name) {
             if (/^[\w-]+(?:\/[\w-]+)*$/.test(name)) {
-                const local = join(dirname(resolve(path)), 'modules', name + '.js');
+                const local = join(root, 'modules', name + '.js');
                 const stamp = await file_stamp(local);
                 if (!inputs.has(local)) {
                     inputs.set(local, stamp);
@@ -56,6 +87,13 @@ function file_sources(path, inputs) {
                 return null;
             }
             return SOURCES.text(BUILTIN_MODULES[name]);
+        },
+        require: async function (url) {
+            return (await dependency(url)).bytes.toString('utf8');
+        },
+        resource: async function (url) {
+            const file = await dependency(url);
+            return { mime: file.mime, data: file.bytes.toString('base64') };
         },
     });
 }
@@ -106,6 +144,12 @@ async function check_script(path, sources) {
             messages.push(plan_message(code, message));
         }
         throw new Error(messages.join('\n'));
+    }
+    for (const url of parsed.meta.require) {
+        await sources.require(url);
+    }
+    for (const resource of parse_resources(parsed.meta)) {
+        await sources.resource(resource.url);
     }
     return script;
 }
