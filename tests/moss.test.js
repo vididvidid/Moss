@@ -211,6 +211,15 @@ test('export: a GM_addStyle-only script ships just manifest + content.js', async
     assert.ok(!content.includes('GM_getValue ='), 'no values feature bundled');
 });
 
+test('export: the page toast starter matches the dashboard baseline', async function () {
+    const code = read('examples/page-toast/page-toast.moss');
+    const result = await export_extension(script(code), { sources: fs_sources(), settings: SETTINGS });
+    const manifest = JSON.parse(file_content(result.files, 'manifest.json'));
+    assert.deepEqual(manifest, JSON.parse(read('tests/fixtures/page-toast/dashboard-manifest.json')));
+    const content_path = manifest.content_scripts[0].js[0];
+    assert.ok(file_content(result.files, content_path).includes('Moss is working'));
+});
+
 test('export: page script with no features has no background', async function () {
     const result = await export_extension(script(read('src/examples/fetch-logger.user.js')), { sources: fs_sources(), settings: SETTINGS, choices: NO_EXTRAS });
     assert.equal(result.manifest.content_scripts[0].world, 'MAIN');
