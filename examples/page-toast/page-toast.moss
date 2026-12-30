@@ -1,0 +1,21 @@
+// ==Moss==
+// name: Moss local toast
+// match: http://127.0.0.1/moss-toast.html
+// run-at: document-end
+// use:
+//   - moss/ui/toast as toast
+// ==/Moss==
+
+'use strict';
+
+/*
+ * show_toast() -> void
+ */
+function show_toast() {
+    toast('Moss is working');
+}
+
+const toast_button = document.getElementById('moss-example-toast');
+if (toast_button) {
+    toast_button.addEventListener('click', show_toast);
+}
