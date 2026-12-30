@@ -1,8 +1,10 @@
 'use strict';
 
-import { readFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { plan } from '../src/lib/bundler.js';
+import { export_extension } from '../src/lib/exporter.js';
 import { find_header, MISSING_HEADER, parse_meta } from '../src/lib/meta.js';
 import { resolve_settings } from '../src/lib/settings.js';
 import { BUILTIN_MODULES } from '../src/shared/features.js';
@@ -74,17 +76,43 @@ async function check_script(path) {
 }
 
 /*
+ * build_script(script, output) -> export the script into a new directory
+ */
+async function build_script(script, output) {
+    const result = await export_extension(script, { sources: SOURCES, settings: SETTINGS });
+    await mkdir(output);
+    try {
+        for (const file of result.files) {
+            const path = join(output, file.path);
+            await mkdir(dirname(path), { recursive: true });
+            await writeFile(path, file.content, { flag: 'wx' });
+        }
+    } catch (error) {
+        await rm(output, { recursive: true, force: true });
+        throw error;
+    }
+}
+
+/*
  * main() -> run the selected command
  */
 async function main() {
-    const args = parseArgs({ allowPositionals: true });
+    const args = parseArgs({ allowPositionals: true, options: { out: { type: 'string' } } });
     const [command, path] = args.positionals;
-    if (command !== 'check' || !path || args.positionals.length !== 2) {
-        throw new Error('Usage: node tools/moss.js check <file>');
+    const output = args.values.out;
+    if (!path || args.positionals.length !== 2 || !(
+        (command === 'check' && output === undefined) || (command === 'build' && output)
+    )) {
+        throw new Error('Usage: node tools/moss.js check <file> | build <file> --out <dir>');
     }
     try {
         const script = await check_script(path);
-        console.log(`${path}: ${parse_meta(script.code).meta.name}`);
+        if (command === 'build') {
+            await build_script(script, output);
+            console.log(output);
+        } else {
+            console.log(`${path}: ${parse_meta(script.code).meta.name}`);
+        }
     } catch (error) {
         throw new Error(`${path}: ${error.message}`);
     }
