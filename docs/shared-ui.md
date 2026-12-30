@@ -45,3 +45,9 @@ resolves with the selected action value or the dismissal value. The module
 also exports `alert`, `confirm`, and `prompt`. Open **Open dialog** with Enter,
 then use Tab and Escape. Tab should stay within the dialog and Escape should
 return focus to its opener.
+
+Use `form(definitions, initialValues)` to render fields and read their values
+with `values()`. Each definition has a key, a label, and a type. Mount the
+returned `el` in a form and remove that form to unmount the fields.
+Press **Save name** with an empty field, then enter a name and submit again.
+Expect a field error followed by a save confirmation.

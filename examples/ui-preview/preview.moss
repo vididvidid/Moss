@@ -8,6 +8,7 @@
 //   - moss/ui/toast as toast
 //   - moss/ui/panel as panel
 //   - moss/ui/modal as dialogs
+//   - moss/ui/form as forms
 // ==/Moss==
 
 'use strict';
@@ -46,3 +47,27 @@ controls.appendChild(button('Panel', function () {
 controls.appendChild(button('Open dialog', function () {
     dialogs.confirm('Continue with the preview?', { title: 'Keyboard preview' });
 }));
+
+const form_fields = forms.form([{ key: 'name', label: 'Display name', type: 'text' }]);
+const name_field = form_fields.el.querySelector('input');
+const form_error = core.h('p', { id: 'preview-form-error', role: 'alert', hidden: true }, 'Enter a display name.');
+name_field.required = true;
+name_field.setAttribute('aria-describedby', form_error.id);
+name_field.addEventListener('invalid', function (event) {
+    event.preventDefault();
+    name_field.setAttribute('aria-invalid', 'true');
+    form_error.hidden = false;
+    name_field.focus();
+});
+name_field.addEventListener('input', function () {
+    name_field.removeAttribute('aria-invalid');
+    form_error.hidden = true;
+});
+const submit = button('Save name', null, { variant: 'primary' });
+submit.type = 'submit';
+controls.appendChild(core.h('form', {
+    on_submit: function (event) {
+        event.preventDefault();
+        toast('Saved ' + form_fields.values().name);
+    },
+}, form_fields.el, form_error, submit));
