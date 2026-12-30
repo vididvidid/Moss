@@ -12,21 +12,21 @@ const button = require('moss/ui/button');
 
 core.style('panel', [
     '.panel { position: fixed; background: var(--bg); color: var(--fg); border: 1px solid var(--border);',
-    '  border-radius: var(--radius); box-shadow: var(--shadow); min-width: 200px; max-height: 80vh; display: flex; flex-direction: column; }',
+    '  border-radius: var(--radius); box-shadow: var(--shadow); min-width: min(200px, calc(100vw - 2 * var(--space-4))); max-width: calc(100vw - 2 * var(--space-4)); max-height: 80vh; display: flex; flex-direction: column; }',
     '.panel-head { display: flex; align-items: center; gap: 6px; padding: 8px 8px 8px 12px; border-bottom: 1px solid var(--border);',
     '  cursor: move; user-select: none; font-weight: 600; }',
     '.panel-head .title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
     '.panel.collapsed .panel-body, .panel.collapsed .panel-actions { display: none; }',
     '.panel.collapsed .panel-head { border-bottom: 0; }',
-    '.panel-body { padding: 10px 12px; overflow: auto; }',
-    '.panel-actions { display: flex; gap: 6px; justify-content: flex-end; padding: 8px 12px; border-top: 1px solid var(--border); }',
+    '.panel-body { padding: var(--space-2) var(--space-3); overflow: auto; }',
+    '.panel-actions { display: flex; gap: 6px; justify-content: flex-end; padding: var(--space-2) var(--space-3); border-top: 1px solid var(--border); }',
 ].join('\n'));
 
 const POSITIONS = {
-    'top-right': { top: '16px', right: '16px' },
-    'top-left': { top: '16px', left: '16px' },
-    'bottom-right': { bottom: '16px', right: '16px' },
-    'bottom-left': { bottom: '16px', left: '16px' },
+    'top-right': { top: 'var(--space-4)', right: 'var(--space-4)' },
+    'top-left': { top: 'var(--space-4)', left: 'var(--space-4)' },
+    'bottom-right': { bottom: 'var(--space-4)', right: 'var(--space-4)' },
+    'bottom-left': { bottom: 'var(--space-4)', left: 'var(--space-4)' },
 };
 
 /*
