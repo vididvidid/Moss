@@ -1,6 +1,7 @@
 'use strict';
 
-import { cp, lstat, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { copyFile, cp, lstat, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { constants } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { plan } from '../src/lib/bundler.js';
@@ -206,16 +207,37 @@ async function remove_generated(root, file) {
 }
 
 /*
+ * init_page_toast(output) -> copy the checked-in starter into a new directory
+ */
+async function init_page_toast(output) {
+    await mkdir(output);
+    try {
+        for (const file of ['page-toast.moss', 'moss-toast.html', 'README.md']) {
+            const source = new URL('../examples/page-toast/' + file, import.meta.url);
+            await copyFile(source, join(output, file), constants.COPYFILE_EXCL);
+        }
+    } catch (error) {
+        await rm(output, { recursive: true, force: true });
+        throw error;
+    }
+}
+
+/*
  * main() -> run the selected command
  */
 async function main() {
     const args = parseArgs({ allowPositionals: true, options: { out: { type: 'string' } } });
     const [command, path] = args.positionals;
     const output = args.values.out;
+    if (command === 'init' && path === 'page-toast' && args.positionals.length === 3 && output === undefined) {
+        await init_page_toast(args.positionals[2]);
+        console.log(args.positionals[2]);
+        return;
+    }
     if (!path || args.positionals.length !== 2 || !(
         (command === 'check' && output === undefined) || (command === 'build' && output)
     )) {
-        throw new Error('Usage: node tools/moss.js check <file> | build <file> --out <dir>');
+        throw new Error('Usage: node tools/moss.js init page-toast <dir> | check <file> | build <file> --out <dir>');
     }
     try {
         const script = await check_script(path);
