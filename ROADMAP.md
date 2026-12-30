@@ -79,7 +79,7 @@ Start from the existing `src/modules/moss/ui/` implementations. For each preview
 
 Use local storage, a selection context menu, a popup and an options page. Start with a small native MV3 example so the project format reflects actual files.
 
-- [ ] **E1** Create a minimal manifest and worker that registers **Save selection**. Load unpacked. Verify the item appears once on selected text and stays absent on an empty selection.
+- [x] **E1** Create a minimal manifest and worker that registers **Save selection**. Load unpacked. Verify the item appears once on selected text and stays absent on an empty selection.
 - [x] **E2** Persist selected text with a stable ID. Save two selections quickly. Inspect storage and confirm both exist exactly once.
 - [x] **E3** Add a popup with an empty state and saved entries. Save text containing HTML characters. Reopen the popup and verify literal text is displayed.
 - [x] **E4** Add a shared delete button per entry. Delete one of two identical selections. Reopen and verify only the chosen ID disappeared.
@@ -98,7 +98,7 @@ internals, the next context-menu save succeeded and honored the stored limit.
 
 ## F · Expand by recipe, in any order
 
-Pick the next recipe from a real extension request. For each row, first build the smallest working example, then add a separate smoke check and record browser version, setup, required permissions and support in Moss versus standalone export. Mark untested combinations explicitly.
+All ten recipes now have local examples and recorded Chromium checks in the [browser recipe matrix](docs/browser-recipes.md). Pick the next recipe from a real extension request. For each row, first build the smallest working example, then add a separate smoke check and record browser version, setup, required permissions and support in Moss versus standalone export. Mark untested combinations explicitly.
 
 | Recipe | Smallest change | Browser check |
 | --- | --- | --- |
@@ -119,7 +119,7 @@ Pick the next recipe from a real extension request. For each row, first build th
 - [x] **G2** Add a negative fixture each for conflicting settings and an unsupported export. Verify each diagnostic names the conflicting input and a supported correction.
 - [x] **G3** Emit a sorted build report listing files, modules, permissions and host patterns. Trace each permission to a header, module or explicit project field. Compare toast and collector reports.
 - [x] **G4** Diff two reports. Add one host pattern, verify one added host, remove it and verify one removal. Two identical builds produce an empty diff.
-- [ ] **G5** Add an optional feature that requests browser access on user action. Deny the request and confirm the original feature still works. Grant on retry and verify the optional action.
+- [x] **G5** Add an optional feature that requests browser access on user action. Deny the request and confirm the original feature still works. Grant on retry and verify the optional action.
 - [x] **G6** Add a standalone packaging check for remote script references and unresolved executable inputs. Verify one remote script fixture fails and a local script fetching JSON still builds.
 
 ## H · Work with a human or an AI assistant
