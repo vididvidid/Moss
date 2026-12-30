@@ -4,7 +4,9 @@
     "version": "1.0.0",
     "permissions": [
         "contextMenus",
-        "storage"
+        "storage",
+        "activeTab",
+        "scripting"
     ],
     "background": {
         "service_worker": "worker.js",
@@ -16,5 +18,14 @@
     "options_ui": {
         "page": "options.html",
         "open_in_tab": true
+    },
+    "commands": {
+        "save-selection": {
+            "suggested_key": {
+                "default": "Ctrl+Shift+Y",
+                "mac": "Command+Shift+Y"
+            },
+            "description": "Save the selected text"
+        }
     }
 }

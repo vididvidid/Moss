@@ -25,3 +25,8 @@ and open `http://127.0.0.1:8765/smoke.html`.
 
 The project uses `contextMenus` and `storage`. Entries stay in browser-local
 storage and can be removed from the popup.
+
+The default keyboard shortcut is **Ctrl+Shift+Y** or **Command+Shift+Y** on
+macOS. Chromium can reassign it in `chrome://extensions/shortcuts`. It uses
+`activeTab` and `scripting` to read the current selection after you press the
+shortcut. No entry is created for an empty selection.

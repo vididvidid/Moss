@@ -81,3 +81,22 @@ chrome.runtime.onMessage.addListener(function (request, sender, respond) {
     });
     return true;
 });
+
+chrome.commands.onCommand.addListener(async function (command, tab) {
+    if (command !== SAVE_SELECTION || !tab || !Number.isInteger(tab.id)) {
+        return;
+    }
+    try {
+        const results = await chrome.scripting.executeScript({
+            target: { tabId: tab.id },
+            func: function () {
+                return window.getSelection().toString();
+            },
+        });
+        if (results.length > 0) {
+            await save_selection(results[0].result);
+        }
+    } catch (error) {
+        console.warn('Could not read the current selection:', error.message);
+    }
+});
