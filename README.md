@@ -160,6 +160,22 @@ Moss is written as strict-mode, C-style JavaScript. The rules are in [STYLE.md](
 
 Moss's own runtime code always runs strict, but it never forces strict mode on your code. That keeps sloppy scripts imported from elsewhere working.
 
+## Build a local starter
+
+From the repository root, run:
+
+```sh
+node tools/moss.js init page-toast ../moss-example
+node tools/moss.js check ../moss-example/page-toast.moss
+node tools/moss.js build ../moss-example/page-toast.moss --out ../moss-example-extension
+python3 -m http.server 8765 --bind 127.0.0.1 --directory ../moss-example
+```
+
+Load `../moss-example-extension` from `chrome://extensions` with **Load unpacked**.
+Open `http://127.0.0.1:8765/moss-toast.html` and press **Show toast**. This starter
+builds offline. On a later build, keep the hidden `.moss-files.json` inventory
+beside its output directory so Moss can safely update the generated files.
+
 ## Development
 
 ```sh
