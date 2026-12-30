@@ -1,8 +1,9 @@
 'use strict';
 
-import { copyFile, cp, lstat, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { copyFile, cp, lstat, mkdir, mkdtemp, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
+import { setTimeout } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import { plan } from '../src/lib/bundler.js';
 import { export_extension } from '../src/lib/exporter.js';
@@ -223,6 +224,43 @@ async function init_page_toast(output) {
 }
 
 /*
+ * build_script(path, output) -> check and publish a script
+ */
+async function build_script(path, output) {
+    const script = await check_script(path);
+    const result = await export_extension(script, { sources: SOURCES, settings: SETTINGS });
+    await publish_files(result.files, output);
+}
+
+/*
+ * watch_script(path, output) -> rebuild after source saves
+ */
+async function watch_script(path, output) {
+    let previous = null;
+    while (true) {
+        let current = 'missing';
+        try {
+            const info = await stat(path, { bigint: true });
+            current = `${info.ino}:${info.mtimeNs}:${info.size}`;
+        } catch (error) {
+            if (error.code !== 'ENOENT') {
+                throw error;
+            }
+        }
+        if (current !== previous) {
+            previous = current;
+            try {
+                await build_script(path, output);
+                console.log(`Built ${output}. Reload the extension, then reload the page.`);
+            } catch (error) {
+                console.error(`${path}: ${error.message}`);
+            }
+        }
+        await setTimeout(200);
+    }
+}
+
+/*
  * main() -> run the selected command
  */
 async function main() {
@@ -235,17 +273,18 @@ async function main() {
         return;
     }
     if (!path || args.positionals.length !== 2 || !(
-        (command === 'check' && output === undefined) || (command === 'build' && output)
+        (command === 'check' && output === undefined) || (['build', 'dev'].includes(command) && output)
     )) {
-        throw new Error('Usage: node tools/moss.js init page-toast <dir> | check <file> | build <file> --out <dir>');
+        throw new Error('Usage: node tools/moss.js init page-toast <dir> | check <file> | <build|dev> <file> --out <dir>');
     }
     try {
-        const script = await check_script(path);
-        if (command === 'build') {
-            const result = await export_extension(script, { sources: SOURCES, settings: SETTINGS });
-            await publish_files(result.files, output);
+        if (command === 'dev') {
+            await watch_script(path, output);
+        } else if (command === 'build') {
+            await build_script(path, output);
             console.log(output);
         } else {
+            const script = await check_script(path);
             console.log(`${path}: ${parse_meta(script.code).meta.name}`);
         }
     } catch (error) {
