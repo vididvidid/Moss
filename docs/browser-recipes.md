@@ -22,3 +22,16 @@ serve the input's directory on port 8765 with a loopback HTTP server.
 F2–F10 use standalone project manifests. Desktop browser chrome actions were
 tested on Linux. Native messaging also needs host setup for the target OS and
 browser profile.
+
+## Optional smoke job
+
+The **Chromium smoke checks** workflow runs on demand. It runs the ordinary
+Node checks before installing browser tooling. To run the browser checks
+locally on Linux, install Playwright and its Chromium build in a separate
+directory. Set `MOSS_PLAYWRIGHT` to that installation's `node_modules/playwright`
+path and run `npm run test:browser` with Xvfb and libXtst available. Set
+`MOSS_CHROMIUM` to reuse a compatible installed Chromium binary.
+
+The job compares the page-toast manifest and checks one real toast. It also
+stops the collector worker and checks that the next browser shortcut saves
+exactly one new entry.
