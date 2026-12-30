@@ -176,6 +176,12 @@ Open `http://127.0.0.1:8765/moss-toast.html` and press **Show toast**. This star
 builds offline. On a later build, keep the hidden `.moss-files.json` inventory
 beside its output directory so Moss can safely update the generated files.
 
+Use `dev` in place of `build` to rebuild on save. Reload the extension and page
+after a successful build. A failed edit leaves the previous output available.
+Place project modules under `modules/` beside the script. For example,
+`// @use project/menu as menu` resolves `modules/project/menu.js`, and the
+watcher tracks that file once it is referenced.
+
 ## Development
 
 ```sh
