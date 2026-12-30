@@ -1,0 +1,7 @@
+{
+    "name": "dev.moss.echo",
+    "description": "Moss local echo host",
+    "path": "/absolute/path/to/echo.py",
+    "type": "stdio",
+    "allowed_origins": ["chrome-extension://YOUR_EXTENSION_ID/"]
+}
