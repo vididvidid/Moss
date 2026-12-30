@@ -1,0 +1,10 @@
+{
+    "version": 1,
+    "manifest": {
+        "manifest_version": 3,
+        "name": "Moss Alarm Timestamp",
+        "version": "1.0.0",
+        "permissions": ["alarms", "storage"]
+    },
+    "entries": [{"role": "worker", "source": "worker.js", "output": "worker.js"}]
+}
