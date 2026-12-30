@@ -26,6 +26,7 @@ import './shared/host/tab.js';
 import './shared/host/cookie.js';
 import './shared/host/audio.js';
 import './shared/host/split.js';
+import './shared/host/device.js';
 import { build, build_relay, plan, with_blocked_pages } from './lib/bundler.js';
 import { parse_meta, url_matches } from './lib/meta.js';
 import { migrate_state, upgrade_examples, SCHEMA_VERSION } from './lib/migrate.js';
@@ -213,7 +214,7 @@ function refresh_snapshot(script_id) {
                 return;
             }
             const sources = sources_create(st.modules, st.settings);
-            const p = await plan(s, { sources: sources, settings: st.settings, target: 'moss' });
+            const p = await plan(s, { sources: sources, settings: st.settings, target: 'moss', device_enabled: !!chrome.debugger });
             if (!p.early || p.errors.length > 0) {
                 return;
             }
@@ -319,7 +320,7 @@ async function build_all() {
             continue;
         }
         try {
-            const p = await plan(s, { sources: sources, settings: st.settings, target: 'moss' });
+            const p = await plan(s, { sources: sources, settings: st.settings, target: 'moss', device_enabled: !!chrome.debugger });
             if (p.errors.length > 0) {
                 throw new Error(p.errors.join('\n'));
             }
@@ -395,6 +396,17 @@ async function sync_runner(scripts, keepalive) {
  */
 async function sync() {
     const st = await get_state();
+    if (host.release_devices) {
+        const allowed = new Set();
+        if (st.enabled) {
+            for (const id of Object.keys(st.scripts)) {
+                if (st.scripts[id].enabled && st.metas[id].grant.includes('GM_device')) {
+                    allowed.add(id);
+                }
+            }
+        }
+        await host.release_devices(allowed);
+    }
     const built = await build_all();
     const available = await user_scripts_available();
     if (available) {

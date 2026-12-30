@@ -183,11 +183,19 @@ export async function plan(script, args) {
     if (!raw) {
         for (const name of Object.keys(FEATURES)) {
             const forced = opt.features ? opt.features[name] : undefined;
-            if (name === 'split' && (mode !== 'isolated' || !meta.grant.includes('GM_split'))) {
-                if (meta.grant.includes('GM_split')) {
-                    warnings.push('GM_split requires an isolated userscript.');
+            if (name === 'split' || name === 'device') {
+                const grant = name === 'split' ? 'GM_split' : 'GM_device';
+                if (!meta.grant.includes(grant)) {
+                    continue;
                 }
-                continue;
+                if (mode !== 'isolated') {
+                    warnings.push(grant + ' requires an isolated userscript.');
+                    continue;
+                }
+                if (name === 'device' && target !== 'export' && !args.device_enabled) {
+                    warnings.push('GM_device requires the Moss device-enabled build or a standalone export.');
+                    continue;
+                }
             }
             if (forced === 'exclude') {
                 continue;

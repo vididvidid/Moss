@@ -189,6 +189,32 @@ async function smoke_companion(temp, origin) {
 }
 
 /*
+ * smoke_device(temp, origin) -> check browser emulation and desktop restoration
+ */
+async function smoke_device(temp, origin) {
+    const output = join(temp, 'device-export');
+    build('tests/fixtures/userscripts/device.user.js', output);
+    const context = await launch(join(temp, 'device-profile'), output);
+    try {
+        const page = context.pages()[0];
+        await page.goto(origin + '/smoke.html');
+        await page.getByText('desktop', { exact: true }).waitFor({ timeout: 5000 });
+        await page.getByRole('button', { name: 'Mobile portrait' }).click();
+        await page.getByText('mobile:390:844:5', { exact: true }).waitFor({ timeout: 5000 });
+        const independent = await context.newPage();
+        await independent.goto(origin + '/smoke.html');
+        await independent.getByText('desktop', { exact: true }).waitFor({ timeout: 5000 });
+        await page.getByRole('button', { name: 'Tablet landscape' }).click();
+        await page.getByText('tablet:1180:820:5', { exact: true }).waitFor({ timeout: 5000 });
+        await page.getByRole('button', { name: 'Restore desktop' }).click();
+        await page.getByText('desktop', { exact: true }).waitFor({ timeout: 5000 });
+        assert.notEqual(await page.evaluate(function () { return screen.width; }), 1180);
+    } finally {
+        await context.close();
+    }
+}
+
+/*
  * serve() -> loopback server for the two checked-in HTML fixtures
  */
 async function serve() {
@@ -221,6 +247,8 @@ try {
     console.log('Studio preview isolation and standalone export passed.');
     await smoke_companion(temp, origin);
     console.log('Companion handoff, origin isolation and close passed.');
+    await smoke_device(temp, origin);
+    console.log('Mobile and tablet emulation, tab isolation and restoration passed.');
 } finally {
     server.close();
     await rm(temp, { recursive: true, force: true });

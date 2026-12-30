@@ -138,7 +138,7 @@ test('check: unsupported grants warn without disabling the script', function () 
             '// ==UserScript==',
             '// @name Grant compatibility',
             '// @match https://example.test/*',
-            '// @grant GM_device',
+            '// @grant GM_futureAPI',
             '// @grant GM_split',
             '// @grant GM.xmlHttpRequest',
             '// @grant GM.getResourceUrl',
@@ -151,7 +151,7 @@ test('check: unsupported grants warn without disabling the script', function () 
         assert.equal(data.ok, true);
         assert.deepEqual(data.diagnostics, []);
         assert.equal(data.warnings.length, 1);
-        assert.match(data.warnings[0], /GM_device/);
+        assert.match(data.warnings[0], /GM_futureAPI/);
     } finally {
         rmSync(dir, { recursive: true, force: true });
     }

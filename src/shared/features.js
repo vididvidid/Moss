@@ -138,6 +138,15 @@ export const FEATURES = {
         grants: ['GM_audio', 'GM.audio'],
         host: true,
     },
+    device: {
+        label: 'Device emulation',
+        summary: 'GM_device emulates mobile and tablet viewport dimensions and touch',
+        api: ['GM_device'],
+        detect: uses_any(['GM_device']),
+        grants: ['GM_device'],
+        host: true,
+        permissions: ['debugger'],
+    },
     split: {
         label: 'Companion tab',
         summary: 'GM_split opens a companion tab and passes data to the same script on the destination origin',

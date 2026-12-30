@@ -738,7 +738,7 @@ async function refresh_problems_now() {
     const out = [];
     if (app.sel.kind === 'script') {
         const draft = Object.assign({}, current(), { code: $('code').value });
-        const p = await plan(draft, { sources: sources(), settings: app.settings });
+        const p = await plan(draft, { sources: sources(), settings: app.settings, device_enabled: chrome.runtime.getManifest().permissions.includes('debugger') });
         for (const message of p.errors) {
             out.push(h('div', { class: 'err' }, `✖ ${message}`));
         }
@@ -1733,7 +1733,7 @@ async function render_options() {
     if (s === null) {
         return;
     }
-    const p = await plan(Object.assign({}, s, { code: $('code').value }), { sources: sources(), settings: app.settings });
+    const p = await plan(Object.assign({}, s, { code: $('code').value }), { sources: sources(), settings: app.settings, device_enabled: chrome.runtime.getManifest().permissions.includes('debugger') });
     const used = {};
     for (const f of p.features) {
         used[f.name] = f.reason;
@@ -1831,7 +1831,7 @@ async function render_bundle(given) {
         return;
     }
     const draft = Object.assign({}, current(), { code: $('code').value });
-    const p = given !== null ? given : await plan(draft, { sources: sources(), settings: app.settings });
+    const p = given !== null ? given : await plan(draft, { sources: sources(), settings: app.settings, device_enabled: chrome.runtime.getManifest().permissions.includes('debugger') });
 
     /*
      * show_generated() — build the bundle and show its code

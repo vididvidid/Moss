@@ -16,7 +16,7 @@ import { zip } from '../src/lib/zip.js';
 import { BUILTIN_MODULES } from '../src/shared/features.js';
 
 import { capability_index } from './moss-capabilities.js';
-import { export_project, read_project, validate_references } from './moss-project.js';
+import { export_project, project_contains, read_project, validate_references } from './moss-project.js';
 import { build_report, diff_reports } from './moss-report.js';
 
 const SETTINGS = resolve_settings({});
@@ -424,6 +424,23 @@ async function main() {
     const json = args.values.json;
     if (json && command !== 'check') {
         throw new Error('--json is available for check.');
+    }
+    if (command === 'manager-with-device' && args.positionals.length === 1 && output) {
+        const root = resolve(import.meta.dirname, '..');
+        const destination = resolve(output);
+        if (destination === root || project_contains(join(root, 'src'), destination) ||
+            project_contains(join(root, 'icons'), destination) || destination === join(root, 'src') ||
+            destination === join(root, 'icons')) {
+            throw new Error('Choose a new directory outside the packaged source and icons.');
+        }
+        const manifest = JSON.parse(await readFile(join(root, 'manifest.json'), 'utf8'));
+        manifest.permissions.push('debugger');
+        await mkdir(destination);
+        await cp(join(root, 'src'), join(destination, 'src'), { recursive: true });
+        await cp(join(root, 'icons'), join(destination, 'icons'), { recursive: true });
+        await writeFile(join(destination, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
+        console.log(destination);
+        return;
     }
     if (command === 'capabilities' && args.positionals.length <= 2 && output === undefined) {
         console.log(JSON.stringify(await capability_index(path), null, 2));
