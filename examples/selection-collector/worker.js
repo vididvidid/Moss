@@ -49,3 +49,23 @@ chrome.contextMenus.onClicked.addListener(function (info) {
         return save_selection(info.selectionText);
     }
 });
+
+chrome.runtime.onMessage.addListener(function (request, sender, respond) {
+    if (sender.id !== chrome.runtime.id || !request || request.action !== 'delete' || typeof request.id !== 'string') {
+        return false;
+    }
+    update_entries(function (entries) {
+        const remaining = [];
+        for (const entry of entries) {
+            if (entry.id !== request.id) {
+                remaining.push(entry);
+            }
+        }
+        return remaining;
+    }).then(function () {
+        respond({ ok: true });
+    }, function () {
+        respond({ ok: false });
+    });
+    return true;
+});

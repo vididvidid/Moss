@@ -1,0 +1,56 @@
+// ==Moss==
+// name: Selection collector popup
+// match: https://example.invalid/*
+// use:
+//   - moss/ui/core as core
+//   - moss/ui/button as button
+// ==/Moss==
+
+'use strict';
+
+const list = core.h('ul', { id: 'entries' });
+const notice = core.h('p', { role: 'alert' });
+core.style('collector-popup', [
+    '#entries { padding: 0; list-style: none; }',
+    '#entries li { display: flex; gap: var(--space-2); align-items: start; justify-content: space-between; margin-block: var(--space-2); }',
+    '#entries span { overflow-wrap: anywhere; }',
+].join('\n'));
+const layer = core.layer('collector-popup');
+const host = document.querySelector('moss-ui');
+host.style.setProperty('position', 'static', 'important');
+host.style.setProperty('width', 'auto', 'important');
+host.style.setProperty('height', 'auto', 'important');
+layer.append(list, notice);
+
+/*
+ * delete_entry(id) -> delete one saved selection through the worker
+ */
+async function delete_entry(id) {
+    const reply = await chrome.runtime.sendMessage({ action: 'delete', id: id });
+    if (reply && reply.ok) {
+        await render();
+    } else {
+        notice.textContent = 'Could not delete selection.';
+    }
+}
+const empty = document.getElementById('empty');
+
+/*
+ * render() -> display the saved entries as plain text
+ */
+async function render() {
+    const state = await chrome.storage.local.get({ entries: [] });
+    list.replaceChildren();
+    empty.hidden = state.entries.length > 0;
+    for (const entry of state.entries) {
+        const remove = button('Delete', function () {
+            delete_entry(entry.id).catch(function () {
+                notice.textContent = 'Could not delete selection.';
+            });
+        });
+        remove.setAttribute('aria-label', 'Delete ' + entry.text);
+        list.appendChild(core.h('li', null, core.h('span', null, entry.text), remove));
+    }
+}
+
+render();
