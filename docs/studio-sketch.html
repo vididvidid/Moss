@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moss Studio · Design sketch</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f7f8f5;color:#202e26;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1080px;margin:auto;padding:4vw}
+header,.bar,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{border-bottom:1px solid #d9ded7;padding-bottom:20px}
+strong{font-size:20px;letter-spacing:-.6px}
+small,p{color:#536359}
+h1{font-size:clamp(26px,4vw,42px);letter-spacing:-.045em;line-height:1.1;margin:40px 0 12px}
+.grid{display:grid;grid-template-columns:260px 1fr;gap:28px;margin:32px 0}
+button,input{font:inherit;border-radius:11px;padding:10px 14px;border:1px solid #ccd5ce;background:white;color:inherit}
+button{cursor:pointer}
+button:hover{background:#e4ede6}
+button:focus-visible,input:focus-visible{outline:3px solid #52826a;outline-offset:2px}
+nav{display:grid;gap:8px}
+nav button{text-align:left;font-weight:600}
+small{display:block;font-weight:400}
+[aria-pressed=true]{background:#e3efe5;border-color:#286147;box-shadow:0 0 0 1px #286147}
+.window{background:white;border:1px solid #d7ddd7;border-radius:16px;overflow:hidden;box-shadow:0 14px 32px #163b2110}
+.bar{background:#edf0ec;padding:12px 18px;color:#5c675f;font-size:14px}
+.bar b,.primary{color:white;background:#215a40;border:0;border-radius:10px;padding:8px 14px}
+.primary:hover{background:#153f2d}
+.page{position:relative;min-height:340px;padding:32px;background:linear-gradient(120deg,#fff,#f7f8f5)}
+article{max-width:64%;font:24px Georgia,serif}
+mark{background:#d7eadd;color:#224737}
+i{display:block;height:8px;border-radius:8px;background:#e6eae4;margin-top:16px}
+i:nth-child(even){width:74%}
+form{position:absolute;right:14px;top:10px;background:white;border:1px solid #d8ded8;box-shadow:0 8px 28px #1935261a;border-radius:15px;padding:20px;width:min(280px,92%);display:grid;gap:15px;align-content:start}
+input{min-width:0;width:100%}
+.side{top:0;right:0;border-radius:0;height:100%}
+.menu{left:12%;top:85px;padding:8px;width:76%;gap:6px}
+.menu label,.menu b{display:none}
+.menu button{text-align:left;background:#e3efe5;color:#20442f}
+.menu output{padding-left:12px}
+.floating{top:auto;bottom:18px}
+.options{position:relative;inset:auto;margin:auto;width:95%;box-shadow:none}
+.page:has(.options) article{display:none}
+output{font-weight:600;color:#215a40}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#e9eee9;padding:18px;border-radius:12px}
+@media(max-width:730px){.grid{grid-template-columns:1fr;gap:18px}nav{grid-template-columns:1fr 1fr}nav button{font-size:14px;padding:8px}.page{padding:18px}article{max-width:100%}footer{flex-wrap:wrap}}
+</style>
+<main>
+<header><strong>Moss Studio</strong><small>Design sketch · Sample data only</small></header>
+<h1>Where should it appear?</h1>
+<p>Try the same word counter in five places. Your text moves with it.</p>
+<div class="grid">
+<nav aria-label="Placement">
+<button aria-pressed="true">Toolbar popup<small>Open from the icon</small></button>
+<button aria-pressed="false">Side panel<small>Keep it beside the page</small></button>
+<button aria-pressed="false">Right-click menu<small>Act on selected text</small></button>
+<button aria-pressed="false">On the page<small>Float above the content</small></button>
+<button aria-pressed="false">Settings page<small>Edit a saved phrase</small></button>
+</nav>
+<div class="window">
+<div class="bar"><span id="location-label">•••　 example.test</span><b>M</b></div>
+<div class="page">
+<article><mark id="selection">A walk in the forest</mark><i></i><i></i><i></i><i></i><i></i></article>
+<form>
+<b id="heading">Word counter</b>
+<label>Sample text<input value="A walk in the forest"></label>
+<button class="primary">Count words</button>
+<output aria-live="polite"></output>
+</form>
+</div>
+</div>
+</div>
+<footer><small id="access" aria-live="polite">No site access needed.</small><button id="logic">View shared logic</button></footer>
+<pre hidden></pre>
+</main>
+<script>
+'use strict';
+const choices = document.querySelectorAll('nav button');
+const form = document.querySelector('form');
+const input = document.querySelector('input');
+const output = document.querySelector('output');
+const access = ['No site access needed.', 'Uses the browser side panel.', 'Uses the selection menu and temporary page access for the result.', 'Choose which sites may show this panel.', 'Local storage for the preference. This sketch keeps edits in memory.'];
+function count_words(input) {
+    const text = input.text.trim();
+    const count = text === '' ? 0 : text.split(/\s+/).length;
+    return count === 1 ? '1 word' : count + ' words';
+}
+function display_count() {
+    output.textContent = count_words({ text: input.value });
+}
+form.onsubmit = function (event) {
+    event.preventDefault();
+    display_count();
+};
+input.oninput = function () {
+    document.querySelector('mark').textContent = input.value || 'Empty selection';
+    output.textContent = 'Ready';
+};
+for (let index = 0; index < choices.length; index++) {
+    choices[index].onclick = function () {
+        for (const item of choices) {
+            item.setAttribute('aria-pressed', String(item === choices[index]));
+        }
+        form.className = ['', 'side', 'menu', 'floating', 'options'][index];
+        document.querySelector('#heading').textContent = index === 4 ? 'Default phrase' : 'Word counter';
+        document.querySelector('#location-label').textContent = index === 4 ? '•••　 Extension settings' : '•••　 example.test';
+        document.querySelector('#access').textContent = access[index];
+        display_count();
+    };
+}
+document.querySelector('#logic').onclick = function () {
+    const code = document.querySelector('pre');
+    code.textContent = count_words.toString();
+    code.hidden = !code.hidden;
+    this.textContent = code.hidden ? 'View shared logic' : 'Hide shared logic';
+};
+display_count();
+</script>
+</html>
