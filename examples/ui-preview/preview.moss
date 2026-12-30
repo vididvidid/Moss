@@ -1,0 +1,22 @@
+// ==Moss==
+// name: Moss UI preview
+// match: http://127.0.0.1/ui.html
+// run-at: document-end
+// use:
+//   - moss/ui/core as core
+//   - moss/ui/button as button
+// ==/Moss==
+
+'use strict';
+
+const activations = document.getElementById('activations');
+
+/*
+ * increment() -> record a single button activation
+ */
+function increment() {
+    activations.value = String(Number(activations.value) + 1);
+}
+
+const controls = core.layer('preview', 'position:fixed;right:1rem;bottom:1rem;display:grid;gap:0.5rem');
+controls.appendChild(button('Count', increment, { variant: 'primary' }));

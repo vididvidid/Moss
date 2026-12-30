@@ -66,7 +66,7 @@ Use `examples/page-toast/page-toast.moss` as the input for each step. Start with
 Start from the existing `src/modules/moss/ui/` implementations. For each preview, include a working import, one copyable usage example, its options and events, and the cleanup call where applicable.
 
 - [x] **D1** Inventory existing exports and dashboard equivalents. For each button, toast, panel, modal and form, link the implementation and identify one real caller or mark it unused.
-- [ ] **D2** Create a local preview page for the shared button. Activate it with mouse, Enter and Space. Each activation increments a visible counter exactly once.
+- [x] **D2** Create a local preview page for the shared button. Activate it with mouse, Enter and Space. Each activation increments a visible counter exactly once.
 - [ ] **D3** Add the toast preview. Trigger it twice, let both expire, and verify there are no stale toast nodes. Compare the bundle list with B6 for unnecessary modules.
 - [ ] **D4** Add the panel preview. Mount, remove and remount it three times. Verify one panel and one response per click.
 - [ ] **D5** Add the modal preview. Open by keyboard, tab through controls, press Escape and verify focus returns to the opener.

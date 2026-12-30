@@ -8,9 +8,24 @@ and notices. The following modules are available to scripts and exported bundles
 | --- | --- | --- | --- |
 | Button | [button.js](../src/modules/moss/ui/button.js) | Shared panel actions and modal actions | Toolbar buttons |
 | Toast | [toast.js](../src/modules/moss/ui/toast.js) | [Page tools](../src/examples/page-tools.user.js) and the page-toast starter | Save and import notices |
-| Panel | [panel.js](../src/modules/moss/ui/panel.js) | [Page tools](../src/examples/page-tools.user.js), through `moss/ui` | Editor and options panels |
+| Panel | [panel.js](../src/modules/moss/ui/panel.js) | [UI kit re-export only | Editor and options panels |
 | Modal | [modal.js](../src/modules/moss/ui/modal.js) | Shared settings module | Import and export dialogs |
 | Form | [form.js](../src/modules/moss/ui/form.js) | Shared settings module | Settings fields |
 
 The UI core puts components in a closed shadow root. Use `core.root()` to
 mount nodes that the component returns without attaching them.
+
+## Preview
+
+From the repository root, build and load the unpacked preview, then serve its
+page and open `http://127.0.0.1:8765/ui.html`.
+
+```sh
+node tools/moss.js build examples/ui-preview/preview.moss --out ../moss-ui-preview
+python3 -m http.server 8765 --bind 127.0.0.1 --directory examples/ui-preview
+```
+
+Use `button(label, on_click, options)` for an action. It returns a native
+button. Append it to a Moss layer and call `remove()` to unmount it.
+Options include `variant`, `small`, and `title`. Activate **Count** with the
+mouse, Enter, and Space. Each action should advance the count by one.
