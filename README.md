@@ -223,6 +223,12 @@ Use `node tools/moss.js capabilities [query]` to find examples, and
 modules, or permissions. See the [recipe matrix](docs/browser-recipes.md)
 and [shared UI previews](docs/shared-ui.md).
 
+## Userscript compatibility
+
+DailyScripts and public Tampermonkey scripts are exercised in disposable
+Chromium profiles with local fixtures. The compatibility report lists which
+behaviors passed and how to run the checks. [Userscript compatibility](docs/userscript-compatibility.md)
+
 ## Development
 
 ```sh
