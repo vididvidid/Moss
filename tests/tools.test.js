@@ -100,3 +100,32 @@ test('pack: reject remote executable and unresolved imports while allowing JSON 
         rmSync(dir, { recursive: true, force: true });
     }
 });
+
+test('check: published examples pass and a damaged example names its file', function () {
+    const cases = [
+        'examples/page-toast/page-toast.moss',
+        'examples/ui-preview/preview.moss',
+        'examples/selection-collector/moss.json',
+    ];
+    for (const entry of JSON.parse(read('examples/recipes/index.json'))) {
+        if (!cases.includes(entry.input)) {
+            cases.push(entry.input);
+        }
+    }
+    const cwd = fileURLToPath(new URL('../', import.meta.url));
+    for (const path of cases) {
+        const result = spawnSync(process.execPath, [CLI, 'check', path], { cwd: cwd, encoding: 'utf8' });
+        assert.equal(result.status, 0, result.stderr);
+    }
+    const dir = mkdtempSync(join(tmpdir(), 'moss-example-check-'));
+    try {
+        const path = join(dir, 'preview.moss');
+        writeFileSync(path, read(cases[1]).replace('moss/ui/toast', 'moss/ui/missing-toast'));
+        const result = spawnSync(process.execPath, [CLI, 'check', path], { cwd: cwd, encoding: 'utf8' });
+        assert.equal(result.status, 1);
+        assert.ok(result.stderr.includes(path));
+        assert.match(result.stderr, /Module "moss\/ui\/missing-toast" not found/);
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+});
