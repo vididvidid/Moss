@@ -1,0 +1,9 @@
+moss-local-toast/README.md
+moss-local-toast/content.js
+moss-local-toast/icons/icon128.png
+moss-local-toast/icons/icon16.png
+moss-local-toast/icons/icon48.png
+moss-local-toast/manifest.json
+moss-local-toast/source/modules/moss/ui/core.js
+moss-local-toast/source/modules/moss/ui/toast.js
+moss-local-toast/source/moss-local-toast.moss
