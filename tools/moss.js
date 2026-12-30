@@ -2,7 +2,7 @@
 
 import { copyFile, cp, lstat, mkdir, mkdtemp, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { constants } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, extname, join, resolve } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import { plan } from '../src/lib/bundler.js';
@@ -12,6 +12,8 @@ import { resolve_settings } from '../src/lib/settings.js';
 import { check_integrity } from '../src/lib/sources.js';
 import { zip } from '../src/lib/zip.js';
 import { BUILTIN_MODULES } from '../src/shared/features.js';
+
+import { read_project } from './moss-project.js';
 
 const SETTINGS = resolve_settings({});
 const SOURCES = {
@@ -379,6 +381,9 @@ async function main() {
             });
             await writeFile(output, zip(files, new Date(1980, 0, 1)), { flag: 'wx' });
             console.log(output);
+        } else if (extname(path) === '.json') {
+            const project = await read_project(path);
+            console.log(`${path}: ${project.manifest.name}`);
         } else {
             const script = await check_script(path, file_sources(path, new Map()));
             console.log(`${path}: ${parse_meta(script.code).meta.name}`);

@@ -1,0 +1,16 @@
+{
+    "version": 1,
+    "manifest": {
+        "manifest_version": 3,
+        "name": "Moss Selection Collector",
+        "version": "1.0.0",
+        "permissions": ["contextMenus", "storage"]
+    },
+    "entries": [
+        {"role": "worker", "source": "worker.js", "output": "worker.js"},
+        {"role": "popup", "source": "popup.html", "output": "popup.html"},
+        {"role": "options", "source": "options.html", "output": "options.html"},
+        {"role": "ui", "source": "popup.moss", "output": "popup.js"},
+        {"role": "ui", "source": "options.moss", "output": "options.js"}
+    ]
+}
