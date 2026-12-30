@@ -106,23 +106,34 @@ function file_sources(path, inputs) {
 }
 
 /*
- * plan_message(code, message) -> locate a missing module mentioned in the header
+ * plan_message(code, message) -> diagnostic for a shared planner error
  */
 function plan_message(code, message) {
     const missing = /^Module "([^"]+)" not found/.exec(message);
     const header = find_header(code);
     if (missing === null || header === null) {
-        return message;
+        return { code: 'BUILD_PLAN', message: message };
     }
     const first = code.slice(0, header.start).split('\n').length;
     const lines = header.block.split('\n');
     for (let i = 0; i < lines.length; i++) {
         const entry = /^\s*\/\/\s*(?:@use\s+|use:\s*|-\s+)(\S+)/.exec(lines[i]);
         if (entry !== null && entry[1] === missing[1]) {
-            return `line ${first + i}: ${message}`;
+            return { code: 'MODULE_MISSING', line: first + i, message: message, fix: 'Add the module under modules/ or correct its import.' };
         }
     }
-    return message;
+    return { code: 'MODULE_MISSING', message: message, fix: 'Add the module under modules/ or correct its import.' };
+}
+
+/*
+ * diagnostic_error(diagnostics) -> an error that carries structured diagnostics
+ */
+function diagnostic_error(diagnostics) {
+    const messages = [];
+    for (const entry of diagnostics) {
+        messages.push(entry.line ? `line ${entry.line}: ${entry.message}` : entry.message);
+    }
+    return Object.assign(new Error(messages.join('\n')), { diagnostics: diagnostics });
 }
 
 /*
@@ -136,12 +147,17 @@ async function check_script(path, sources) {
         for (let i = 0; i < lines.length; i++) {
             const opener = /^\s*\/\/\s*==(Moss|UserScript)==\s*$/.exec(lines[i]);
             if (opener !== null) {
-                throw new Error(`line ${i + 1}: Add the closing "// ==/${opener[1]}==" marker.`);
+                const fix = `Add the closing "// ==/${opener[1]}==" marker.`;
+                throw diagnostic_error([{ code: 'HEADER_UNCLOSED', line: i + 1, message: fix, fix: fix }]);
             }
         }
     }
     if (parsed.errors.length > 0) {
-        throw new Error(parsed.errors.join('\n'));
+        const diagnostics = [];
+        for (const message of parsed.errors) {
+            diagnostics.push({ code: 'METADATA_INVALID', message: message });
+        }
+        throw diagnostic_error(diagnostics);
     }
     const script = { id: 'local', code: code, enabled: true, options: {} };
     const result = await plan(script, { sources: sources, settings: SETTINGS, target: 'export' });
@@ -150,7 +166,7 @@ async function check_script(path, sources) {
         for (const message of result.errors) {
             messages.push(plan_message(code, message));
         }
-        throw new Error(messages.join('\n'));
+        throw diagnostic_error(messages);
     }
     for (const url of parsed.meta.require) {
         await sources.require(url);
@@ -382,9 +398,13 @@ async function watch_script(path, output) {
  * main() -> run the selected command
  */
 async function main() {
-    const args = parseArgs({ allowPositionals: true, options: { out: { type: 'string' } } });
+    const args = parseArgs({ allowPositionals: true, options: { out: { type: 'string' }, json: { type: 'boolean' } } });
     const [command, path] = args.positionals;
     const output = args.values.out;
+    const json = args.values.json;
+    if (json && command !== 'check') {
+        throw new Error('--json is available for check.');
+    }
     if (command === 'init' && Object.hasOwn(STARTERS, path) && args.positionals.length === 3 && output === undefined) {
         await init_starter(path, args.positionals[2]);
         console.log(args.positionals[2]);
@@ -410,13 +430,33 @@ async function main() {
             console.log(output);
         } else if (extname(path) === '.json') {
             const result = await export_input(path, new Map());
-            console.log(`${path}: ${result.manifest.name}`);
+            print_check(path, result.manifest.name, json);
         } else {
             const script = await check_script(path, file_sources(path, new Map()));
-            console.log(`${path}: ${parse_meta(script.code).meta.name}`);
+            print_check(path, parse_meta(script.code).meta.name, json);
         }
     } catch (error) {
+        if (json) {
+            const diagnostics = [];
+            for (const entry of error.diagnostics || [{ code: error.code || 'CHECK_FAILED', message: error.message }]) {
+                diagnostics.push(Object.assign({ path: path }, entry));
+            }
+            console.log(JSON.stringify({ ok: false, diagnostics: diagnostics }));
+            process.exitCode = 1;
+            return;
+        }
         throw new Error(`${path}: ${error.message}`);
+    }
+}
+
+/*
+ * print_check(path, name, json) -> display a successful check
+ */
+function print_check(path, name, json) {
+    if (json) {
+        console.log(JSON.stringify({ ok: true, path: path, name: name, diagnostics: [] }));
+    } else {
+        console.log(`${path}: ${name}`);
     }
 }
 
