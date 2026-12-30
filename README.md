@@ -182,6 +182,21 @@ Place project modules under `modules/` beside the script. For example,
 `// @use project/menu as menu` resolves `modules/project/menu.js`, and the
 watcher tracks that file once it is referenced.
 
+For an unpacked extension, turn on Developer mode, start `dev`, and save your
+script. When the rebuild completes, use **Reload** on the extension card in
+`chrome://extensions`, then reload the fixture. For a script running inside
+Moss, link the source in **Options → Source → Link a local file**, keep the
+dashboard open, and reload the target page after the file change is imported.
+
+The CLI reads remote dependencies only from local copies declared in
+`moss-dependencies.json` beside the script. Use the full URL as the key and
+provide a relative `file` path. A resource may also specify a `mime` field.
+See [the offline test fixture](tests/fixtures/offline/moss-dependencies.json).
+
+Use `pack <file> --out <new.zip>` to package the same files. ZIP entry order
+and timestamps are fixed. Exports that use a page bridge still create a fresh
+channel identifier.
+
 ## Development
 
 ```sh

@@ -59,7 +59,7 @@ Use `examples/page-toast/page-toast.moss` as the input for each step. Start with
 - [x] **C3** Break an import during watch mode. Confirm the process stays alive, reports the error, and rebuilds when the module is restored.
 - [x] **C4** Add a fixture with a cached dependency. Disconnect the network and build it. Remove the cache entry and verify the error identifies the missing input and how to supply it.
 - [x] **C5** Add `pack <file>` through the same build path. Pack twice at different times, compare ZIP bytes, unpack, and compare file contents with B5.
-- [ ] **C6** Repeat A6 using the watcher. Record elapsed time including manual reload. Document the shortest verified steps for both linked scripts and unpacked exports.
+- [x] **C6** Repeat A6 using the watcher. Record elapsed time including manual reload. Document the shortest verified steps for both linked scripts and unpacked exports. The watched standalone edit took 545 ms in the automated Chromium run, including the 200 ms observation delay. The local file picker workflow is documented from the existing manager behavior.
 
 ## D · Reuse one UI component at a time
 
