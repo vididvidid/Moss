@@ -29,3 +29,7 @@ Use `button(label, on_click, options)` for an action. It returns a native
 button. Append it to a Moss layer and call `remove()` to unmount it.
 Options include `variant`, `small`, and `title`. Activate **Count** with the
 mouse, Enter, and Space. Each action should advance the count by one.
+
+Use `toast(message, { type, timeout, position })` for a temporary notice.
+The returned `close()` ends the notice early. Click **Toast** twice. Both
+notices should disappear automatically.
