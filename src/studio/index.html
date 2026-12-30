@@ -11,6 +11,7 @@
 </header>
 <div class="workbench">
 <section aria-labelledby="placement">
+<label>Starter<select id="starter"><option value="">Choose a starter…</option><option value="popup">Word counter</option><option value="panel">Text cleaner · Side panel</option><option value="menu">Word counter · Selection menu</option><option value="recorder">Click recorder · On the page</option></select></label>
 <h2 id="placement">Where should it appear?</h2>
 <div id="places"></div>
 <label>Name<input id="name" maxlength="80"></label>
@@ -25,7 +26,7 @@
 <p>Preview uses sample data. Install the export to use browser triggers.</p>
 </section>
 </div>
-<details>
+<details id="layout">
 <summary>Components</summary>
 <ol id="components"></ol>
 <button id="add-text">Add text</button>

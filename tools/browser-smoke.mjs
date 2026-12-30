@@ -2,12 +2,13 @@
 
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { RECORDER_STARTER } from '../src/lib/studio.js';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const require = createRequire(import.meta.url);
@@ -215,10 +216,108 @@ async function smoke_device(temp, origin) {
 }
 
 /*
+ * smoke_device_manager(temp, origin) -> check manager grants and release on disabling a script
+ */
+async function smoke_device_manager(temp, origin) {
+    const output = join(temp, 'device-manager');
+    execFileSync(process.execPath, ['tools/moss.js', 'manager-with-device', '--out', output], { cwd: ROOT });
+    const context = await launch(join(temp, 'device-manager-profile'), output);
+    try {
+        const worker = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
+        const id = new URL(worker.url()).hostname;
+        const settings = await context.newPage();
+        await settings.goto('chrome://extensions/?id=' + id);
+        await settings.locator('#allow-user-scripts cr-toggle').click();
+        const dashboard = await context.newPage();
+        await dashboard.goto(new URL('dashboard/index.html', worker.url()).href);
+        await dashboard.locator('#import-file').setInputFiles(join(ROOT, 'tests/fixtures/userscripts/device.user.js'));
+        await dashboard.locator('#code').waitFor();
+        await dashboard.waitForFunction(function () {
+            return document.querySelector('#code').value.includes('Moss device smoke fixture');
+        });
+        await dashboard.locator('#enabled').check();
+        await dashboard.evaluate(function () { return chrome.runtime.sendMessage({ type: 'sync.wait' }); });
+        const page = await context.newPage();
+        await page.goto(origin + '/smoke.html');
+        await page.getByText('desktop', { exact: true }).waitFor({ timeout: 5000 });
+        await page.getByRole('button', { name: 'Mobile portrait' }).click();
+        await page.getByText('mobile:390:844:5', { exact: true }).waitFor({ timeout: 5000 });
+        await dashboard.locator('#enabled').uncheck();
+        await dashboard.evaluate(function () { return chrome.runtime.sendMessage({ type: 'sync.wait' }); });
+        await page.waitForFunction(function () { return navigator.maxTouchPoints !== 5; });
+    } finally {
+        await context.close();
+    }
+}
+
+/*
+ * recorder_control(cdp, name) -> invoke a control in the closed recorder panel
+ */
+async function recorder_control(cdp, name) {
+    const { root } = await cdp.send('DOM.getDocument');
+    const host = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: 'moss-studio-view' });
+    const info = await cdp.send('DOM.describeNode', { nodeId: host.nodeId, depth: 1, pierce: true });
+    const shadow = await cdp.send('DOM.resolveNode', { backendNodeId: info.node.shadowRoots[0].backendNodeId });
+    const result = await cdp.send('Runtime.callFunctionOn', {
+        objectId: shadow.object.objectId,
+        functionDeclaration: 'function (name) { for (const button of this.querySelectorAll("button")) { if (button.textContent === name && !button.disabled) { button.click(); return true; } } return false; }',
+        arguments: [{ value: name }],
+        returnByValue: true,
+    });
+    return result.result.value;
+}
+
+/*
+ * smoke_recorder(temp, origin) -> save a trusted click and play it after reload
+ */
+async function smoke_recorder(temp, origin) {
+    const input = join(temp, 'recorder.json');
+    const output = join(temp, 'recorder-export');
+    await writeFile(input, JSON.stringify({ ...RECORDER_STARTER, scope: 'http://127.0.0.1/*' }));
+    build(input, output);
+    const context = await launch(join(temp, 'recorder-profile'), output);
+    try {
+        const page = context.pages()[0];
+        const cdp = await context.newCDPSession(page);
+        await page.goto(origin + '/recorder.html');
+        await page.locator('moss-studio-view').waitFor({ state: 'attached' });
+        /*
+         * press(name) -> wait for the named recorder control and activate it
+         */
+        async function press(name) {
+            for (let attempt = 0; attempt < 30; attempt++) {
+                if (await recorder_control(cdp, name)) {
+                    return;
+                }
+                await new Promise(function (resolve) { setTimeout(resolve, 40); });
+            }
+            throw new Error('Could not activate recorder control ' + name);
+        }
+        await press('Record');
+        await page.getByRole('button', { name: 'Fixture click' }).click();
+        await press('Stop');
+        for (let attempt = 0; attempt < 30; attempt++) {
+            const state = await cdp.send('DOM.getDocument', { depth: -1, pierce: true });
+            if (count_text(state.root, 'Recording saved.')) {
+                break;
+            }
+            await new Promise(function (resolve) { setTimeout(resolve, 40); });
+        }
+        await page.reload();
+        await page.locator('moss-studio-view').waitFor({ state: 'attached' });
+        await press('Play');
+        await page.getByText('Click counted', { exact: true }).waitFor({ timeout: 5000 });
+    } finally {
+        await context.close();
+    }
+}
+
+/*
  * serve() -> loopback server for the two checked-in HTML fixtures
  */
 async function serve() {
     const fixtures = {
+        '/recorder.html': '<!doctype html><button onclick="this.textContent=\'Click counted\'">Fixture click</button>',
         '/moss-toast.html': await readFile(join(ROOT, 'examples/page-toast/moss-toast.html')),
         '/smoke.html': await readFile(join(ROOT, 'examples/selection-collector/smoke.html')),
     };
@@ -249,6 +348,10 @@ try {
     console.log('Companion handoff, origin isolation and close passed.');
     await smoke_device(temp, origin);
     console.log('Mobile and tablet emulation, tab isolation and restoration passed.');
+    await smoke_device_manager(temp, origin);
+    console.log('Device-enabled manager restored normal view when the script was disabled.');
+    await smoke_recorder(temp, origin);
+    console.log('Studio recorder saved a click and replayed it after reload.');
 } finally {
     server.close();
     await rm(temp, { recursive: true, force: true });

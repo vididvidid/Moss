@@ -1,6 +1,7 @@
 'use strict';
 
-import { compile_studio, DEFAULT_LAYOUT, PLACES, render_view, STARTER, validate_studio, VIEW_CSS } from '../lib/studio.js';
+import { compile_studio, DEFAULT_LAYOUT, PLACES, RECORDER_STARTER, render_view, STARTER, validate_studio, VIEW_CSS } from '../lib/studio.js';
+import { mount_recorder } from '../lib/studio-recorder.js';
 import { zip } from '../lib/zip.js';
 
 const STORAGE = 'moss-studio-draft';
@@ -83,8 +84,15 @@ function edit(patch, sync, refresh_preview) {
  * refresh() -> update available previews and browser access
  */
 function refresh(refresh_preview = true) {
+    const recorder = draft.kind === 'recorder';
+    by_id('logic').hidden = recorder;
+    by_id('layout').hidden = recorder;
+    by_id('label').parentElement.hidden = recorder;
+    by_id('field_label').parentElement.hidden = recorder;
+    by_id('theme').parentElement.hidden = recorder;
     for (const checkbox of by_id('places').querySelectorAll('input')) {
         checkbox.checked = draft.places.includes(checkbox.value);
+        checkbox.disabled = recorder;
     }
     by_id('scope-field').hidden = !draft.places.includes('page');
     by_id('undo').disabled = undo.length === 0;
@@ -195,6 +203,18 @@ function render_components() {
 function render_preview() {
     const preview = by_id('preview');
     preview.dataset.place = by_id('preview-place').value;
+    if (draft.kind === 'recorder') {
+        preview.replaceChildren();
+        const scope = document.createElement('div');
+        preview.append(scope);
+        let saved;
+        mount_recorder(scope, {
+            read: async function () { return saved; },
+            write: async function (key, value) { saved = value; },
+            remove: async function () { saved = null; },
+        }, draft.name, true);
+        return;
+    }
     render_view(preview, draft, async function (input) {
         if (input.text !== draft.sample && input.text.length <= 4000) {
             undo.push(draft);
@@ -306,6 +326,20 @@ function start() {
             });
         }
     }
+    by_id('starter').addEventListener('change', function (event) {
+        const choice = event.target.value;
+        const next = choice === 'recorder' ? RECORDER_STARTER : { ...STARTER, kind: undefined };
+        if (choice === 'panel') {
+            next.places = ['panel'];
+            next.name = 'Text cleaner';
+            next.label = 'Clean text';
+            next.code = "return input.text.trim().replace(/\\s+/g, ' ');";
+        } else if (choice === 'menu') {
+            next.places = ['menu'];
+        }
+        edit(validate_studio(next), true);
+        event.target.value = '';
+    });
     by_id('add-text').addEventListener('click', function () {
         edit({ layout: [...draft.layout, { id: crypto.randomUUID(), type: 'text', text: 'Add a short instruction.' }] });
     });

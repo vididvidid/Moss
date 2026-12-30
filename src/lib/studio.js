@@ -1,6 +1,7 @@
 'use strict';
 
 import { project_manifest, validate_project } from './project.js';
+import { mount_recorder } from './studio-recorder.js';
 
 export const PLACES = {
     popup: 'Toolbar popup',
@@ -31,6 +32,10 @@ export const DEFAULT_LAYOUT = [
     { id: 'action', type: 'button' },
     { id: 'result', type: 'result' },
 ];
+
+export const RECORDER_STARTER = {
+    ...STARTER, name: 'Click recorder', kind: 'recorder', places: ['page'],
+};
 
 const VISUAL = ['popup', 'panel', 'options', 'newtab', 'page'];
 const SHELL = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Moss extension</title><link rel="stylesheet" href="view.css"><main></main><script src="view.js"></script></html>';
@@ -113,6 +118,9 @@ export function validate_studio(spec) {
         if (typeof place !== 'string' || !Object.hasOwn(PLACES, place)) {
             throw new Error('places: unknown placement.');
         }
+    }
+    if (spec.kind !== undefined && (spec.kind !== 'recorder' || spec.places.length !== 1 || spec.places[0] !== 'page')) {
+        throw new Error('The click recorder runs on the page. Choose one site match.');
     }
     if (spec.places.includes('toolbar') && spec.places.includes('popup')) {
         throw new Error('Toolbar click and Toolbar popup use the same browser action. Choose one.');
@@ -212,14 +220,24 @@ export function compile_studio(source) {
     }
     if (has('page')) {
         manifest.content_scripts = [{ matches: [spec.scope], js: ['page.js'] }];
-        add('page.js', "'use strict';\n(function () {\n" + studio_action(spec.code) + render_view.toString() +
+        const recorder = spec.kind === 'recorder';
+        if (recorder) {
+            access.set('storage', 'Keep recorded click positions and delays locally.');
+        }
+        const definition = recorder ? mount_recorder.toString() : studio_action(spec.code) + render_view.toString();
+        const mount = recorder ?
+            'mount_recorder(main, { read: async function (key) { return (await chrome.storage.local.get(key))[key]; }, ' +
+            'write: function (key, value) { return chrome.storage.local.set({ [key]: value }); }, ' +
+            'remove: function (key) { return chrome.storage.local.remove(key); } }, ' + JSON.stringify(spec.name) + ');' :
+            'render_view(main, ' + sample + ', run_action);';
+        add('page.js', "'use strict';\n(function () {\n" + definition +
             '\nconst host = document.createElement("moss-studio-view");\n' +
             'host.style.cssText = "all:initial!important;position:fixed!important;bottom:12px!important;right:12px!important;z-index:2147483647!important;width:min(22rem,90vw)!important";\n' +
             'const root = host.attachShadow({ mode: "closed" });\n' +
             'const style = document.createElement("style");\nstyle.textContent = ' +
             JSON.stringify(VIEW_CSS + 'main{border-radius:12px;background:Canvas;color:CanvasText;border:1px solid GrayText}') +
             ';\nconst main = document.createElement("main");\nroot.append(style, main);\n' +
-            'render_view(main, ' + sample + ', run_action);\ndocument.documentElement.append(host);\n})();\n');
+            mount + '\ndocument.documentElement.append(host);\n})();\n');
     }
     if (has('menu') || has('shortcut') || has('toolbar')) {
         access.set('activeTab', 'Access the current tab when you invoke an action.');
