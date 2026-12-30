@@ -80,15 +80,21 @@ Start from the existing `src/modules/moss/ui/` implementations. For each preview
 Use local storage, a selection context menu, a popup and an options page. Start with a small native MV3 example so the project format reflects actual files.
 
 - [ ] **E1** Create a minimal manifest and worker that registers **Save selection**. Load unpacked. Verify the item appears once on selected text and stays absent on an empty selection.
-- [ ] **E2** Persist selected text with a stable ID. Save two selections quickly. Inspect storage and confirm both exist exactly once.
-- [ ] **E3** Add a popup with an empty state and saved entries. Save text containing HTML characters. Reopen the popup and verify literal text is displayed.
-- [ ] **E4** Add a shared delete button per entry. Delete one of two identical selections. Reopen and verify only the chosen ID disappeared.
-- [ ] **E5** Add an options page using the shared form for a maximum entry count. Set it to two and save three new selections. Confirm the newest two remain after reopening.
-- [ ] **E6** Stop the worker and save another selection. Verify the first event after restart is processed once. Reload the extension and confirm saved entries and preferences survive.
+- [x] **E2** Persist selected text with a stable ID. Save two selections quickly. Inspect storage and confirm both exist exactly once.
+- [x] **E3** Add a popup with an empty state and saved entries. Save text containing HTML characters. Reopen the popup and verify literal text is displayed.
+- [x] **E4** Add a shared delete button per entry. Delete one of two identical selections. Reopen and verify only the chosen ID disappeared.
+- [x] **E5** Add an options page using the shared form for a maximum entry count. Set it to two and save three new selections. Confirm the newest two remain after reopening.
+- [x] **E6** Stop the worker and save another selection. Verify the first event after restart is processed once. Reload the extension and confirm saved entries and preferences survive.
 - [x] **E7** Describe E1–E5 in a versioned `moss.json` with explicit role, source and output paths. Parse it with `check`. Reject unknown versions and duplicate destinations with field-specific errors.
 - [x] **E8** Generate the worker and popup manifest entries from the descriptor. Compare them with the hand-built example. Reject a conflicting manual worker path and identify both definitions.
-- [ ] **E9** Include options, styles and local assets in the build. Remove a referenced asset and confirm `check` reports its path. Restore it and verify the popup and options load without missing resources.
+- [x] **E9** Include options, styles and local assets in the build. Remove a referenced asset and confirm `check` reports its path. Restore it and verify the popup and options load without missing resources.
 - [ ] **E10** Add `init selection-collector <dir>`. Build, pack and unpack the generated project. Repeat E1–E6 on the unpacked ZIP and rerun B6 for single-file compatibility.
+
+Chromium 151 ran the project build. Two real context-menu selections produced
+distinct IDs, the popup displayed the original text, deleting one left the
+other, and saving a third selection after changing the limit to two retained
+the newest two. After stopping the worker from Chromium's service-worker
+internals, the next context-menu save succeeded and honored the stored limit.
 
 ## F · Expand by recipe, in any order
 
