@@ -5,6 +5,8 @@ import { mount_recorder } from '../lib/studio-recorder.js';
 import { zip } from '../lib/zip.js';
 
 const STORAGE = 'moss-studio-draft';
+const LAYOUT_STORAGE = 'moss-studio-layouts';
+const LAYOUT_FIELDS = ['layout', 'theme', 'field_label', 'field_type', 'choices'];
 const FIELDS = ['name', 'label', 'field_label', 'field_type', 'theme', 'scope', 'code'];
 const undo = [];
 const redo = [];
@@ -275,6 +277,76 @@ async function export_draft() {
 }
 
 /*
+ * install_layouts() -> save and reuse presentation without reusing project logic or permissions
+ */
+function install_layouts() {
+    const select = by_id('saved-layout');
+    const apply = by_id('apply-layout');
+    let layouts = [];
+    try {
+        const list = JSON.parse(localStorage.getItem(LAYOUT_STORAGE) || '[]');
+        if (Array.isArray(list)) {
+            layouts = list.slice(0, 24);
+        }
+    } catch (error) {
+        status('Saved layouts could not be read.');
+    }
+
+    /*
+     * options(selected) -> refresh the saved layout selector
+     */
+    function options(selected = '') {
+        select.replaceChildren(new Option('Choose a layout…', ''));
+        for (let i = 0; i < layouts.length; i++) {
+            select.add(new Option(layouts[i].name, String(i)));
+        }
+        select.value = selected;
+        apply.disabled = selected === '';
+    }
+
+    options();
+    select.addEventListener('change', function () { apply.disabled = select.value === ''; });
+    by_id('save-layout').addEventListener('click', function () {
+        try {
+            const spec = validate_studio(draft);
+            const entry = { name: spec.name };
+            for (const field of LAYOUT_FIELDS) {
+                entry[field] = spec[field];
+            }
+            const next = [entry];
+            for (const saved of layouts) {
+                if (saved.name !== entry.name && next.length < 24) {
+                    next.push(saved);
+                }
+            }
+            localStorage.setItem(LAYOUT_STORAGE, JSON.stringify(next));
+            layouts = next;
+            options('0');
+            status('Layout saved.');
+        } catch (error) {
+            status('Could not save the layout. ' + error.message);
+        }
+    });
+    apply.addEventListener('click', function () {
+        try {
+            const saved = layouts[Number(select.value)];
+            const patch = {};
+            for (const field of LAYOUT_FIELDS) {
+                patch[field] = saved[field];
+            }
+            patch.layout = [];
+            for (const block of saved.layout) {
+                patch.layout.push({ ...block, id: crypto.randomUUID() });
+            }
+            edit(validate_studio({ ...draft, ...patch }), true);
+            status('Layout applied.');
+        } catch (error) {
+            status('Could not apply this layout. ' + error.message);
+        }
+    });
+}
+
+/*
  * start() -> wire the local Studio editor
  */
 function start() {
@@ -399,6 +471,7 @@ function start() {
         }
     });
     by_id('export').addEventListener('click', export_draft);
+    install_layouts();
     refresh();
 }
 

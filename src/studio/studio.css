@@ -39,3 +39,6 @@ details + details{margin-top:12px}
 #components li{margin-bottom:8px}
 #components input,#components button{margin:3px}
 #components input{max-width:100%}
+
+.saved-layouts{margin-top:12px;padding-top:8px;border-top:1px solid var(--edge)}
+.saved-layouts button,.saved-layouts select{margin-top:6px}

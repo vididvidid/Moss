@@ -125,6 +125,16 @@ async function smoke_studio(temp) {
         await dashboard.getByRole('link', { name: '+ Extension' }).click();
         await dashboard.getByRole('button', { name: 'Count words' }).click();
         await dashboard.getByText('2 words', { exact: true }).waitFor({ timeout: 5000 });
+        await dashboard.locator('#layout summary').click();
+        await dashboard.getByRole('button', { name: 'Add text' }).click();
+        await dashboard.getByRole('button', { name: 'Save current layout' }).click();
+        await dashboard.locator('#starter').selectOption('panel');
+        await dashboard.getByRole('button', { name: 'Apply layout' }).click();
+        assert.equal(await dashboard.locator('#preview h1').innerText(), 'Text cleaner');
+        await dashboard.locator('#preview').getByText('Add a short instruction.', { exact: true }).waitFor();
+        await dashboard.getByRole('button', { name: 'Undo', exact: true }).click();
+        assert.equal(await dashboard.locator('#preview').getByText('Add a short instruction.', { exact: true }).count(), 0);
+        await dashboard.locator('#starter').selectOption('popup');
         await dashboard.locator('#logic summary').click();
         for (const [code, result] of [
             ['while (true) {}', 'Action timed out.'],

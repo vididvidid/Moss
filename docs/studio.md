@@ -3,7 +3,7 @@
 Open the dashboard and select **+ Extension**. The word counter opens with
 sample text and a working action. Choose a different starter or add browser
 placements using the checkboxes. Use **Components** to add instructions and
-reorder controls. Choose a text field, text area, toggle or picker for the action input. Use **Logic** to edit the action body. It receives
+reorder controls. Save a layout and apply it to another draft without copying its JavaScript or browser access. Choose a text field, text area, toggle or picker for the action input. Use **Logic** to edit the action body. It receives
 `input.text` and returns a string, number or boolean. Press the action button
 to try it with the current text.
 
