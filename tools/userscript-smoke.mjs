@@ -78,6 +78,30 @@ async function call_menu(dashboard, command) {
 }
 
 /*
+ * click_followme_control(cdp, selector, label) -> click a named control in the closed panel
+ */
+async function click_followme_control(cdp, selector, label) {
+    await condition(async function () {
+        const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
+        const found = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: '[data-followme="panel"]' });
+        if (!found.nodeId) {
+            return false;
+        }
+        const panel = await cdp.send('DOM.describeNode', { nodeId: found.nodeId, depth: 1, pierce: true });
+        const shadow = panel.node.shadowRoots[0];
+        const { object } = await cdp.send('DOM.resolveNode', { backendNodeId: shadow.backendNodeId });
+        const reply = await cdp.send('Runtime.callFunctionOn', {
+            objectId: object.objectId,
+            functionDeclaration: 'function (selector, label) { for (const el of this.querySelectorAll(selector)) { if (el.textContent.trim() === label) { el.click(); return true; } } return false; }',
+            arguments: [{ value: selector }, { value: label }],
+            returnByValue: true,
+            userGesture: true,
+        });
+        return reply.result.value;
+    }, 'Missing followMe panel control: ' + label);
+}
+
+/*
  * import_script(dashboard, path) -> load a userscript through the normal file input
  */
 async function import_script(dashboard, path) {
@@ -151,6 +175,8 @@ function daily_cases(root, dashboard, fixtures) {
             check: async function (page) {
                 await page.waitForFunction(function () { return typeof window.YTNotes === 'object'; });
                 await menu_command(dashboard, page, 'Watched/notes stats');
+                await call_menu(dashboard, await menu_command(dashboard, page, 'Gist sync settings'));
+                await page.locator('.ytnotes-gist-panel-open').waitFor();
             } },
         { name: 'Monk early CSP and settings', path: join(root, 'monk/monk.js'), url: PAGES.monk,
             check: async function (page) {
@@ -168,11 +194,21 @@ function daily_cases(root, dashboard, fixtures) {
                 assert.ok(fixtures.state.atom_requests > 0);
                 await menu_command(dashboard, page, 'Gmail OTP: get code now');
             } },
-        { name: 'followMe panel shortcut and GM menus', path: join(root, 'followMe/followMe.moss'), url: PAGES.generic + 'follow',
+        { name: 'followMe desktop recording and playback', path: join(root, 'followMe/followMe.moss'), url: PAGES.follow,
             check: async function (page) {
                 await menu_command(dashboard, page, 'followMe: open');
                 await page.keyboard.press('Alt+Shift+p');
                 await page.locator('[data-followme="panel"]').waitFor({ state: 'attached' });
+                const cdp = await page.context().newCDPSession(page);
+                page.once('dialog', function (dialog) { return dialog.accept('Local activity fixture'); });
+                await click_followme_control(cdp, 'button', '＋ New activity');
+                await page.locator('[data-followme="picker"]').waitFor({ state: 'attached' });
+                const rect = await page.locator('#target').boundingBox();
+                await page.mouse.click(rect.x + rect.width / 2, rect.y + rect.height / 2);
+                await page.locator('[data-followme="picker"]').waitFor({ state: 'detached' });
+                await click_followme_control(cdp, 'label', 'Only play with internet');
+                await click_followme_control(cdp, 'button', '▶ Play');
+                await page.getByRole('button', { name: 'Clicked by fixture' }).waitFor();
             } },
         { name: 'mailForward synthetic baseline and dry run', path: join(root, 'mailForward/mailForward.moss'), url: PAGES.forward,
             check: async function (page) {

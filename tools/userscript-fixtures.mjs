@@ -13,6 +13,7 @@ export const PAGES = {
     youtube: 'https://www.youtube.com/',
     ai: 'https://chatgpt.com/',
     monk: 'https://compat.example.test/?monk=static',
+    follow: 'https://compat.example.test/follow',
     otp: 'https://compat.example.test/otp',
     forward: 'https://compat.example.test/forward',
     generic: 'https://compat.example.test/',
@@ -29,6 +30,7 @@ const HTML = {
     ].join(''),
     [PAGES.ai]: '<main><div data-message-author-role="user">Fixture message</div></main><form><textarea id="prompt-textarea"></textarea></form>',
     [PAGES.monk]: '<script>window.page_script_ran=true</script><h1>Minimal fixture</h1>',
+    [PAGES.follow]: '<button id="target" onclick="this.textContent=\'Clicked by fixture\'">Local target</button>',
     [PAGES.otp]: '<h1>Verify your phone</h1><p>Enter the code sent by SMS.</p><label>Verification code <input autocomplete="one-time-code"></label>',
 };
 
