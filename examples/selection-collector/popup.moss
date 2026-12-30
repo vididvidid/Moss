@@ -60,3 +60,30 @@ chrome.storage.onChanged.addListener(function (changes, area) {
 });
 
 render();
+
+/*
+ * download_entries() -> request access and export the current saved entries
+ */
+async function download_entries() {
+    notice.textContent = '';
+    try {
+        if (!await chrome.permissions.request({ permissions: ['downloads'] })) {
+            notice.textContent = 'Download permission was declined.';
+            return;
+        }
+        const state = await chrome.storage.local.get({ entries: [] });
+        const blob = new Blob([JSON.stringify(state.entries, null, 2) + '\n'], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        try {
+            await chrome.downloads.download({ url: url, filename: 'moss-selections.json' });
+        } finally {
+            setTimeout(function () {
+                URL.revokeObjectURL(url);
+            }, 1000);
+        }
+    } catch (error) {
+        notice.textContent = 'Could not download selections.';
+    }
+}
+
+layer.appendChild(button('Download JSON', download_entries));

@@ -31,5 +31,8 @@
     },
     "side_panel": {
         "default_path": "popup.html"
-    }
+    },
+    "optional_permissions": [
+        "downloads"
+    ]
 }

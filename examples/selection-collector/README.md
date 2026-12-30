@@ -34,3 +34,8 @@ shortcut. No entry is created for an empty selection.
 The collector also appears in Chromium’s side panel menu. Open it, save an
 entry using the context menu, and verify the side panel updates. Close and
 reopen it to check that it reads the stored list.
+
+Use **Download JSON** in the popup or side panel to export the saved entries.
+Moss asks for optional `downloads` access when you use this action. Declining
+leaves the saved entries available. Grant access on a later attempt to save a
+JSON file with the entries’ IDs and text.
