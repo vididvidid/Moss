@@ -13,7 +13,7 @@ import { check_integrity } from '../src/lib/sources.js';
 import { zip } from '../src/lib/zip.js';
 import { BUILTIN_MODULES } from '../src/shared/features.js';
 
-import { project_manifest, read_project } from './moss-project.js';
+import { export_project, read_project } from './moss-project.js';
 
 const SETTINGS = resolve_settings({});
 const SOURCES = {
@@ -313,10 +313,33 @@ async function export_script(path, inputs) {
 }
 
 /*
+ * export_input(path, inputs) -> exported files for a project or userscript
+ */
+async function export_input(path, inputs) {
+    if (extname(path) !== '.json') {
+        return export_script(path, inputs);
+    }
+    const project = await read_project(path);
+    return export_project(project, async function (source) {
+        const result = await export_script(source, inputs);
+        if (result.manifest.background || result.manifest.content_scripts.length !== 1 ||
+            result.manifest.content_scripts[0].world !== 'ISOLATED') {
+            throw new Error(`${source}: an extension page UI entry requires one isolated bundle without a background host.`);
+        }
+        for (const file of result.files) {
+            if (file.path === 'content.js') {
+                return file.content;
+            }
+        }
+        throw new Error(`${source}: no UI script was generated.`);
+    });
+}
+
+/*
  * build_script(path, output, inputs) -> check and publish a script
  */
 async function build_script(path, output, inputs) {
-    const result = await export_script(path, inputs);
+    const result = await export_input(path, inputs);
     await publish_files(result.files, output);
 }
 
@@ -375,15 +398,15 @@ async function main() {
             await build_script(path, output, new Map());
             console.log(output);
         } else if (command === 'pack') {
-            const result = await export_script(path, new Map());
+            const result = await export_input(path, new Map());
             const files = result.files.sort(function (a, b) {
                 return a.path < b.path ? -1 : Number(a.path > b.path);
             });
             await writeFile(output, zip(files, new Date(1980, 0, 1)), { flag: 'wx' });
             console.log(output);
         } else if (extname(path) === '.json') {
-            const project = await read_project(path);
-            console.log(`${path}: ${project_manifest(project).name}`);
+            const result = await export_input(path, new Map());
+            console.log(`${path}: ${result.manifest.name}`);
         } else {
             const script = await check_script(path, file_sources(path, new Map()));
             console.log(`${path}: ${parse_meta(script.code).meta.name}`);

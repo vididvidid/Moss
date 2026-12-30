@@ -1,7 +1,7 @@
 'use strict';
 
-import { readFile } from 'node:fs/promises';
-import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
+import { readFile, realpath } from 'node:fs/promises';
+import { dirname, extname, isAbsolute, posix, relative, resolve, sep } from 'node:path';
 
 /*
  * project_path(value) -> whether a path is a relative package file
@@ -114,4 +114,65 @@ export function project_manifest(project) {
         }
     }
     return manifest;
+}
+
+/*
+ * validate_references(manifest, files) -> check declared package paths
+ */
+function validate_references(manifest, files) {
+    const paths = new Set();
+    for (const file of files) {
+        paths.add(file.path);
+    }
+    const refs = [
+        ['background.service_worker', manifest.background && manifest.background.service_worker],
+        ['action.default_popup', manifest.action && manifest.action.default_popup],
+        ['options_ui.page', manifest.options_ui && manifest.options_ui.page],
+        ['options_page', manifest.options_page],
+        ['side_panel.default_path', manifest.side_panel && manifest.side_panel.default_path],
+        ['chrome_url_overrides.newtab', manifest.chrome_url_overrides && manifest.chrome_url_overrides.newtab],
+    ];
+    for (const [field, asset] of refs) {
+        if (asset !== undefined && !paths.has(asset)) {
+            throw new Error(`manifest.${field}: package file "${asset}" does not exist.`);
+        }
+    }
+    for (const file of files) {
+        if (extname(file.path).toLowerCase() !== '.html') {
+            continue;
+        }
+        const html = file.content.toString('utf8').replace(/<!--[\s\S]*?-->/g, '');
+        const tags = html.matchAll(/<(?:script|img|link)\b[^>]*?\s(?:src|href)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi);
+        for (const tag of tags) {
+            const url = tag[1] || tag[2] || tag[3] || '';
+            if (!url || /^(?:[a-z][\w+.-]*:|\/\/|#)/i.test(url)) {
+                continue;
+            }
+            const name = decodeURIComponent(url.split(/[?#]/)[0]);
+            const asset = name.startsWith('/') ? posix.normalize(name.slice(1)) : posix.join(posix.dirname(file.path), name);
+            if (!paths.has(asset)) {
+                throw new Error(`${file.path}: referenced package file "${asset}" does not exist.`);
+            }
+        }
+    }
+}
+
+/*
+ * export_project(project, compile_ui) -> local project files and generated manifest
+ */
+export async function export_project(project, compile_ui) {
+    const manifest = project_manifest(project);
+    const root = await realpath(project.root);
+    const files = [];
+    for (const entry of project.entries) {
+        const path = await realpath(resolve(root, entry.source));
+        if (!project_contains(root, path)) {
+            throw new Error(`Source is outside the project: ${entry.source}`);
+        }
+        const content = entry.role === 'ui' ? await compile_ui(path) : await readFile(path);
+        files.push({ path: entry.output, content: content });
+    }
+    validate_references(manifest, files);
+    files.unshift({ path: 'manifest.json', content: JSON.stringify(manifest, null, 4) + '\n' });
+    return { manifest: manifest, files: files };
 }
