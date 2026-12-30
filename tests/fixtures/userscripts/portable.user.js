@@ -6,6 +6,7 @@
 // @strict
 // @run-at       document-start
 // @grant        GM_getResourceText
+// @grant        GM.getResourceUrl
 // @grant        GM_addValueChangeListener
 // @grant        GM.setValue
 // @grant        GM.xmlHttpRequest
@@ -34,5 +35,8 @@ document.addEventListener('DOMContentLoaded', async function () {
         url: '__FIXTURE_ORIGIN__/data.json',
         responseType: 'json',
     });
-    document.documentElement.dataset.portable = fixture_message(GM_getResourceText('note'), reply.response.value);
+    const url = await GM.getResourceUrl('note');
+    if (url.startsWith('data:')) {
+        document.documentElement.dataset.portable = fixture_message(GM_getResourceText('note'), reply.response.value);
+    }
 });

@@ -96,6 +96,7 @@ export const FEATURES = {
         summary: 'GM_getResourceText / GM_getResourceURL for @resource files (fetched once, bundled)',
         api: ['GM_getResourceText', 'GM_getResourceURL'],
         detect: uses_any(['GM[_.]getResource(?:Text|URL|Url)']),
+        grants: ['GM_getResourceText', 'GM_getResourceURL', 'GM.getResourceText', 'GM.getResourceURL', 'GM.getResourceUrl'],
     },
     urlchange: {
         label: 'URL changes',

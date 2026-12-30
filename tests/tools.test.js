@@ -141,6 +141,7 @@ test('check: unsupported grants warn without disabling the script', function () 
             '// @grant GM_device',
             '// @grant GM_split',
             '// @grant GM.xmlHttpRequest',
+            '// @grant GM.getResourceUrl',
             '// @grant GM_getValue',
             '// ==/UserScript==',
         ].join('\n'));
