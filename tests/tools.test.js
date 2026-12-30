@@ -39,3 +39,33 @@ test('check: JSON and text agree on missing header markers and modules', functio
         rmSync(dir, { recursive: true, force: true });
     }
 });
+
+test('check: project conflicts and unsupported UI entries have actionable errors', function () {
+    const dir = mkdtempSync(join(tmpdir(), 'moss-project-check-'));
+    const path = join(dir, 'moss.json');
+    const source = join(dir, 'page.moss');
+    const worker = { role: 'worker', source: 'worker.js', output: 'worker.js' };
+    const ui = { role: 'ui', source: 'page.moss', output: 'page.js' };
+    const manifest = { manifest_version: 3, name: 'Test', version: '1.0' };
+    const cases = [
+        {
+            manifest: Object.assign({ background: { service_worker: 'other.js' } }, manifest),
+            entries: [worker], code: 'MANIFEST_CONFLICT', input: 'other.js',
+        },
+        { manifest: manifest, entries: [ui], code: 'UI_EXPORT_UNSUPPORTED', input: 'page.moss' },
+    ];
+    try {
+        writeFileSync(source, '// ==Moss==\n// name: Page\n// sandbox: page\n// ==/Moss==\n');
+        for (const item of cases) {
+            writeFileSync(path, JSON.stringify({ version: 1, manifest: item.manifest, entries: item.entries }));
+            const result = spawnSync(process.execPath, [CLI, 'check', path, '--json'], { encoding: 'utf8' });
+            assert.equal(result.status, 1);
+            const diagnostic = JSON.parse(result.stdout).diagnostics[0];
+            assert.equal(diagnostic.code, item.code);
+            assert.ok(diagnostic.message.includes(item.input));
+            assert.ok(diagnostic.fix);
+        }
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+});

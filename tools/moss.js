@@ -344,7 +344,10 @@ async function export_input(path, inputs) {
         const result = await export_script(source, inputs);
         if (result.manifest.background || result.manifest.content_scripts.length !== 1 ||
             result.manifest.content_scripts[0].world !== 'ISOLATED') {
-            throw new Error(`${source}: an extension page UI entry requires one isolated bundle without a background host.`);
+            throw Object.assign(
+                new Error(`${source}: a UI entry needs one isolated bundle without a background host. Move privileged work to the project worker and use an isolated UI script.`),
+                { code: 'UI_EXPORT_UNSUPPORTED', fix: 'Move privileged work to the project worker and use an isolated UI script.' },
+            );
         }
         for (const file of result.files) {
             if (file.path === 'content.js') {
@@ -438,7 +441,7 @@ async function main() {
     } catch (error) {
         if (json) {
             const diagnostics = [];
-            for (const entry of error.diagnostics || [{ code: error.code || 'CHECK_FAILED', message: error.message }]) {
+            for (const entry of error.diagnostics || [{ code: error.code || 'CHECK_FAILED', message: error.message, fix: error.fix }]) {
                 diagnostics.push(Object.assign({ path: path }, entry));
             }
             console.log(JSON.stringify({ ok: false, diagnostics: diagnostics }));

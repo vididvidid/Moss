@@ -82,7 +82,10 @@ function set_entry(manifest, group, field, output) {
     }
     const config = manifest[group] || {};
     if (config[field] !== undefined && config[field] !== output) {
-        throw new Error(`manifest.${group}.${field}: "${config[field]}" conflicts with the ${group} entry output "${output}".`);
+        throw Object.assign(
+            new Error(`manifest.${group}.${field}: "${config[field]}" conflicts with the ${group} entry output "${output}". Remove the manual field or use the same path.`),
+            { code: 'MANIFEST_CONFLICT', fix: 'Remove the manual field or use the same path.' },
+        );
     }
     config[field] = output;
     manifest[group] = config;
