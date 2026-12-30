@@ -1,0 +1,19 @@
+// ==Moss==
+// name: Local highlight
+// match: http://127.0.0.1/recipe-highlight.html
+// run-at: document-end
+// ==/Moss==
+
+'use strict';
+
+const sample = document.getElementById('sample');
+const word = 'Moss';
+if (sample) {
+    const text = sample.textContent;
+    const start = text.indexOf(word);
+    if (start >= 0) {
+        const mark = document.createElement('mark');
+        mark.textContent = word;
+        sample.replaceChildren(text.slice(0, start), mark, text.slice(start + word.length));
+    }
+}
