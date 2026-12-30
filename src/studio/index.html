@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moss Studio</title>
+<link rel="stylesheet" href="studio.css">
+<main>
+<header>
+<div><a href="../dashboard/index.html">← Moss dashboard</a><h1>Moss Studio</h1></div>
+<div class="buttons"><button id="undo" disabled>Undo</button><button id="redo" disabled>Redo</button><button id="source">Download source</button><label class="file">Open source<input id="file" type="file" accept=".json"></label></div>
+</header>
+<div class="workbench">
+<section aria-labelledby="placement">
+<h2 id="placement">Where should it appear?</h2>
+<div id="places"></div>
+<label>Name<input id="name" maxlength="80"></label>
+<label>Action label<input id="label" maxlength="80"></label>
+<label>Appearance<select id="theme"><option value="system">System</option><option value="compact">Compact</option><option value="spacious">Spacious</option></select></label>
+<label id="scope-field" hidden>Site match<input id="scope" placeholder="https://example.com/*"></label>
+</section>
+<section aria-labelledby="preview-title">
+<div class="preview-heading"><h2 id="preview-title">Preview</h2><select aria-label="Preview placement" id="preview-place"></select></div>
+<div id="preview"></div>
+<p>Preview uses sample data. Install the export to use browser triggers.</p>
+</section>
+</div>
+<details id="logic">
+<summary>Logic</summary>
+<label for="code">Action body</label>
+<p>Read <code>input.text</code> and return text, a number or a boolean.</p>
+<textarea id="code" rows="8" spellcheck="false"></textarea>
+</details>
+<footer>
+<div><h2>Browser access</h2><ul id="access"></ul><p id="status" role="status"></p></div>
+<button id="export" class="primary">Export extension</button>
+</footer>
+</main>
+<iframe hidden title="Isolated action runner" sandbox="allow-scripts" src="sandbox.html"></iframe>
+<script type="module" src="studio.js"></script>
+</html>

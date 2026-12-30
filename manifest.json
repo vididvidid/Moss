@@ -45,10 +45,11 @@
   ],
   "sandbox": {
     "pages": [
-      "src/runner/sandbox.html"
+      "src/runner/sandbox.html",
+      "src/studio/sandbox.html"
     ]
   },
   "content_security_policy": {
-    "sandbox": "sandbox allow-scripts allow-forms allow-popups allow-modals; script-src 'self' 'unsafe-inline' 'unsafe-eval'; child-src 'self';"
+    "sandbox": "sandbox allow-scripts allow-forms allow-popups allow-modals; script-src 'self' 'unsafe-inline' 'unsafe-eval'; child-src 'self'; worker-src 'self' blob:;"
   }
 }
