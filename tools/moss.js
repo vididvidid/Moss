@@ -16,6 +16,10 @@ import { BUILTIN_MODULES } from '../src/shared/features.js';
 import { export_project, read_project } from './moss-project.js';
 
 const SETTINGS = resolve_settings({});
+const STARTERS = {
+    'page-toast': ['page-toast.moss', 'moss-toast.html', 'README.md'],
+    'selection-collector': ['moss.json', 'worker.js', 'popup.html', 'popup.moss', 'options.html', 'options.moss', 'smoke.html', 'README.md'],
+};
 const SOURCES = {
     text: function (path) {
         return readFile(new URL('../' + path, import.meta.url), 'utf8');
@@ -288,13 +292,13 @@ async function remove_generated(root, file) {
 }
 
 /*
- * init_page_toast(output) -> copy the checked-in starter into a new directory
+ * init_starter(name, output) -> copy a checked-in starter into a new directory
  */
-async function init_page_toast(output) {
+async function init_starter(name, output) {
     await mkdir(output);
     try {
-        for (const file of ['page-toast.moss', 'moss-toast.html', 'README.md']) {
-            const source = new URL('../examples/page-toast/' + file, import.meta.url);
+        for (const file of STARTERS[name]) {
+            const source = new URL(`../examples/${name}/${file}`, import.meta.url);
             await copyFile(source, join(output, file), constants.COPYFILE_EXCL);
         }
     } catch (error) {
@@ -381,15 +385,15 @@ async function main() {
     const args = parseArgs({ allowPositionals: true, options: { out: { type: 'string' } } });
     const [command, path] = args.positionals;
     const output = args.values.out;
-    if (command === 'init' && path === 'page-toast' && args.positionals.length === 3 && output === undefined) {
-        await init_page_toast(args.positionals[2]);
+    if (command === 'init' && Object.hasOwn(STARTERS, path) && args.positionals.length === 3 && output === undefined) {
+        await init_starter(path, args.positionals[2]);
         console.log(args.positionals[2]);
         return;
     }
     if (!path || args.positionals.length !== 2 || !(
         (command === 'check' && output === undefined) || (['build', 'dev', 'pack'].includes(command) && output)
     )) {
-        throw new Error('Usage: node tools/moss.js init page-toast <dir> | check <file> | <build|dev|pack> <file> --out <path>');
+        throw new Error('Usage: node tools/moss.js init <page-toast|selection-collector> <dir> | check <file> | <build|dev|pack> <file> --out <path>');
     }
     try {
         if (command === 'dev') {

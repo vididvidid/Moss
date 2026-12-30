@@ -88,7 +88,7 @@ Use local storage, a selection context menu, a popup and an options page. Start 
 - [x] **E7** Describe E1–E5 in a versioned `moss.json` with explicit role, source and output paths. Parse it with `check`. Reject unknown versions and duplicate destinations with field-specific errors.
 - [x] **E8** Generate the worker and popup manifest entries from the descriptor. Compare them with the hand-built example. Reject a conflicting manual worker path and identify both definitions.
 - [x] **E9** Include options, styles and local assets in the build. Remove a referenced asset and confirm `check` reports its path. Restore it and verify the popup and options load without missing resources.
-- [ ] **E10** Add `init selection-collector <dir>`. Build, pack and unpack the generated project. Repeat E1–E6 on the unpacked ZIP and rerun B6 for single-file compatibility.
+- [x] **E10** Add `init selection-collector <dir>`. Build, pack and unpack the generated project. Repeat E1–E6 on the unpacked ZIP and rerun B6 for single-file compatibility.
 
 Chromium 151 ran the project build. Two real context-menu selections produced
 distinct IDs, the popup displayed the original text, deleting one left the
