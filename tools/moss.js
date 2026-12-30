@@ -2,7 +2,46 @@
 
 import { readFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
-import { MISSING_HEADER, parse_meta } from '../src/lib/meta.js';
+import { plan } from '../src/lib/bundler.js';
+import { find_header, MISSING_HEADER, parse_meta } from '../src/lib/meta.js';
+import { resolve_settings } from '../src/lib/settings.js';
+import { BUILTIN_MODULES } from '../src/shared/features.js';
+
+const SETTINGS = resolve_settings({});
+const SOURCES = {
+    text: function (path) {
+        return readFile(new URL('../' + path, import.meta.url), 'utf8');
+    },
+    binary: function (path) {
+        return readFile(new URL('../' + path, import.meta.url));
+    },
+    module: function (name) {
+        if (!Object.hasOwn(BUILTIN_MODULES, name)) {
+            return null;
+        }
+        return SOURCES.text(BUILTIN_MODULES[name]);
+    },
+};
+
+/*
+ * plan_message(code, message) -> locate a missing module mentioned in the header
+ */
+function plan_message(code, message) {
+    const missing = /^Module "([^"]+)" not found/.exec(message);
+    const header = find_header(code);
+    if (missing === null || header === null) {
+        return message;
+    }
+    const first = code.slice(0, header.start).split('\n').length;
+    const lines = header.block.split('\n');
+    for (let i = 0; i < lines.length; i++) {
+        const entry = /^\s*\/\/\s*(?:@use\s+|use:\s*|-\s+)(\S+)/.exec(lines[i]);
+        if (entry !== null && entry[1] === missing[1]) {
+            return `line ${first + i}: ${message}`;
+        }
+    }
+    return message;
+}
 
 /*
  * check_script(path) -> read and validate a Moss or userscript file
@@ -22,7 +61,16 @@ async function check_script(path) {
     if (parsed.errors.length > 0) {
         throw new Error(parsed.errors.join('\n'));
     }
-    return { id: 'local', code: code, enabled: true, options: {} };
+    const script = { id: 'local', code: code, enabled: true, options: {} };
+    const result = await plan(script, { sources: SOURCES, settings: SETTINGS, target: 'export' });
+    if (result.errors.length > 0) {
+        const messages = [];
+        for (const message of result.errors) {
+            messages.push(plan_message(code, message));
+        }
+        throw new Error(messages.join('\n'));
+    }
+    return script;
 }
 
 /*
