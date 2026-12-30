@@ -14,7 +14,7 @@ import { zip } from '../src/lib/zip.js';
 import { BUILTIN_MODULES } from '../src/shared/features.js';
 
 import { export_project, read_project } from './moss-project.js';
-import { build_report } from './moss-report.js';
+import { build_report, diff_reports } from './moss-report.js';
 
 const SETTINGS = resolve_settings({});
 const STARTERS = {
@@ -409,6 +409,12 @@ async function main() {
     if (json && command !== 'check') {
         throw new Error('--json is available for check.');
     }
+    if (command === 'diff' && args.positionals.length === 3 && output === undefined) {
+        const before = JSON.parse(await readFile(path, 'utf8'));
+        const after = JSON.parse(await readFile(args.positionals[2], 'utf8'));
+        console.log(JSON.stringify(diff_reports(before, after), null, 2));
+        return;
+    }
     if (command === 'init' && Object.hasOwn(STARTERS, path) && args.positionals.length === 3 && output === undefined) {
         await init_starter(path, args.positionals[2]);
         console.log(args.positionals[2]);
@@ -417,7 +423,7 @@ async function main() {
     if (!path || args.positionals.length !== 2 || !(
         (command === 'check' && output === undefined) || command === 'report' || (['build', 'dev', 'pack'].includes(command) && output)
     )) {
-        throw new Error('Usage: node tools/moss.js init <page-toast|selection-collector> <dir> | check <file> | report <file> [--out <json>] | <build|dev|pack> <file> --out <path>');
+        throw new Error('Usage: node tools/moss.js init <page-toast|selection-collector> <dir> | check <file> | report <file> [--out <json>] | diff <before.json> <after.json> | <build|dev|pack> <file> --out <path>');
     }
     try {
         if (command === 'dev') {

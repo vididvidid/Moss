@@ -59,3 +59,42 @@ export function build_report(result) {
     }
     return { version: 1, files: files.sort(), modules: modules.sort(), permissions: ordered_entries(permissions), hosts: ordered_entries(hosts) };
 }
+
+/*
+ * diff_reports(before, after) -> file, module, and access changes
+ */
+export function diff_reports(before, after) {
+    if (!before || !after || before.version !== 1 || after.version !== 1) {
+        throw new Error('Expected two version 1 Moss build reports.');
+    }
+    const changes = {};
+    for (const key of ['files', 'modules', 'permissions', 'hosts']) {
+        if (!Array.isArray(before[key]) || !Array.isArray(after[key])) {
+            throw new Error(`Invalid build report field: ${key}`);
+        }
+        const original = new Map();
+        const updated = new Map();
+        for (const value of before[key]) {
+            original.set(JSON.stringify(value), value);
+        }
+        for (const value of after[key]) {
+            updated.set(JSON.stringify(value), value);
+        }
+        const added = [];
+        const removed = [];
+        for (const [id, value] of updated) {
+            if (!original.has(id)) {
+                added.push(value);
+            }
+        }
+        for (const [id, value] of original) {
+            if (!updated.has(id)) {
+                removed.push(value);
+            }
+        }
+        if (added.length > 0 || removed.length > 0) {
+            changes[key] = { added: added, removed: removed };
+        }
+    }
+    return changes;
+}
