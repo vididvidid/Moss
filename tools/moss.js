@@ -10,6 +10,7 @@ import { export_extension } from '../src/lib/exporter.js';
 import { find_header, MISSING_HEADER, parse_meta, parse_resources } from '../src/lib/meta.js';
 import { resolve_settings } from '../src/lib/settings.js';
 import { check_integrity } from '../src/lib/sources.js';
+import { zip } from '../src/lib/zip.js';
 import { BUILTIN_MODULES } from '../src/shared/features.js';
 
 const SETTINGS = resolve_settings({});
@@ -301,12 +302,19 @@ async function init_page_toast(output) {
 }
 
 /*
+ * export_script(path, inputs) -> validated extension files
+ */
+async function export_script(path, inputs) {
+    const sources = file_sources(path, inputs);
+    const script = await check_script(path, sources);
+    return export_extension(script, { sources: sources, settings: SETTINGS });
+}
+
+/*
  * build_script(path, output, inputs) -> check and publish a script
  */
 async function build_script(path, output, inputs) {
-    const sources = file_sources(path, inputs);
-    const script = await check_script(path, sources);
-    const result = await export_extension(script, { sources: sources, settings: SETTINGS });
+    const result = await export_script(path, inputs);
     await publish_files(result.files, output);
 }
 
@@ -354,15 +362,22 @@ async function main() {
         return;
     }
     if (!path || args.positionals.length !== 2 || !(
-        (command === 'check' && output === undefined) || (['build', 'dev'].includes(command) && output)
+        (command === 'check' && output === undefined) || (['build', 'dev', 'pack'].includes(command) && output)
     )) {
-        throw new Error('Usage: node tools/moss.js init page-toast <dir> | check <file> | <build|dev> <file> --out <dir>');
+        throw new Error('Usage: node tools/moss.js init page-toast <dir> | check <file> | <build|dev|pack> <file> --out <path>');
     }
     try {
         if (command === 'dev') {
             await watch_script(path, output);
         } else if (command === 'build') {
             await build_script(path, output, new Map());
+            console.log(output);
+        } else if (command === 'pack') {
+            const result = await export_script(path, new Map());
+            const files = result.files.sort(function (a, b) {
+                return a.path < b.path ? -1 : Number(a.path > b.path);
+            });
+            await writeFile(output, zip(files, new Date(1980, 0, 1)), { flag: 'wx' });
             console.log(output);
         } else {
             const script = await check_script(path, file_sources(path, new Map()));
