@@ -124,7 +124,7 @@ Pick the next recipe from a real extension request. For each row, first build th
 
 ## H · Work with a human or an AI assistant
 
-- [ ] **H1** Fill in the [task template](docs/extension-task-template.md) for F2. Include a selected-text example, an empty selection, expected storage changes and a permission review.
+- [x] **H1** Fill in the [task template](docs/extension-task-template.md) for F2. Include a selected-text example, an empty selection, expected storage changes and a permission review.
 - [ ] **H2** After B9, add a short `AGENTS.md` with the verified setup, style rules, example paths and commands. Follow those instructions in a clean directory and reproduce B9.
 - [ ] **H3** Generate a local capability index from the feature table and recipe records. Look up toast and selection storage. Verify each result links to an existing example or identifies missing coverage.
 - [ ] **H4** Check published starter snippets using the CLI. Break one import in a temporary copy and verify the check identifies the affected example.
