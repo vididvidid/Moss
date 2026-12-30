@@ -33,3 +33,9 @@ mouse, Enter, and Space. Each action should advance the count by one.
 Use `toast(message, { type, timeout, position })` for a temporary notice.
 The returned `close()` ends the notice early. Click **Toast** twice. Both
 notices should disappear automatically.
+
+Use `panel({ title, body, position, width, actions, on_close })` to attach
+a floating panel. Actions take `label`, `on_click`, and an optional
+`variant`. Use the returned `close()` to remove it. **Panel** mounts or
+closes the preview. Mount it repeatedly and check **Count in panel** responds
+once per click.
