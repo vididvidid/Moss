@@ -1,4 +1,5 @@
 # Moss implementation backlog
+Next project · [Moss Studio visual builder and followMe compatibility plan](docs/studio-plan.md)
 
 **First usable result** — Turn [page-toast](examples/page-toast/README.md) into a loadable Chromium extension from the terminal. Edit one line, rebuild, reload, and see the new toast. Run this loop offline with Node and Chromium.
 
