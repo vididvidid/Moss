@@ -41,7 +41,7 @@ Each checkbox is one iteration. Pick one, make the smallest change that passes i
 Use `examples/page-toast/page-toast.moss` as the input for each step. Start with the repository’s existing Node test setup. Use the dashboard’s defaults and module resolution rules.
 
 - [x] **B1** Trace the dashboard export call into `src/lib/exporter.js`. Write a test that invokes the same entry point with the example. Verify it returns a manifest and the referenced content script. The dashboard calls `export_extension` from `refresh_export`. The test matches the Phase A manifest and checks the bundled toast text.
-- [ ] **B2** Add `node tools/moss.js check <file>` using the existing header parser. The sample exits 0. A missing file exits nonzero and names its path.
+- [x] **B2** Add `node tools/moss.js check <file>` using the existing header parser. The sample exits 0. A missing file exits nonzero and names its path.
 - [ ] **B3** Remove the closing header marker in a temporary copy. Make `check` point to the opening line and suggest the missing marker. Restore it and rerun successfully.
 - [ ] **B4** Connect `check` to the existing bundle planner. Change the toast import to a nonexistent module. Verify the error names the module and import line. Restore the original import.
 - [ ] **B5** Add `build <file> --out <dir>` using B1. Build into a fresh directory and confirm every content script path in the manifest exists.
