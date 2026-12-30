@@ -6,9 +6,9 @@ const core = require('moss/ui/core');
 
 core.style('button', [
     '.btn { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--border);',
-    '  border-radius: calc(var(--radius) - 3px); padding: 6px 12px; cursor: pointer; line-height: 1.2; }',
+    '  border-radius: calc(var(--radius) - 3px); padding: calc(var(--space-1) + 2px) var(--space-3); cursor: pointer; line-height: 1.2; }',
     '.btn:hover { background: var(--hover); }',
-    '.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }',
+    '.btn:focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: 1px; }',
     '.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }',
     '.btn.primary:hover { filter: brightness(1.08); }',
     '.btn.danger { color: var(--danger); }',

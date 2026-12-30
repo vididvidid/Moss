@@ -17,6 +17,8 @@ const layers = {};
 const BASE = [
     ':host { all: initial; --accent: #4a7c34; --accent-fg: #fff; --bg: #ffffff; --fg: #1c2418; --muted: #66705f;',
     '  --border: #d9e0d2; --hover: #eef3e8; --danger: #c0392b; --radius: 10px;',
+    '  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;',
+    '  --focus-color: var(--accent); --focus-width: 2px;',
     '  --shadow: 0 10px 30px rgba(20, 30, 15, .18), 0 2px 6px rgba(20, 30, 15, .12);',
     '  --font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }',
     '@media (prefers-color-scheme: dark) { :host { --bg: #1d2219; --fg: #e3ead9; --muted: #9aa58f;',
@@ -84,7 +86,7 @@ function layer(name, css) {
 
 /*
  * theme(vars) — override design tokens: accent, accent_fg, bg, fg, muted, border,
- * hover, danger, radius, font, shadow
+ * hover, danger, radius, font, shadow, space_1 through space_4, focus_color, focus_width
  */
 function theme(vars) {
     mount();
