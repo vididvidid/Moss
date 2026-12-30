@@ -218,15 +218,17 @@ function validate_imports(file, paths) {
 }
 
 /*
- * export_project(project, compile_ui) -> local project files and generated manifest
+ * export_project(project, compile_ui, track_input) -> local files and generated manifest
  */
-export async function export_project(project, compile_ui) {
+export async function export_project(project, compile_ui, track_input) {
     const manifest = project_manifest(project);
     const root = await realpath(project.root);
     const files = [];
     const modules = new Set();
     for (const entry of project.entries) {
-        const path = await realpath(resolve(root, entry.source));
+        const declared = resolve(root, entry.source);
+        await track_input(declared);
+        const path = await realpath(declared);
         if (!project_contains(root, path)) {
             throw new Error(`Source is outside the project: ${entry.source}`);
         }

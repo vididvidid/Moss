@@ -359,6 +359,10 @@ async function export_input(path, inputs) {
             }
         }
         throw new Error(`${source}: no UI script was generated.`);
+    }, async function (source) {
+        if (!inputs.has(source)) {
+            inputs.set(source, await file_stamp(source));
+        }
     });
 }
 
