@@ -48,8 +48,9 @@ synthetic input, suitable for a person or an assistant.
 
 The original followMe userscript can be imported through the Moss dashboard.
 Desktop recording and replay were verified against the pinned DailyScripts
-checkout. The separate browser fixtures cover companion data and device
-emulation.
+checkout. In the same test, the original script opened a second origin,
+read the fixture text, returned it to the parent and closed the companion.
+Separate browser fixtures cover device emulation and origin isolation.
 
 - **Another site** uses `GM_split`. In **Auto**, Chrome 151 opens a separate
   companion window. Moss tries native split on Chrome builds that expose the
@@ -76,8 +77,8 @@ installation with its own scripts and settings.
 The Chromium suite exercises a sandboxed action, blocked network requests,
 runaway-action recovery, standalone popup export, click record and replay,
 companion payload isolation, mobile and tablet viewports, and recovery when
-disabling the script. Chrome 155 native split and followMe's complete cross-site
-workflow still need end-to-end browser verification.
+disabling the script. Chrome 155 native split and followMe's cross-site cancellation paths still
+need end-to-end browser verification.
 
 The [roadmap](studio-plan.md) also tracks the larger component library, reusable
 groups, multi-action projects, the broader capability catalog and visual

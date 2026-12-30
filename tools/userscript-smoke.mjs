@@ -145,6 +145,49 @@ async function run_script(context, dashboard, test) {
 }
 
 /*
+ * followme_handoff(dashboard, page) -> play a two-origin activity and return the child's result
+ */
+async function followme_handoff(dashboard, page) {
+    const sites = {
+        parent: { url: PAGES.follow, name: 'Cross-site fixture' },
+        child: { url: PAGES.follow_child, name: 'Read from companion' },
+    };
+    const defaults = { place: 'screen', repeat: 1, before: [], after: [], pause_ms: 0, jitter_ms: 0, enabled: true };
+    const activities = {
+        parent: [
+            { ...defaults, id: 'side', action: 'side', side_activity: 'child', side_timeout_ms: 6000 },
+            { ...defaults, id: 'paste', action: 'type', x: 35, y: 107, text: '{answer}', type_mode: 'paste', clear_first: true },
+        ],
+        child: [{ ...defaults, id: 'read', action: 'read', x: 20, y: 17, var_name: 'answer' }],
+    };
+    const values = { fm_prefs: { open: true, last_activity: 'parent' }, fm_activities: {} };
+    for (const [id, site] of Object.entries(sites)) {
+        values.fm_activities[id] = {
+            id, name: site.name, site: new URL(site.url).origin, start_url: site.url, pages: site.url,
+            loops: 1, need_online: false, steps: activities[id], updated_at: Date.now(),
+        };
+    }
+    await dashboard.locator('[data-tab="values"]').click();
+    await dashboard.locator('#values').fill(JSON.stringify(values));
+    await dashboard.locator('#values-save').click();
+    await dashboard.getByText(/^Values saved/).waitFor();
+    await page.reload();
+    const cdp = await page.context().newCDPSession(page);
+    try {
+        const pending = page.context().waitForEvent('page');
+        await click_followme_control(cdp, 'button', '▶ Play');
+        const child = await pending;
+        await page.waitForFunction(function () {
+            return document.querySelector('#handoff').value === 'Answer from companion';
+        });
+        assert.equal(child.isClosed(), true);
+    } finally {
+        await cdp.detach();
+        await dashboard.locator('[data-tab="code"]').click();
+    }
+}
+
+/*
  * daily_cases(root, dashboard, fixtures) -> site and API checks for the local checkout
  */
 function daily_cases(root, dashboard, fixtures) {
@@ -197,7 +240,7 @@ function daily_cases(root, dashboard, fixtures) {
                 assert.ok(fixtures.state.atom_requests > 0);
                 await menu_command(dashboard, page, 'Gmail OTP: get code now');
             } },
-        { name: 'followMe desktop recording and playback', path: join(root, 'followMe/followMe.moss'), url: PAGES.follow,
+        { name: 'followMe desktop record/replay and two-site return', path: join(root, 'followMe/followMe.moss'), url: PAGES.follow,
             check: async function (page) {
                 await menu_command(dashboard, page, 'followMe: open');
                 await page.keyboard.press('Alt+Shift+p');
@@ -212,6 +255,8 @@ function daily_cases(root, dashboard, fixtures) {
                 await click_followme_control(cdp, 'label', 'Only play with internet');
                 await click_followme_control(cdp, 'button', '▶ Play');
                 await page.getByRole('button', { name: 'Clicked by fixture' }).waitFor();
+                await cdp.detach();
+                await followme_handoff(dashboard, page);
             } },
         { name: 'mailForward synthetic baseline and dry run', path: join(root, 'mailForward/mailForward.moss'), url: PAGES.forward,
             check: async function (page) {

@@ -14,6 +14,7 @@ export const PAGES = {
     ai: 'https://chatgpt.com/',
     monk: 'https://compat.example.test/?monk=static',
     follow: 'https://compat.example.test/follow',
+    follow_child: 'https://companion.example.test/follow',
     otp: 'https://compat.example.test/otp',
     forward: 'https://compat.example.test/forward',
     generic: 'https://compat.example.test/',
@@ -30,7 +31,8 @@ const HTML = {
     ].join(''),
     [PAGES.ai]: '<main><div data-message-author-role="user">Fixture message</div></main><form><textarea id="prompt-textarea"></textarea></form>',
     [PAGES.monk]: '<script>window.page_script_ran=true</script><h1>Minimal fixture</h1>',
-    [PAGES.follow]: '<button id="target" onclick="this.textContent=\'Clicked by fixture\'">Local target</button>',
+    [PAGES.follow_child]: '<p style="position:fixed;left:12px;top:12px;margin:0">Answer from companion</p>',
+    [PAGES.follow]: '<button id="target" onclick="this.textContent=\'Clicked by fixture\'">Local target</button><input id="handoff" style="position:fixed;left:12px;top:96px" aria-label="Handoff result">',
     [PAGES.otp]: '<h1>Verify your phone</h1><p>Enter the code sent by SMS.</p><label>Verification code <input autocomplete="one-time-code"></label>',
 };
 

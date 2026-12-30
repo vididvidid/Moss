@@ -16,7 +16,7 @@ and a `.moss` script disabled. [DailyScripts revision](https://github.com/vididv
 | YouTube Notes | Exposed its page-world API and opened Gist settings through a Moss menu command. |
 | monk | Static mode blocked a fixture page script before it ran, and the settings panel opened. |
 | Gmail OTP | Read a synthetic Atom feed through Moss and filled a synthetic verification field. |
-| followMe | Recorded and replayed a desktop click in the current manager. Separate fixture scripts verified `GM_split` companion-window data and `GM_device` in standalone and device-enabled Moss. See [Studio and FollowMe](studio.md#followme). |
+| followMe | Recorded and replayed a desktop click, then returned text from a second origin and closed its companion window. Separate fixture scripts verified `GM_split` companion-window data and `GM_device` in standalone and device-enabled Moss. See [Studio and FollowMe](studio.md#followme). |
 | mailForward | Set a synthetic inbox baseline and detected one new message in dry-run mode. The fixture received inbox-list requests only. |
 | Fire Button | Per-tab wipe closed the test tab and preserved data at a second origin. Full wipe cleared the disposable profile's seeded data and left one window tab. |
 
