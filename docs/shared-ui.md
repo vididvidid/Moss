@@ -8,7 +8,7 @@ and notices. The following modules are available to scripts and exported bundles
 | --- | --- | --- | --- |
 | Button | [button.js](../src/modules/moss/ui/button.js) | Shared panel actions and modal actions | Toolbar buttons |
 | Toast | [toast.js](../src/modules/moss/ui/toast.js) | [Page tools](../src/examples/page-tools.user.js) and the page-toast starter | Save and import notices |
-| Panel | [panel.js](../src/modules/moss/ui/panel.js) | [UI kit re-export only | Editor and options panels |
+| Panel | [panel.js](../src/modules/moss/ui/panel.js) | UI kit re-export only | Editor and options panels |
 | Modal | [modal.js](../src/modules/moss/ui/modal.js) | Shared settings module | Import and export dialogs |
 | Form | [form.js](../src/modules/moss/ui/form.js) | Shared settings module | Settings fields |
 

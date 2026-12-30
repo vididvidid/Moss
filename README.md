@@ -197,6 +197,32 @@ Use `pack <file> --out <new.zip>` to package the same files. ZIP entry order
 and timestamps are fixed. Exports that use a page bridge still create a fresh
 channel identifier.
 
+## Build and review a multi-entry extension
+
+Generate a [selection collector](examples/selection-collector/README.md) to
+start with a worker, toolbar popup, options, and side panel. The project also
+supports an optional JSON download.
+
+```sh
+node tools/moss.js init selection-collector ../my-collector
+node tools/moss.js check ../my-collector/moss.json --json
+node tools/moss.js build ../my-collector/moss.json --out ../collector-extension
+node tools/moss.js pack ../my-collector/moss.json --out ../collector.zip
+node tools/moss.js report ../my-collector/moss.json --out ../collector-report.json
+```
+
+A project lists files in `moss.json` with explicit source and output paths.
+The `worker`, `popup`, and `options` roles generate manifest fields. The
+`ui` role compiles an isolated Moss bundle for an extension page. Use
+`asset` for documents, styles, and other local files. Checks cover declared
+packaged files and literal executable references. Review the generated
+manifest and use a real browser for runtime behavior.
+
+Use `node tools/moss.js capabilities [query]` to find examples, and
+`node tools/moss.js diff before.json after.json` to review changed files,
+modules, or permissions. See the [recipe matrix](docs/browser-recipes.md)
+and [shared UI previews](docs/shared-ui.md).
+
 ## Development
 
 ```sh
