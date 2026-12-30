@@ -1,0 +1,12 @@
+[
+    {"id":"F1","name":"Page content","input":"examples/recipes/page-content/highlight.moss","moss":"userscript","browser":"Check that only recipe-highlight.html is highlighted."},
+    {"id":"F2","name":"Selection storage and keyboard command","input":"examples/selection-collector/moss.json","moss":"standalone project","browser":"Run the selection shortcut task against the collector fixture."},
+    {"id":"F3","name":"Alarm","input":"examples/recipes/alarms/moss.json","moss":"standalone project","browser":"Stop the worker and check that the next alarm updates last_tick."},
+    {"id":"F4","name":"Side panel","input":"examples/selection-collector/moss.json","moss":"standalone project","browser":"Open the browser side panel and confirm saved selections appear."},
+    {"id":"F5","name":"New tab","input":"examples/recipes/new-tab/moss.json","moss":"standalone project","browser":"Write a note and check it in a second new tab."},
+    {"id":"F6","name":"Downloads","input":"examples/selection-collector/moss.json","moss":"standalone project","browser":"Download entries and compare the resulting IDs with storage."},
+    {"id":"F7","name":"Request rules","input":"examples/recipes/request-rules/moss.json","moss":"standalone project","browser":"Serve fixture.html on port 8765. Only the allowed image should load."},
+    {"id":"F8","name":"Offscreen document","input":"examples/recipes/offscreen/moss.json","moss":"standalone project","browser":"Parse twice from the popup and check the offscreen document closes each time."},
+    {"id":"F9","name":"External messaging","input":"examples/recipes/external-messaging/moss.json","moss":"standalone project","browser":"Serve companion.html and other.html on port 8765. Only the companion should receive pong."},
+    {"id":"F10","name":"Native messaging","input":"examples/recipes/native-messaging/moss.json","moss":"standalone with separate host","browser":"Follow the native echo README for missing-host and echo checks."}
+]
