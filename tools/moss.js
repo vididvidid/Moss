@@ -13,7 +13,7 @@ import { check_integrity } from '../src/lib/sources.js';
 import { zip } from '../src/lib/zip.js';
 import { BUILTIN_MODULES } from '../src/shared/features.js';
 
-import { read_project } from './moss-project.js';
+import { project_manifest, read_project } from './moss-project.js';
 
 const SETTINGS = resolve_settings({});
 const SOURCES = {
@@ -383,7 +383,7 @@ async function main() {
             console.log(output);
         } else if (extname(path) === '.json') {
             const project = await read_project(path);
-            console.log(`${path}: ${project.manifest.name}`);
+            console.log(`${path}: ${project_manifest(project).name}`);
         } else {
             const script = await check_script(path, file_sources(path, new Map()));
             console.log(`${path}: ${parse_meta(script.code).meta.name}`);

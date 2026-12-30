@@ -72,3 +72,46 @@ export function project_contains(root, path) {
     const suffix = relative(root, path);
     return suffix !== '' && suffix !== '..' && !suffix.startsWith('..' + sep) && !isAbsolute(suffix);
 }
+
+/*
+ * set_entry(manifest, group, field, output) -> assign a generated Chrome entry
+ */
+function set_entry(manifest, group, field, output) {
+    if (manifest[group] !== undefined && (!manifest[group] || typeof manifest[group] !== 'object' || Array.isArray(manifest[group]))) {
+        throw new Error(`manifest.${group}: expected an object.`);
+    }
+    const config = manifest[group] || {};
+    if (config[field] !== undefined && config[field] !== output) {
+        throw new Error(`manifest.${group}.${field}: "${config[field]}" conflicts with the ${group} entry output "${output}".`);
+    }
+    config[field] = output;
+    manifest[group] = config;
+    return config;
+}
+
+/*
+ * project_manifest(project) -> MV3 manifest with declared roles wired up
+ */
+export function project_manifest(project) {
+    const manifest = structuredClone(project.manifest);
+    for (const entry of project.entries) {
+        if (entry.role === 'worker') {
+            const worker = set_entry(manifest, 'background', 'service_worker', entry.output);
+            if (worker.type !== undefined && worker.type !== 'module') {
+                throw new Error('manifest.background.type: worker entries use type "module".');
+            }
+            worker.type = 'module';
+        } else if (entry.role === 'popup') {
+            set_entry(manifest, 'action', 'default_popup', entry.output);
+        } else if (entry.role === 'options') {
+            if (manifest.options_page !== undefined) {
+                throw new Error('manifest.options_page: use options_ui with the options entry.');
+            }
+            const options = set_entry(manifest, 'options_ui', 'page', entry.output);
+            if (options.open_in_tab === undefined) {
+                options.open_in_tab = true;
+            }
+        }
+    }
+    return manifest;
+}
