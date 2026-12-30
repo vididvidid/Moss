@@ -1,0 +1,44 @@
+// ==Moss==
+// name: Selection collector options
+// match: https://example.invalid/*
+// use:
+//   - moss/ui/core as core
+//   - moss/ui/button as button
+//   - moss/ui/form as forms
+// ==/Moss==
+
+'use strict';
+
+const host = core.root().host;
+host.style.setProperty('position', 'static', 'important');
+host.style.setProperty('width', 'auto', 'important');
+host.style.setProperty('height', 'auto', 'important');
+
+/*
+ * show_options() -> mount the options form
+ */
+async function show_options() {
+    const state = await chrome.storage.local.get({ limit: 50 });
+    const fields = forms.form([{ key: 'limit', label: 'Maximum saved selections', type: 'number' }], state);
+    const submit = button('Save', null, { variant: 'primary' });
+    submit.type = 'submit';
+    const notice = core.h('p', { role: 'status' });
+    core.layer('collector-options').appendChild(core.h('form', {
+        on_submit: async function (event) {
+            event.preventDefault();
+            const limit = fields.values().limit;
+            if (!Number.isInteger(limit) || limit < 1 || limit > 500) {
+                notice.textContent = 'Enter a whole number from 1 to 500.';
+                return;
+            }
+            try {
+                const reply = await chrome.runtime.sendMessage({ action: 'limit', limit: limit });
+                notice.textContent = reply && reply.ok ? 'Saved.' : 'Could not save preferences.';
+            } catch (error) {
+                notice.textContent = 'Could not save preferences.';
+            }
+        },
+    }, fields.el, submit, notice));
+}
+
+show_options();

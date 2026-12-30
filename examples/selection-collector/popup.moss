@@ -16,7 +16,7 @@ core.style('collector-popup', [
     '#entries span { overflow-wrap: anywhere; }',
 ].join('\n'));
 const layer = core.layer('collector-popup');
-const host = document.querySelector('moss-ui');
+const host = core.root().host;
 host.style.setProperty('position', 'static', 'important');
 host.style.setProperty('width', 'auto', 'important');
 host.style.setProperty('height', 'auto', 'important');

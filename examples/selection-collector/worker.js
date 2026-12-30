@@ -15,14 +15,15 @@ chrome.runtime.onInstalled.addListener(function () {
 let pending = Promise.resolve();
 
 /*
- * update_entries(change) -> serialize read-modify-write operations in the worker
+ * update_state(change) -> serialize read-modify-write operations in the worker
  */
-function update_entries(change) {
+function update_state(change) {
     const task = pending.then(async function () {
         const state = await chrome.storage.local.get({ entries: [], limit: 50 });
-        const entries = change(state.entries).slice(0, state.limit);
-        await chrome.storage.local.set({ entries: entries });
-        return entries;
+        const next = change(state);
+        next.entries = next.entries.slice(0, next.limit);
+        await chrome.storage.local.set(next);
+        return next.entries;
     });
     pending = task.catch(function (error) {
         console.error('Could not update selections:', error);
@@ -39,8 +40,9 @@ function save_selection(text) {
         return Promise.resolve(null);
     }
     const entry = { id: crypto.randomUUID(), text: selected };
-    return update_entries(function (entries) {
-        return [entry].concat(entries);
+    return update_state(function (state) {
+        state.entries = [entry].concat(state.entries);
+        return state;
     });
 }
 
@@ -51,17 +53,27 @@ chrome.contextMenus.onClicked.addListener(function (info) {
 });
 
 chrome.runtime.onMessage.addListener(function (request, sender, respond) {
-    if (sender.id !== chrome.runtime.id || !request || request.action !== 'delete' || typeof request.id !== 'string') {
+    if (sender.id !== chrome.runtime.id || !request) {
         return false;
     }
-    update_entries(function (entries) {
-        const remaining = [];
-        for (const entry of entries) {
-            if (entry.id !== request.id) {
-                remaining.push(entry);
+    const remove = request.action === 'delete' && typeof request.id === 'string';
+    const set_limit = request.action === 'limit' && Number.isInteger(request.limit) && request.limit >= 1 && request.limit <= 500;
+    if (!remove && !set_limit) {
+        return false;
+    }
+    update_state(function (state) {
+        if (set_limit) {
+            state.limit = request.limit;
+        } else {
+            const remaining = [];
+            for (const entry of state.entries) {
+                if (entry.id !== request.id) {
+                    remaining.push(entry);
+                }
             }
+            state.entries = remaining;
         }
-        return remaining;
+        return state;
     }).then(function () {
         respond({ ok: true });
     }, function () {
