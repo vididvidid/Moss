@@ -1,0 +1,14 @@
+{
+    "version": 1,
+    "manifest": {
+        "manifest_version": 3,
+        "name": "Moss Scratchpad",
+        "version": "1.0.0",
+        "permissions": ["storage"],
+        "chrome_url_overrides": {"newtab": "scratchpad.html"}
+    },
+    "entries": [
+        {"role": "asset", "source": "scratchpad.html", "output": "scratchpad.html"},
+        {"role": "asset", "source": "scratchpad.js", "output": "scratchpad.js"}
+    ]
+}
