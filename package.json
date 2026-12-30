@@ -8,6 +8,7 @@
     "check": "for f in $(find src tools tests -name '*.js' -o -name '*.mjs'); do node --check \"$f\" || exit 1; done",
     "test": "node --test tests/",
     "icons": "node tools/make-icons.mjs",
-    "test:browser": "xvfb-run -a node tools/browser-smoke.mjs"
+    "test:browser": "xvfb-run -a node tools/browser-smoke.mjs",
+    "test:userscripts": "xvfb-run -a node tools/userscript-smoke.mjs"
   }
 }
