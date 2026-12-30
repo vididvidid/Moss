@@ -3,7 +3,7 @@
 Open the dashboard and select **+ Extension**. The word counter opens with
 sample text and a working action. Choose a different starter or add browser
 placements using the checkboxes. Use **Components** to add instructions and
-reorder controls. Use **Logic** to edit the action body. It receives
+reorder controls. Choose a text field, text area, toggle or picker for the action input. Use **Logic** to edit the action body. It receives
 `input.text` and returns a string, number or boolean. Press the action button
 to try it with the current text.
 
@@ -19,7 +19,7 @@ Extract the ZIP before selecting **Load unpacked** at `chrome://extensions`.
 | Side panel | Opens from the browser side panel. A panel-only extension can open it from its toolbar icon. |
 | Right-click menu | Runs on selected text on web pages and briefly displays the result. |
 | On the page | Mounts a panel on the specified HTTP or HTTPS match. |
-| Settings page | Saves the last submitted text field in extension storage. |
+| Settings page | Saves the last submitted input in extension storage and updates other open views. |
 | New tab | Opens the form when you create a new tab. |
 | Keyboard shortcut | Runs on the current selection. Assign the shortcut at `chrome://extensions/shortcuts`. |
 | Toolbar click | Runs directly from the toolbar icon. This and the popup share the same browser action. |

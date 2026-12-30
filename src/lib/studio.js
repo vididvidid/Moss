@@ -44,8 +44,8 @@ export const VIEW_CSS = [
     ':host,:root{color-scheme:light dark;font:15px/1.5 system-ui;--accent:light-dark(#215a40,#a9dabb)}',
     '*{box-sizing:border-box} main{max-width:40rem;margin:auto;padding:1.25rem}',
     'form{display:grid;gap:.75rem;overflow-wrap:anywhere} h1{font-size:1.35rem;margin:0}',
-    'label{display:grid;gap:.35rem} input,button{font:inherit;min-width:0;padding:.55rem .75rem;border:1px solid GrayText;border-radius:.55rem}',
-    'button{background:var(--accent);color:light-dark(white,#143623);font-weight:600;cursor:pointer;border-color:transparent}',
+    'label{display:grid;gap:.35rem} input,button,textarea,select{font:inherit;min-width:0;padding:.55rem .75rem;border:1px solid GrayText;border-radius:.55rem}',
+    'textarea{resize:vertical;width:100%} button{background:var(--accent);color:light-dark(white,#143623);font-weight:600;cursor:pointer;border-color:transparent}',
     ':focus-visible{outline:2px solid var(--accent);outline-offset:3px}',
     'form.compact{gap:.4rem} form.spacious{gap:1.2rem} output{min-height:1.5em}',
 ].join('\n');
@@ -53,15 +53,37 @@ export const VIEW_CSS = [
 /*
  * render_view(root, spec, run, save) -> render the action form in a document or shadow root
  */
-export function render_view(root, spec, run, save) {
+export function render_view(root, spec, run, save, subscribe) {
     const form = document.createElement('form');
     form.className = spec.theme;
     const heading = document.createElement('h1');
     heading.textContent = spec.name;
     const label = document.createElement('label');
     label.textContent = spec.field_label || 'Text';
-    const input = document.createElement('input');
-    input.value = spec.sample;
+    const field_type = spec.field_type || 'text';
+    const input = document.createElement(field_type === 'multiline' ? 'textarea' : field_type === 'choice' ? 'select' : 'input');
+    if (field_type === 'toggle') {
+        input.type = 'checkbox';
+    }
+    if (field_type === 'choice') {
+        for (const choice of spec.choices) {
+            input.add(new Option(choice, choice));
+        }
+    }
+    /*
+     * show(value) -> set the bound value when it changes in another view
+     */
+    function show(value) {
+        if (field_type === 'toggle') {
+            input.checked = value === 'true';
+        } else if (field_type !== 'choice' || spec.choices.includes(value)) {
+            input.value = value;
+        }
+    }
+    show(spec.sample);
+    if (subscribe) {
+        subscribe(show);
+    }
     label.append(input);
     const button = document.createElement('button');
     button.textContent = spec.label;
@@ -83,13 +105,14 @@ export function render_view(root, spec, run, save) {
         button.disabled = true;
         result.textContent = 'Running…';
         try {
-            const value = await run({ text: input.value });
+            const text = field_type === 'toggle' ? String(input.checked) : input.value;
+            const value = await run({ text });
             if (!['string', 'number', 'boolean'].includes(typeof value)) {
                 throw new Error('Return text, a number or a boolean.');
             }
             result.textContent = String(value);
             if (save) {
-                await save(input.value);
+                await save(text);
             }
         } catch (error) {
             result.textContent = error.message || String(error);
@@ -161,7 +184,20 @@ export function validate_studio(spec) {
             throw new Error('layout: add a ' + type + ' component.');
         }
     }
-    return { ...spec, layout, field_label: spec.field_label || 'Text' };
+    const field_type = spec.field_type === undefined ? 'text' : spec.field_type;
+    const choices = spec.choices === undefined ? ['First choice', 'Second choice'] : spec.choices;
+    if (!['text', 'multiline', 'toggle', 'choice'].includes(field_type)) {
+        throw new Error('field_type: choose a supported input.');
+    }
+    if (!Array.isArray(choices) || !choices.length || choices.length > 12 || new Set(choices).size !== choices.length) {
+        throw new Error('choices: provide 1 to 12 distinct options.');
+    }
+    for (const choice of choices) {
+        if (typeof choice !== 'string' || !choice.trim() || choice.length > 80) {
+            throw new Error('choices: each option must contain 1 to 80 characters.');
+        }
+    }
+    return { ...spec, layout, field_label: spec.field_label || 'Text', field_type, choices };
 }
 
 /*
@@ -185,7 +221,7 @@ export function compile_studio(source) {
         files.push({ path, content: text });
         entries.push({ role, source: path, output: path });
     };
-    const sample = JSON.stringify({ name: spec.name, label: spec.label, sample: spec.sample, theme: spec.theme, layout: spec.layout, field_label: spec.field_label });
+    const sample = JSON.stringify({ name: spec.name, label: spec.label, sample: spec.sample, theme: spec.theme, layout: spec.layout, field_label: spec.field_label, field_type: spec.field_type, choices: spec.choices });
     let view = '';
     let worker = '';
     for (const place of VISUAL) {
@@ -199,7 +235,10 @@ export function compile_studio(source) {
             access.set('storage', 'Save the text field across extension views.');
             view += 'chrome.storage.local.get("sample").then(function (saved) {\n' +
                 'if (typeof saved.sample === "string") { spec.sample = saved.sample; }\n' +
-                'render_view(root, spec, run_action, function (sample) { return chrome.storage.local.set({ sample }); });\n});\n';
+                'render_view(root, spec, run_action, function (sample) { return chrome.storage.local.set({ sample }); }, function (show) {\n' +
+                'chrome.storage.onChanged.addListener(function (changes, area) {\n' +
+                'if (area === "local" && changes.sample && typeof changes.sample.newValue === "string") { show(changes.sample.newValue); }\n' +
+                '});\n});\n});\n';
         } else {
             view += 'render_view(root, spec, run_action);\n';
         }

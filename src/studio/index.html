@@ -17,6 +17,8 @@
 <label>Name<input id="name" maxlength="80"></label>
 <label>Action label<input id="label" maxlength="80"></label>
 <label>Field label<input id="field_label" maxlength="80"></label>
+<label>Input control<select id="field_type"><option value="text">Text field</option><option value="multiline">Text area</option><option value="toggle">Toggle</option><option value="choice">Picker</option></select></label>
+<label id="choices-field" hidden>Picker options, one per line<textarea id="choices" rows="3"></textarea></label>
 <label>Appearance<select id="theme"><option value="system">System</option><option value="compact">Compact</option><option value="spacious">Spacious</option></select></label>
 <label id="scope-field" hidden>Site match<input id="scope" placeholder="https://example.com/*"></label>
 </section>

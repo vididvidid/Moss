@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { RECORDER_STARTER } from '../src/lib/studio.js';
+import { RECORDER_STARTER, STARTER } from '../src/lib/studio.js';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const require = createRequire(import.meta.url);
@@ -313,6 +313,43 @@ async function smoke_recorder(temp, origin) {
 }
 
 /*
+ * smoke_studio_preferences(temp) -> keep live views in sync using extension storage
+ */
+async function smoke_studio_preferences(temp) {
+    const input = join(temp, 'studio-preferences.json');
+    const output = join(temp, 'studio-preferences');
+    await writeFile(input, JSON.stringify({
+        ...STARTER, places: ['popup', 'options', 'panel'], field_type: 'choice',
+        choices: ['hello moss', 'saved text choice'],
+    }));
+    build(input, output);
+    const context = await launch(join(temp, 'studio-preferences-profile'), output);
+    try {
+        const page = context.pages()[0];
+        await page.goto('chrome://extensions');
+        const id = await page.locator('extensions-item').first().getAttribute('id');
+        const popup = await context.newPage();
+        const options = await context.newPage();
+        const base = 'chrome-extension://' + id + '/';
+        await popup.goto(base + 'popup.html');
+        await options.goto(base + 'options.html');
+        await options.getByLabel('Text').selectOption('saved text choice');
+        await options.getByRole('button', { name: 'Count words' }).click();
+        await options.getByText('3 words', { exact: true }).waitFor({ timeout: 5000 });
+        await popup.waitForFunction(function () {
+            return document.querySelector('select').value === 'saved text choice';
+        });
+        await popup.reload();
+        await popup.waitForFunction(function () {
+            const input = document.querySelector('select');
+            return input && input.value === 'saved text choice';
+        });
+    } finally {
+        await context.close();
+    }
+}
+
+/*
  * serve() -> loopback server for the two checked-in HTML fixtures
  */
 async function serve() {
@@ -352,6 +389,8 @@ try {
     console.log('Device-enabled manager restored normal view when the script was disabled.');
     await smoke_recorder(temp, origin);
     console.log('Studio recorder saved a click and replayed it after reload.');
+    await smoke_studio_preferences(temp);
+    console.log('Studio preferences synchronized across open views and persisted.');
 } finally {
     server.close();
     await rm(temp, { recursive: true, force: true });

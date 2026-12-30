@@ -5,7 +5,7 @@ import { mount_recorder } from '../lib/studio-recorder.js';
 import { zip } from '../lib/zip.js';
 
 const STORAGE = 'moss-studio-draft';
-const FIELDS = ['name', 'label', 'field_label', 'theme', 'scope', 'code'];
+const FIELDS = ['name', 'label', 'field_label', 'field_type', 'theme', 'scope', 'code'];
 const undo = [];
 const redo = [];
 let draft = validate_studio(structuredClone(STARTER));
@@ -64,6 +64,7 @@ function save_draft(next, sync = false, refresh_preview = true) {
         for (const field of FIELDS) {
             by_id(field).value = draft[field];
         }
+        by_id('choices').value = draft.choices.join('\n');
     }
     refresh(refresh_preview);
 }
@@ -89,6 +90,8 @@ function refresh(refresh_preview = true) {
     by_id('layout').hidden = recorder;
     by_id('label').parentElement.hidden = recorder;
     by_id('field_label').parentElement.hidden = recorder;
+    by_id('field_type').parentElement.hidden = recorder;
+    by_id('choices-field').hidden = recorder || draft.field_type !== 'choice';
     by_id('theme').parentElement.hidden = recorder;
     for (const checkbox of by_id('places').querySelectorAll('input')) {
         checkbox.checked = draft.places.includes(checkbox.value);
@@ -326,6 +329,17 @@ function start() {
             });
         }
     }
+    const choices_field = by_id('choices');
+    choices_field.value = draft.choices.join('\n');
+    choices_field.addEventListener('change', function () {
+        const choices = [];
+        for (const line of choices_field.value.split('\n')) {
+            if (line.trim()) {
+                choices.push(line.trim());
+            }
+        }
+        edit({ choices });
+    });
     by_id('starter').addEventListener('change', function (event) {
         const choice = event.target.value;
         const next = choice === 'recorder' ? RECORDER_STARTER : { ...STARTER, kind: undefined };
