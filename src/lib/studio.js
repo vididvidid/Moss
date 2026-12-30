@@ -25,6 +25,13 @@ export const STARTER = {
     code: "const text = input.text.trim();\nconst count = text === '' ? 0 : text.split(/\\s+/).length;\nreturn count === 1 ? '1 word' : count + ' words';",
 };
 
+export const DEFAULT_LAYOUT = [
+    { id: 'heading', type: 'heading' },
+    { id: 'field', type: 'field' },
+    { id: 'action', type: 'button' },
+    { id: 'result', type: 'result' },
+];
+
 const VISUAL = ['popup', 'panel', 'options', 'newtab', 'page'];
 const SHELL = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Moss extension</title><link rel="stylesheet" href="view.css"><main></main><script src="view.js"></script></html>';
 
@@ -47,7 +54,7 @@ export function render_view(root, spec, run, save) {
     const heading = document.createElement('h1');
     heading.textContent = spec.name;
     const label = document.createElement('label');
-    label.textContent = 'Text';
+    label.textContent = spec.field_label || 'Text';
     const input = document.createElement('input');
     input.value = spec.sample;
     label.append(input);
@@ -55,7 +62,16 @@ export function render_view(root, spec, run, save) {
     button.textContent = spec.label;
     const result = document.createElement('output');
     result.setAttribute('aria-live', 'polite');
-    form.append(heading, label, button, result);
+    const controls = { heading, field: label, button, result };
+    for (const block of spec.layout) {
+        if (block.type === 'text') {
+            const paragraph = document.createElement('p');
+            paragraph.textContent = block.text;
+            form.append(paragraph);
+        } else {
+            form.append(controls[block.type]);
+        }
+    }
     root.replaceChildren(form);
     form.addEventListener('submit', async function (event) {
         event.preventDefault();
@@ -107,7 +123,37 @@ export function validate_studio(spec) {
     if (spec.places.includes('page') && (typeof spec.scope !== 'string' || !/^https?:\/\/(\*\.)?[a-z0-9][a-z0-9.-]*(\/[^\s]*)$/i.test(spec.scope))) {
         throw new Error('scope: enter one HTTP or HTTPS match pattern, such as http://localhost/*. Omit the port.');
     }
-    return spec;
+    if (spec.field_label !== undefined && (typeof spec.field_label !== 'string' || !spec.field_label.trim() || spec.field_label.length > 80)) {
+        throw new Error('field_label: enter up to 80 characters.');
+    }
+    const layout = spec.layout === undefined ? DEFAULT_LAYOUT : spec.layout;
+    if (!Array.isArray(layout) || layout.length > 24) {
+        throw new Error('layout: use up to 24 components.');
+    }
+    const ids = new Set();
+    const types = new Set();
+    for (let i = 0; i < layout.length; i++) {
+        const block = layout[i];
+        const path = 'layout[' + i + ']';
+        if (!block || typeof block.id !== 'string' || !/^[a-z0-9_-]{1,48}$/.test(block.id) || ids.has(block.id)) {
+            throw new Error(path + '.id: use a unique component ID.');
+        }
+        ids.add(block.id);
+        if (block.type === 'text') {
+            if (typeof block.text !== 'string' || block.text.length > 500) {
+                throw new Error(path + '.text: use up to 500 characters.');
+            }
+        } else if (!['heading', 'field', 'button', 'result'].includes(block.type) || types.has(block.type)) {
+            throw new Error(path + '.type: use a supported component only once.');
+        }
+        types.add(block.type);
+    }
+    for (const type of ['field', 'button', 'result']) {
+        if (!types.has(type)) {
+            throw new Error('layout: add a ' + type + ' component.');
+        }
+    }
+    return { ...spec, layout, field_label: spec.field_label || 'Text' };
 }
 
 /*
@@ -131,7 +177,7 @@ export function compile_studio(source) {
         files.push({ path, content: text });
         entries.push({ role, source: path, output: path });
     };
-    const sample = JSON.stringify({ name: spec.name, label: spec.label, sample: spec.sample, theme: spec.theme });
+    const sample = JSON.stringify({ name: spec.name, label: spec.label, sample: spec.sample, theme: spec.theme, layout: spec.layout, field_label: spec.field_label });
     let view = '';
     let worker = '';
     for (const place of VISUAL) {

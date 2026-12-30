@@ -1,13 +1,13 @@
 'use strict';
 
-import { compile_studio, PLACES, render_view, STARTER, validate_studio, VIEW_CSS } from '../lib/studio.js';
+import { compile_studio, DEFAULT_LAYOUT, PLACES, render_view, STARTER, validate_studio, VIEW_CSS } from '../lib/studio.js';
 import { zip } from '../lib/zip.js';
 
 const STORAGE = 'moss-studio-draft';
-const FIELDS = ['name', 'label', 'theme', 'scope', 'code'];
+const FIELDS = ['name', 'label', 'field_label', 'theme', 'scope', 'code'];
 const undo = [];
 const redo = [];
-let draft = structuredClone(STARTER);
+let draft = validate_studio(structuredClone(STARTER));
 
 /*
  * by_id(id) -> Studio control
@@ -99,6 +99,7 @@ function refresh(refresh_preview = true) {
         select.value = previous;
     }
     if (refresh_preview) {
+        render_components();
         render_preview();
     }
     const access = by_id('access');
@@ -121,6 +122,70 @@ function refresh(refresh_preview = true) {
     } catch (error) {
         status(error.message);
         by_id('export').disabled = true;
+    }
+}
+
+/*
+ * render_components() -> edit, move or remove components by stable ID
+ */
+function render_components() {
+    const list = by_id('components');
+    const layout = draft.layout || DEFAULT_LAYOUT;
+    const titles = { heading: 'Heading', field: 'Text field', button: 'Action button', result: 'Result', text: 'Text' };
+    const focused = document.activeElement && document.activeElement.dataset.component;
+    const focus_control = document.activeElement && document.activeElement.dataset.control;
+    list.replaceChildren();
+    by_id('add-heading').hidden = true;
+    by_id('add-text').disabled = layout.length >= 24;
+    let has_heading = false;
+    for (let i = 0; i < layout.length; i++) {
+        const block = layout[i];
+        has_heading = has_heading || block.type === 'heading';
+        const row = document.createElement('li');
+        row.textContent = titles[block.type] + ' ';
+        if (block.type === 'text') {
+            const field = document.createElement('input');
+            field.setAttribute('aria-label', 'Component text');
+            field.maxLength = 500;
+            field.value = block.text;
+            field.addEventListener('change', function () {
+                const next = draft.layout.slice();
+                next[i] = { ...next[i], text: field.value };
+                edit({ layout: next });
+            });
+            row.append(field);
+        }
+        for (const [direction, offset] of [['Move up', -1], ['Move down', 1], ['Remove', 0]]) {
+            if ((offset === 0 && !['text', 'heading'].includes(block.type)) ||
+                (offset !== 0 && (i + offset < 0 || i + offset >= layout.length))) {
+                continue;
+            }
+            const button = document.createElement('button');
+            button.textContent = direction;
+            button.setAttribute('aria-label', direction + ' ' + titles[block.type]);
+            button.dataset.component = block.id;
+            button.dataset.control = direction;
+            button.addEventListener('click', function () {
+                const next = layout.slice();
+                next.splice(i, 1);
+                if (offset !== 0) {
+                    next.splice(i + offset, 0, block);
+                }
+                edit({ layout: next });
+                if (offset === 0) {
+                    by_id('add-text').focus();
+                }
+            });
+            row.append(button);
+        }
+        list.append(row);
+    }
+    by_id('add-heading').hidden = has_heading || layout.length >= 24;
+    for (const button of list.querySelectorAll('button')) {
+        if (button.dataset.component === focused && button.dataset.control === focus_control) {
+            button.focus();
+            break;
+        }
     }
 }
 
@@ -241,6 +306,20 @@ function start() {
             });
         }
     }
+    by_id('add-text').addEventListener('click', function () {
+        edit({ layout: [...draft.layout, { id: crypto.randomUUID(), type: 'text', text: 'Add a short instruction.' }] });
+    });
+    by_id('add-heading').addEventListener('click', function () {
+        edit({ layout: [{ id: crypto.randomUUID(), type: 'heading' }, ...draft.layout] });
+    });
+    by_id('task').addEventListener('click', async function () {
+        try {
+            await navigator.clipboard.writeText('Edit the action in studio.json. It receives an object with a text field and returns text, a number or a boolean. Use synthetic input like hello moss. Validate with node tools/moss.js check studio.json and test the result in Studio.');
+            status('Action task copied.');
+        } catch (error) {
+            status('Clipboard access was unavailable.');
+        }
+    });
     by_id('preview-place').addEventListener('change', render_preview);
     by_id('undo').addEventListener('click', function () {
         if (undo.length) {

@@ -15,6 +15,7 @@
 <div id="places"></div>
 <label>Name<input id="name" maxlength="80"></label>
 <label>Action label<input id="label" maxlength="80"></label>
+<label>Field label<input id="field_label" maxlength="80"></label>
 <label>Appearance<select id="theme"><option value="system">System</option><option value="compact">Compact</option><option value="spacious">Spacious</option></select></label>
 <label id="scope-field" hidden>Site match<input id="scope" placeholder="https://example.com/*"></label>
 </section>
@@ -24,11 +25,18 @@
 <p>Preview uses sample data. Install the export to use browser triggers.</p>
 </section>
 </div>
+<details>
+<summary>Components</summary>
+<ol id="components"></ol>
+<button id="add-text">Add text</button>
+<button id="add-heading" hidden>Add heading</button>
+</details>
 <details id="logic">
 <summary>Logic</summary>
 <label for="code">Action body</label>
 <p>Read <code>input.text</code> and return text, a number or a boolean.</p>
 <textarea id="code" rows="8" spellcheck="false"></textarea>
+<button id="task">Copy action task</button>
 </details>
 <footer>
 <div><h2>Browser access</h2><ul id="access"></ul><p id="status" role="status"></p></div>

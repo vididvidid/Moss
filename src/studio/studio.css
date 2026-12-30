@@ -34,3 +34,8 @@ footer ul{margin:0;padding-left:20px}
 .primary:hover{background:var(--accent);filter:brightness(.9)}
 [hidden]{display:none}
 @media(max-width:720px){.workbench{grid-template-columns:1fr}}
+details + details{margin-top:12px}
+#components{padding-left:22px}
+#components li{margin-bottom:8px}
+#components input,#components button{margin:3px}
+#components input{max-width:100%}
