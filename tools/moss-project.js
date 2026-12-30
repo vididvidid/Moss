@@ -10,8 +10,9 @@ export { project_manifest } from '../src/lib/project.js';
 /*
  * read_project(path) -> validated project and source directory
  */
-export async function read_project(path) {
-    const spec = validate_project(JSON.parse(await readFile(path, 'utf8')));
+export async function read_project(path, descriptor) {
+    const input = descriptor === undefined ? JSON.parse(await readFile(path, 'utf8')) : descriptor;
+    const spec = validate_project(input);
     return { root: dirname(resolve(path)), manifest: spec.manifest, entries: spec.entries };
 }
 

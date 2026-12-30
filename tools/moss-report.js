@@ -17,7 +17,7 @@ function ordered_entries(entries) {
 export function build_report(result) {
     const files = [];
     const modules = Array.from(result.modules || []);
-    const reasons = new Map();
+    const reasons = new Map(result.access);
     const plan = result.plan;
     if (plan) {
         const features = new Map();

@@ -5,11 +5,13 @@ import { constants } from 'node:fs';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
+import { Script } from 'node:vm';
 import { plan } from '../src/lib/bundler.js';
 import { export_extension } from '../src/lib/exporter.js';
 import { find_header, MISSING_HEADER, parse_meta, parse_resources } from '../src/lib/meta.js';
 import { resolve_settings } from '../src/lib/settings.js';
 import { check_integrity } from '../src/lib/sources.js';
+import { compile_studio, studio_action } from '../src/lib/studio.js';
 import { zip } from '../src/lib/zip.js';
 import { BUILTIN_MODULES } from '../src/shared/features.js';
 
@@ -343,7 +345,14 @@ async function export_input(path, inputs) {
         validate_references(result.manifest, result.files);
         return result;
     }
-    const project = await read_project(path);
+    const descriptor = JSON.parse(await readFile(path, 'utf8'));
+    if (basename(path) === 'studio.json' || (descriptor && Object.hasOwn(descriptor, 'places'))) {
+        const result = compile_studio(descriptor);
+        new Script(studio_action(descriptor.code), { filename: 'studio action' });
+        validate_references(result.manifest, result.files);
+        return result;
+    }
+    const project = await read_project(path, descriptor);
     return export_project(project, async function (source) {
         const result = await export_script(source, inputs);
         if (result.manifest.background || result.manifest.content_scripts.length !== 1 ||
