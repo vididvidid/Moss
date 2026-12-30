@@ -45,7 +45,7 @@ Use `examples/page-toast/page-toast.moss` as the input for each step. Start with
 - [x] **B3** Remove the closing header marker in a temporary copy. Make `check` point to the opening line and suggest the missing marker. Restore it and rerun successfully.
 - [x] **B4** Connect `check` to the existing bundle planner. Change the toast import to a nonexistent module. Verify the error names the module and import line. Restore the original import.
 - [x] **B5** Add `build <file> --out <dir>` using B1. Build into a fresh directory and confirm every content script path in the manifest exists.
-- [ ] **B6** Compare B5 with A5 for the same effective settings. Check filenames, match patterns, host access and permissions. Load the CLI output with Moss disabled and verify one toast per click.
+- [x] **B6** Compare B5 with A5 for the same effective settings. Check filenames, match patterns, host access and permissions. Load the CLI output with Moss disabled and verify one toast per click.
 - [ ] **B7** Force a failed rebuild with B4’s broken import. Confirm the previous working output still loads and unrelated files survive. Fix the import and verify a successful retry.
 - [ ] **B8** Add `init page-toast <dir>` using the checked-in starter. Check and build the generated file. Repeat init in the same directory and verify an edited file survives.
 - [ ] **B9** Repeat init → check → build → load in a fresh directory without internet access. Record elapsed time and command count. Target under five minutes from an available checkout to the first toast.
