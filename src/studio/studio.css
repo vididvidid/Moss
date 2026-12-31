@@ -145,3 +145,6 @@ body > main { display: grid; grid-template-columns: minmax(0,1fr) minmax(360px,4
 
 .destinations { display: grid; gap: 8px; margin-block: 16px; }
 #delivery-access { font-size: 14px; color: var(--muted); }
+
+#manifest-json, #access-changes { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; }
+#delivery { width: min(440px, 90vw); }

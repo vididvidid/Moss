@@ -736,6 +736,12 @@ async function export_draft(format) {
         }
         download(format === 'project' ? 'moss-project.zip' : 'moss-extension.zip',
             zip(files, new Date(1980, 0, 1)), 'application/zip');
+        try {
+            localStorage.setItem(project_key(project_id) + ':access', JSON.stringify(built.manifest));
+        } catch (error) {
+            status('Downloaded. The access comparison could not be saved.');
+            return;
+        }
         status(format === 'project' ? 'Project downloaded. Extract it and build moss.json with the Moss CLI.' :
             'Extension downloaded. Extract the ZIP and load its folder from chrome://extensions.');
     } catch (error) {
@@ -1437,6 +1443,25 @@ function start() {
     });
     const delivery = by_id('delivery');
     by_id('deliver').onclick = function () {
+        try {
+            const manifest = compile_studio(draft).manifest;
+            by_id('manifest-json').textContent = JSON.stringify(manifest, null, 2);
+            const last = JSON.parse(localStorage.getItem(project_key(project_id) + ':access') || 'null');
+            const changes = [];
+            if (last) {
+                for (const field of ['permissions', 'optional_permissions', 'host_permissions', 'optional_host_permissions', 'content_scripts', 'externally_connectable']) {
+                    const before = JSON.stringify(last[field] || []);
+                    const after = JSON.stringify(manifest[field] || []);
+                    if (before !== after) {
+                        changes.push(field + ' · ' + before + ' → ' + after);
+                    }
+                }
+            }
+            by_id('access-changes').textContent = last ? changes.join('\n') || 'Access matches the previous build.' : 'First build for this project.';
+        } catch (error) {
+            by_id('manifest-json').textContent = error.message;
+            by_id('access-changes').textContent = '';
+        }
         by_id('delivery-access').replaceChildren(by_id('access').cloneNode(true));
         by_id('delivery-access').firstChild.removeAttribute('id');
         delivery.showModal();
