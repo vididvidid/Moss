@@ -1,13 +1,16 @@
 <!doctype html>
+<html lang="en">
 <meta charset="utf-8">
 <style>
-    body { margin: 0; min-width: 220px; font: 13px system-ui, sans-serif; color: #1c2418; background: #fff; }
-    @media (prefers-color-scheme: dark) { body { color: #e3ead9; background: #1b1f18; } button:hover { background: #2a3125; } }
-    h1 { font-size: 12px; margin: 0; padding: 10px 12px 6px; opacity: .7; }
-    button { display: block; width: 100%; text-align: left; padding: 8px 12px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
-    button:hover { background: #eef3e8; }
-    p { padding: 4px 12px 12px; margin: 0; opacity: .6; }
+    :root { color-scheme: light dark; }
+    body { margin: 0; width: 288px; padding: 8px; font: 16px/1.45 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; color: light-dark(#1c1c1e,#fafafa); background: light-dark(white,#1c1c1e); overflow-wrap: anywhere; }
+    h1 { margin: 0; padding: 12px; font-size: 20px; font-weight: 600; letter-spacing: -.03em; }
+    button { display: block; width: 100%; min-height: 44px; text-align: start; padding: 8px 12px; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit; cursor: pointer; }
+    button:hover { background: light-dark(#f2f2f7,#303035); }
+    button:focus-visible { outline: 3px solid light-dark(#005fcc,#7cbbff); outline-offset: 2px; }
+    p { padding: 4px 12px 12px; margin: 0; font-size: 14px; color: light-dark(#606068,#b7b7bf); }
 </style>
 <h1 id="title"></h1>
 <div id="list"></div>
 <script type="module" src="popup.js"></script>
+</html>

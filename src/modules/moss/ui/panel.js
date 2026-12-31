@@ -13,13 +13,14 @@ const button = require('moss/ui/button');
 core.style('panel', [
     '.panel { position: fixed; background: var(--bg); color: var(--fg); border: 1px solid var(--border);',
     '  border-radius: var(--radius); box-shadow: var(--shadow); min-width: min(200px, calc(100vw - 2 * var(--space-4))); max-width: calc(100vw - 2 * var(--space-4)); max-height: 80vh; display: flex; flex-direction: column; }',
-    '.panel-head { display: flex; align-items: center; gap: 6px; padding: 8px 8px 8px 12px; border-bottom: 1px solid var(--border);',
+    '.panel-head { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; border-bottom: 1px solid var(--border);',
     '  cursor: move; user-select: none; font-weight: 600; }',
+    '.panel-head .btn { min-width: 36px; font-size: 20px; font-weight: 400; }',
     '.panel-head .title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
     '.panel.collapsed .panel-body, .panel.collapsed .panel-actions { display: none; }',
     '.panel.collapsed .panel-head { border-bottom: 0; }',
     '.panel-body { padding: var(--space-2) var(--space-3); overflow: auto; }',
-    '.panel-actions { display: flex; gap: 6px; justify-content: flex-end; padding: var(--space-2) var(--space-3); border-top: 1px solid var(--border); }',
+    '.panel-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; padding: var(--space-2) var(--space-3); border-top: 1px solid var(--border); }',
 ].join('\n'));
 
 const POSITIONS = {
@@ -41,6 +42,7 @@ function panel(opts) {
 
     const title = core.h('span', { class: 'title' }, o.title || '');
     const body = core.h('div', { class: 'panel-body' }, o.body);
+    let fold = null;
     const head = core.h('div', { class: 'panel-head' }, title);
     const el = core.h('div', { class: 'panel', style: { width: o.width ? o.width + 'px' : '' } }, head, body);
 
@@ -59,7 +61,13 @@ function panel(opts) {
      * toggle_collapsed() — fold the panel down to its title bar, or open it again
      */
     function toggle_collapsed() {
-        el.classList.toggle('collapsed');
+        const hidden = el.classList.toggle('collapsed');
+        if (fold) {
+            fold.title = hidden ? 'Expand' : 'Collapse';
+            fold.setAttribute('aria-label', fold.title);
+            fold.setAttribute('aria-expanded', String(!hidden));
+            fold.textContent = hidden ? '+' : '–';
+        }
         save();
     }
 
@@ -115,10 +123,15 @@ function panel(opts) {
         el.appendChild(core.h('div', { class: 'panel-actions' }, buttons));
     }
     if (o.collapsible !== false) {
-        head.appendChild(button('–', toggle_collapsed, { variant: 'ghost', small: true, title: 'Collapse' }));
+        fold = button(saved.collapsed ? '+' : '–', toggle_collapsed, { variant: 'ghost', small: true, title: saved.collapsed ? 'Expand' : 'Collapse' });
+        fold.setAttribute('aria-label', fold.title);
+        fold.setAttribute('aria-expanded', String(!saved.collapsed));
+        head.appendChild(fold);
     }
     if (o.closable !== false) {
-        head.appendChild(button('×', close, { variant: 'ghost', small: true, title: 'Close' }));
+        const dismiss = button('×', close, { variant: 'ghost', small: true, title: 'Close' });
+        dismiss.setAttribute('aria-label', 'Close');
+        head.appendChild(dismiss);
     }
     if (saved.left !== undefined) {
         Object.assign(el.style, { left: saved.left + 'px', top: saved.top + 'px' });

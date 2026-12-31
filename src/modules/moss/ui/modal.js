@@ -10,14 +10,14 @@ const core = require('moss/ui/core');
 const button = require('moss/ui/button');
 
 core.style('modal', [
-    '.backdrop { position: fixed; inset: 0; background: rgba(10, 14, 8, .45); display: grid; place-items: center; }',
+    '.backdrop { position: fixed; inset: 0; background: #10101866; display: grid; place-items: center; }',
     '.modal { background: var(--bg); color: var(--fg); border: 1px solid var(--border); border-radius: var(--radius);',
     '  box-shadow: var(--shadow); width: min(440px, calc(100vw - 2 * var(--space-4))); max-height: 85vh; display: flex; flex-direction: column; }',
-    '.modal h2 { font-size: 15px; margin: 0; padding: 14px 16px 0; }',
+    '.modal h2 { font-size: 20px; font-weight: 600; letter-spacing: -.03em; margin: 0; padding: 16px 16px 0; }',
     '.modal-body { padding: var(--space-3) var(--space-4); overflow: auto; }',
-    '.modal-actions { display: flex; gap: var(--space-2); justify-content: flex-end; padding: 0 16px 14px; }',
+    '.modal-actions { display: flex; gap: var(--space-2); justify-content: flex-end; padding: 0 16px 16px; flex-wrap: wrap; }',
     '.modal input.prompt { width: 100%; font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--border);',
-    '  border-radius: 6px; padding: 6px 8px; margin-top: 8px; }',
+    '  border-radius: 12px; min-height: 44px; padding: 8px 12px; margin-top: 8px; }',
 ].join('\n'));
 
 /*
