@@ -600,18 +600,32 @@ async function main() {
         page = recent.page;
     }
     pause.hidden = false;
-    pause.addEventListener('click', function () {
+    pause.addEventListener('click', async function () {
         back();
         const label = enabled ? 'Pause all' : 'Resume all';
         const mode = settings['general.on_switch'];
         const message = mode === 'all' ? 'Chrome will reload all matching pages. Save your work first.' :
             (mode === 'active' ? 'Chrome will reload this tab. Save your work first.' : 'Open pages keep their current state until you reload them.');
-        screen_area.append(element('h1', '', label + ' Moss scripts?'), element('p', '', message),
+        const preview = element('p', '', message);
+        screen_area.append(element('h1', '', label + ' Moss scripts?'), preview,
             control(label + ' scripts', 'btn primary', async function () {
                 await store.save_moss_enabled(!enabled);
                 enabled = !enabled;
                 render();
             }));
+        if (mode !== 'nothing') {
+            screen_area.append(control(label + ' without reloading', 'btn', async function () {
+                await chrome.storage.local.set({ moss_enabled: !enabled, skip_switch_reload: crypto.randomUUID() });
+                enabled = !enabled;
+                render();
+            }));
+            const reply = await chrome.runtime.sendMessage({ type: 'switch.preview' });
+            if (reply && reply.ok) {
+                const sites = reply.value;
+                preview.textContent = sites.length ? message + ' ' + sites.length + ' matching tabs · ' +
+                    sites.slice(0, 4).join(', ') + (sites.length > 4 ? '…' : '') : 'No matching tabs will reload.';
+            }
+        }
     });
     for (const item of document.querySelectorAll('nav button')) {
         item.disabled = false;

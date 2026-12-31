@@ -122,7 +122,7 @@ chrome.storage.onChanged.addListener(function (changes, area) {
     state = null;
     const synced = schedule_sync();
     const flipped = changes.moss_enabled && (changes.moss_enabled.oldValue !== false) !== (changes.moss_enabled.newValue !== false);
-    if (flipped) {
+    if (flipped && !changes.skip_switch_reload) {
         // Turned on or off: scripts already injected stay until their page reloads.
         synced.then(reload_after_switch);
     }
@@ -858,6 +858,18 @@ async function runner_scripts() {
 }
 
 const HANDLERS = {
+    'switch.preview': async function () {
+        const st = await get_state();
+        const mode = st.settings['general.on_switch'];
+        const tabs = await chrome.tabs.query(mode === 'active' ? { active: true, lastFocusedWindow: true } : {});
+        const sites = [];
+        for (const tab of tabs) {
+            if (!tab.discarded && tab.url && page_scripts_on(st, tab.url)) {
+                sites.push(new URL(tab.url).hostname);
+            }
+        }
+        return sites;
+    },
     'status': status,
     'sync': function () {
         schedule_sync();
