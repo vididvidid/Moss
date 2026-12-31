@@ -619,6 +619,9 @@ function render_preview() {
         options: 'Try a preference here. It is shared across this project’s previews.',
         newtab: 'Installing this extension replaces Chrome’s new tab page. Disable it to restore the previous page.',
         menu: 'Type a selection below to simulate a right-click action.',
+        shortcut: 'Simulate the shortcut with selected text. Chrome assigns the actual shortcut after installation.',
+        toolbar: 'Simulate clicking the extension icon with the current selection.',
+        alarm: 'Simulate one scheduled run. The installed action runs every 15 minutes with the exported initial value.',
     };
     by_id('preview-site').hidden = place !== 'page';
     if (place === 'page') {
@@ -633,11 +636,24 @@ function render_preview() {
         spec.sample = example;
     }
     render_view(preview, spec, async function (input, id) {
+        if (place === 'alarm') {
+            input.text = draft.sample;
+        }
         if (place === 'menu' && !input.text.trim()) {
             return 'Select some text first.';
         }
         return run_sample(current_action(id || action.id).code, input);
     });
+    if (['shortcut', 'toolbar', 'alarm'].includes(place)) {
+        const field = preview.querySelector('form input, form textarea, form select');
+        const button = preview.querySelector('button[type=submit], form > button');
+        if (place === 'alarm') {
+            field.disabled = true;
+            button.textContent = 'Run scheduled task now';
+        } else {
+            button.textContent = place === 'shortcut' ? 'Try shortcut' : 'Click toolbar icon';
+        }
+    }
     if (place === 'panel' || draft.places.includes('options')) {
         const field = preview.querySelector('form input, form textarea, form select');
         field.addEventListener('input', function () {
