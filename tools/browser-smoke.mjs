@@ -378,11 +378,19 @@ async function smoke_studio(temp, origin) {
         await dashboard.getByLabel('Expected result for the sample').fill('<b>sample</b>');
         await dashboard.getByRole('button', { name: 'Copy action task' }).click();
         await dashboard.getByText('Action task copied.', { exact: true }).waitFor();
+        const marker = 'private-trial-32951';
+        await dashboard.locator('#preview input').fill(marker);
+        await dashboard.getByRole('button', { name: 'Count words' }).click();
+        await dashboard.getByText('<b>sample</b>', { exact: true }).waitFor();
+        assert.equal(await dashboard.evaluate(function (value) {
+            return localStorage.getItem('moss-studio-draft').includes(value);
+        }, marker), false);
         const saved_source = dashboard.waitForEvent('download');
         await dashboard.locator('#files > summary').click();
         await dashboard.getByRole('button', { name: 'Download source' }).click();
         const saved_path = join(temp, 'saved-studio.json');
         await (await saved_source).saveAs(saved_path);
+        assert.equal((await readFile(saved_path, 'utf8')).includes(marker), false);
         await dashboard.locator('#file').setInputFiles(saved_path);
         await dashboard.getByRole('button', { name: 'Count words' }).click();
         await dashboard.getByText('<b>sample</b>', { exact: true }).waitFor();
@@ -415,6 +423,9 @@ async function smoke_studio(temp, origin) {
         await dashboard.locator('#export-moss').click();
         const script_path = join(temp, 'studio-page.moss');
         await (await script_file).saveAs(script_path);
+        for (const path of [archive, project_archive, script_path]) {
+            assert.equal((await readFile(path)).includes(marker), false);
+        }
         const settings = await context.newPage();
         await settings.goto('chrome://extensions/?id=' + new URL(worker.url()).hostname);
         await settings.locator('#allow-user-scripts cr-toggle').click();
