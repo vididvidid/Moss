@@ -1422,8 +1422,15 @@ function start() {
         try {
             const file = event.target.files[0];
             if (file && file.size <= 150000) {
-                const source = JSON.parse(await file.text());
-                if (source && Object.hasOwn(source, 'origin')) {
+                const text = await file.text();
+                const source = JSON.parse(text);
+                if (source && Number.isInteger(source.version) && source.version > 1 && !Object.hasOwn(source, 'origin')) {
+                    by_id('future-text').textContent = text;
+                    by_id('future-copy').onclick = function () {
+                        download('studio.json', text, 'application/json');
+                    };
+                    by_id('future-project').showModal();
+                } else if (source && Object.hasOwn(source, 'origin')) {
                     const recipe = read_recipe(source);
                     by_id('recipe-name').textContent = recipe.name;
                     by_id('recipe-scope').textContent = recipe.origin;
