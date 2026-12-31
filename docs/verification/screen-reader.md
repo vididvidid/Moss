@@ -87,3 +87,9 @@ starter's unique sample, the popup count, the empty collector, both text-tool
 samples, the selection-menu count, “Saved Compact”, the new-tab count and
 “Scheduled check completed”. The shared action control now keeps focus during
 execution, and the browser fixture asserts focus after the result appears.
+
+A paced follow-up on the unpacked focus and translation pilots left 1.3
+seconds between the first feedback message and the next action. Orca logged
+“Task saved.”, “Task finished.”, “Cancelled”, “Translating…” and “Hola”.
+The run confirmed that focus returned to the task field after finishing and
+to Translate after cancellation. Translation ran with Chrome offline.
