@@ -246,3 +246,11 @@ test('Release versions advance independently of the source schema', function () 
         assert.throws(function () { compile_studio({ ...source, release }); });
     }
 });
+
+test('Join broken lines keeps paragraph breaks in the generated action', function () {
+    const spec = template_source('lines', STARTER);
+    const run = new Script('(function (input) { ' + spec.code + ' })').runInNewContext();
+    assert.equal(run({ text: spec.sample }), 'First line second line\n\nNew paragraph');
+    assert.equal(run({ text: 'One\r\nTwo\r\n\r\nThree' }), 'One Two\n\nThree');
+    compile_studio(spec);
+});

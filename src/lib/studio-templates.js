@@ -21,6 +21,11 @@ export const TEMPLATES = {
         title: 'Text cleaner', description: 'Keep a text utility beside the page.', places: ['panel'], label: 'Clean text',
         code: "return input.text.trim().replace(/\\s+/g, ' ');",
     },
+    lines: {
+        title: 'Join broken lines', description: 'Join wrapped text while keeping paragraph breaks.',
+        places: ['popup'], label: 'Join lines', sample: 'First line\nsecond line\n\nNew paragraph',
+        code: String.raw`return input.text.trim().replace(/\r\n?/g, '\n').split(/\n[ \t]*\n+/).map(function (paragraph) { return paragraph.replace(/[ \t]*\n[ \t]*/g, ' '); }).join('\n\n');`,
+    },
     menu: {
         title: 'Selection menu', description: 'Count words in selected text.', places: ['menu'],
     },
