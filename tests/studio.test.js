@@ -7,6 +7,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { append_entry } from '../src/lib/studio-collection.js';
 import { template_source } from '../src/lib/studio-templates.js';
 import { RECORDER_STARTER, STARTER, compile_studio, studio_action, validate_studio } from '../src/lib/studio.js';
 
@@ -211,4 +212,17 @@ test('Counter and collector fixtures preserve their files and grants', function 
         }
         assert.deepEqual({ permissions: result.manifest.permissions || [], files }, data.expected[name]);
     }
+});
+
+
+test('Collection preserves text and refuses overflow without eviction', function () {
+    const entries = Array(99).fill('old');
+    const full = append_entry(entries, '🌿\nLine two');
+    assert.equal(full[0], '🌿\nLine two');
+    assert.equal(full.length, 100);
+    assert.equal(entries.length, 99);
+    assert.throws(function () { append_entry(full, 'new'); }, /full/);
+    assert.throws(function () { append_entry([], '  '); });
+    assert.throws(function () { append_entry([], 'a'.repeat(4001)); });
+    assert.equal(append_entry([], 'a'.repeat(4000)).length, 1);
 });

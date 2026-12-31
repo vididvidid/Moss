@@ -1,5 +1,7 @@
 'use strict';
 
+import { append_entry } from './studio-collection.js';
+
 export const CAPABILITIES = {
     collection: { label: 'Local collection', detail: 'Store and retrieve up to 100 text entries on this device.', permission: 'storage' },
     download: { label: 'Download text', detail: 'Ask for Downloads access when the user chooses Allow downloads.', permission: 'downloads (optional)' },
@@ -88,10 +90,7 @@ function capability_worker(enabled, native_host) {
                 await chrome.storage.local.remove('studio_entries');
                 return true;
             }
-            if (typeof value !== 'string' || !value.trim() || value.length > 4000) {
-                throw new Error('Enter between 1 and 4,000 characters.');
-            }
-            const entries = [value, ...stored].slice(0, 100);
+            const entries = append_entry(stored, value);
             await chrome.storage.local.set({ studio_entries: entries });
             return entries.length;
         }
@@ -215,7 +214,8 @@ export function package_capabilities(spec, manifest, access, add) {
         return { worker: '', client: '' };
     }
     const common = 'const studio = (' + capability_client.toString() + ')(studio_request);\n';
-    const worker = 'const studio_request = (' + capability_worker.toString() + ')(' + JSON.stringify(enabled) + ', ' + JSON.stringify(spec.native_host || '') + ');\n' + common +
+    const collection_code = enabled.includes('collection') ? append_entry.toString() + '\n' : '';
+    const worker = collection_code + 'const studio_request = (' + capability_worker.toString() + ')(' + JSON.stringify(enabled) + ', ' + JSON.stringify(spec.native_host || '') + ');\n' + common +
         'chrome.runtime.onMessage.addListener(function (message, sender, respond) {\n' +
         '    if (!message || message.target !== "studio-capability" || sender.id !== chrome.runtime.id ||\n' +
         '        typeof sender.url !== "string" || !["popup", "options", "panel", "newtab"].includes(sender.url.slice(chrome.runtime.getURL("").length, -5)) ||\n' +
