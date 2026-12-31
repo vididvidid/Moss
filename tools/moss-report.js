@@ -1,5 +1,7 @@
 'use strict';
 
+import { audit_package } from './moss-audit.js';
+
 /*
  * ordered_entries(entries) -> { name, reason } rows sorted by name and reason
  */
@@ -64,7 +66,7 @@ export function build_report(result) {
     if (result.native_host) {
         permissions.push({ name: result.native_host, scope: 'native-host', reason: 'Native companion' });
     }
-    return { version: 1, files: files.sort(), modules: modules.sort(), permissions: ordered_entries(permissions), hosts: ordered_entries(hosts) };
+    return { version: 1, findings: audit_package(result), files: files.sort(), modules: modules.sort(), permissions: ordered_entries(permissions), hosts: ordered_entries(hosts) };
 }
 
 /*
