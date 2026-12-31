@@ -1,6 +1,9 @@
 'use strict';
 
 import { project_manifest, validate_project } from './project.js';
+import { action_bundle, actions_for, PRIMARY_ACTION, validate_actions } from './studio-actions.js';
+import { render_block, validate_layout } from './studio-components.js';
+import { allow_download, package_capabilities, validate_capabilities } from './studio-capabilities.js';
 import { mount_recorder } from './studio-recorder.js';
 
 export const PLACES = {
@@ -47,6 +50,11 @@ export const VIEW_CSS = [
     'label{display:grid;gap:.35rem} input,button,textarea,select{font:inherit;min-width:0;padding:.55rem .75rem;border:1px solid GrayText;border-radius:.55rem}',
     'textarea{resize:vertical;width:100%} button{background:var(--accent);color:light-dark(white,#143623);font-weight:600;cursor:pointer;border-color:transparent}',
     ':focus-visible{outline:2px solid var(--accent);outline-offset:3px}',
+    '.studio-form.row{grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));align-items:end}',
+    '.studio-form.row :is(h1,output,progress,.studio-section){grid-column:1/-1}',
+    '.studio-section,.studio-note{padding:.6rem .8rem;border:1px solid GrayText;border-radius:.55rem}',
+    '.studio-form :is(h2,p,ul){margin:.25rem 0} .studio-form dialog{max-width:min(30rem,90vw);border:1px solid GrayText;border-radius:.7rem}',
+    '.studio-form dialog::backdrop{background:#17281fb3}',
     'form.compact{gap:.4rem} form.spacious{gap:1.2rem} output{min-height:1.5em}',
 ].join('\n');
 
@@ -55,7 +63,7 @@ export const VIEW_CSS = [
  */
 export function render_view(root, spec, run, save, subscribe) {
     const form = document.createElement('form');
-    form.className = spec.theme;
+    form.className = 'studio-form ' + spec.theme + ' ' + (spec.flow || 'stack');
     const heading = document.createElement('h1');
     heading.textContent = spec.name;
     const label = document.createElement('label');
@@ -91,18 +99,15 @@ export function render_view(root, spec, run, save, subscribe) {
     result.setAttribute('aria-live', 'polite');
     const controls = { heading, field: label, button, result };
     for (const block of spec.layout) {
-        if (block.type === 'text') {
-            const paragraph = document.createElement('p');
-            paragraph.textContent = block.text;
-            form.append(paragraph);
-        } else {
-            form.append(controls[block.type]);
-        }
+        form.append(Object.hasOwn(controls, block.type) ? controls[block.type] : render_block(block));
     }
     root.replaceChildren(form);
     form.addEventListener('submit', async function (event) {
         event.preventDefault();
         button.disabled = true;
+        for (const progress of form.querySelectorAll('progress')) {
+            progress.hidden = false;
+        }
         result.textContent = 'Running…';
         try {
             const text = field_type === 'toggle' ? String(input.checked) : input.value;
@@ -118,6 +123,9 @@ export function render_view(root, spec, run, save, subscribe) {
             result.textContent = error.message || String(error);
         } finally {
             button.disabled = false;
+            for (const progress of form.querySelectorAll('progress')) {
+                progress.hidden = true;
+            }
         }
     });
 }
@@ -157,32 +165,10 @@ export function validate_studio(spec) {
     if (spec.field_label !== undefined && (typeof spec.field_label !== 'string' || !spec.field_label.trim() || spec.field_label.length > 80)) {
         throw new Error('field_label: enter up to 80 characters.');
     }
-    const layout = spec.layout === undefined ? DEFAULT_LAYOUT : spec.layout;
-    if (!Array.isArray(layout) || layout.length > 24) {
-        throw new Error('layout: use up to 24 components.');
-    }
-    const ids = new Set();
-    const types = new Set();
-    for (let i = 0; i < layout.length; i++) {
-        const block = layout[i];
-        const path = 'layout[' + i + ']';
-        if (!block || typeof block.id !== 'string' || !/^[a-z0-9_-]{1,48}$/.test(block.id) || ids.has(block.id)) {
-            throw new Error(path + '.id: use a unique component ID.');
-        }
-        ids.add(block.id);
-        if (block.type === 'text') {
-            if (typeof block.text !== 'string' || block.text.length > 500) {
-                throw new Error(path + '.text: use up to 500 characters.');
-            }
-        } else if (!['heading', 'field', 'button', 'result'].includes(block.type) || types.has(block.type)) {
-            throw new Error(path + '.type: use a supported component only once.');
-        }
-        types.add(block.type);
-    }
-    for (const type of ['field', 'button', 'result']) {
-        if (!types.has(type)) {
-            throw new Error('layout: add a ' + type + ' component.');
-        }
+    const layout = validate_layout(spec.layout, DEFAULT_LAYOUT);
+    const flow = spec.flow === undefined ? 'stack' : spec.flow;
+    if (!['stack', 'row'].includes(flow)) {
+        throw new Error('flow: choose Stack or Row.');
     }
     const field_type = spec.field_type === undefined ? 'text' : spec.field_type;
     const choices = spec.choices === undefined ? ['First choice', 'Second choice'] : spec.choices;
@@ -197,7 +183,19 @@ export function validate_studio(spec) {
             throw new Error('choices: each option must contain 1 to 80 characters.');
         }
     }
-    return { ...spec, layout, field_label: spec.field_label || 'Text', field_type, choices };
+    const shortcut_key = spec.shortcut_key || '';
+    if (shortcut_key && (typeof shortcut_key !== 'string' || !/^(Ctrl|Alt|Command|MacCtrl)\+(Shift\+)?[A-Z0-9]$/.test(shortcut_key))) {
+        throw new Error('Shortcut: use a modifier and a letter or digit, such as Ctrl+Shift+Y.');
+    }
+    const capabilities = validate_capabilities(spec);
+    if (spec.places.includes('page')) {
+        for (const capability of capabilities) {
+            if (capability !== 'image_rule') {
+                throw new Error('Use an extension view or browser trigger for ' + capability + '. The on-page panel has isolated page access.');
+            }
+        }
+    }
+    return { ...spec, shortcut_key, capabilities, ...validate_actions(spec, PLACES), layout, flow, field_label: spec.field_label || 'Text', field_type, choices };
 }
 
 /*
@@ -221,16 +219,39 @@ export function compile_studio(source) {
         files.push({ path, content: text });
         entries.push({ role, source: path, output: path });
     };
-    const sample = JSON.stringify({ name: spec.name, label: spec.label, sample: spec.sample, theme: spec.theme, layout: spec.layout, field_label: spec.field_label, field_type: spec.field_type, choices: spec.choices });
+    const capabilities = package_capabilities(spec, manifest, access, add);
+    const actions = actions_for(spec);
+    const bindings = spec.bindings;
+    const select = function (place) { return bindings[place] || PRIMARY_ACTION; };
+    const label = function (id) {
+        for (const action of actions) {
+            if (id === action.id) {
+                return action.label;
+            }
+        }
+    };
+    const sample = JSON.stringify({ name: spec.name, label: spec.label, sample: spec.sample, theme: spec.theme, flow: spec.flow, layout: spec.layout, field_label: spec.field_label, field_type: spec.field_type, choices: spec.choices });
     let view = '';
-    let worker = '';
+    let worker = capabilities.worker;
+    const view_actions = new Map();
+    const worker_actions = new Set();
     for (const place of VISUAL) {
         if (has(place) && place !== 'page') {
             add(place + '.html', SHELL, ['popup', 'options'].includes(place) ? place : 'asset');
-            view = render_view.toString() + '\nconst spec = ' + sample + ';\nconst root = document.querySelector("main");\n';
+            view_actions.set(place, { id: select(place), label: label(select(place)) });
         }
     }
-    if (view) {
+    if (view_actions.size) {
+        const action_ids = new Set();
+        for (const action of view_actions.values()) {
+            action_ids.add(action.id);
+        }
+        view = render_block.toString() + '\n' + render_view.toString() + '\nconst spec = ' + sample + ';\nconst root = document.querySelector("main");\n' +
+            'const placement = ' + JSON.stringify(Object.fromEntries(view_actions)) + '[location.pathname.slice(1, -5)];\n' +
+            'spec.label = placement.label;\nconst run_action = function (input) { return dispatch_action(placement.id, input); };\n';
+        if (spec.capabilities.includes('download')) {
+            view += allow_download.toString() + '\nallow_download(document.body);\n';
+        }
         if (has('options')) {
             access.set('storage', 'Save the text field across extension views.');
             view += 'chrome.storage.local.get("sample").then(function (saved) {\n' +
@@ -242,7 +263,7 @@ export function compile_studio(source) {
         } else {
             view += 'render_view(root, spec, run_action);\n';
         }
-        add('view.js', "'use strict';\n" + studio_action(spec.code) + view);
+        add('view.js', "'use strict';\n" + action_bundle(active_actions(actions, action_ids)) + capabilities.client + view);
         add('view.css', VIEW_CSS + '\nbody{min-width:min(18rem,95vw);margin:0}');
     }
     if (has('panel')) {
@@ -263,12 +284,13 @@ export function compile_studio(source) {
         if (recorder) {
             access.set('storage', 'Keep recorded click positions and delays locally.');
         }
-        const definition = recorder ? mount_recorder.toString() : studio_action(spec.code) + render_view.toString();
+        const definition = recorder ? mount_recorder.toString() : action_bundle(active_actions(actions, new Set([select('page')]))) + render_block.toString() + '\n' + render_view.toString();
         const mount = recorder ?
             'mount_recorder(main, { read: async function (key) { return (await chrome.storage.local.get(key))[key]; }, ' +
             'write: function (key, value) { return chrome.storage.local.set({ [key]: value }); }, ' +
             'remove: function (key) { return chrome.storage.local.remove(key); } }, ' + JSON.stringify(spec.name) + ');' :
-            'render_view(main, ' + sample + ', run_action);';
+            'render_view(main, { ...' + sample + ', label: ' + JSON.stringify(label(select('page'))) +
+            ' }, function (input) { return dispatch_action(' + JSON.stringify(select('page')) + ', input); });';
         add('page.js', "'use strict';\n(function () {\n" + definition +
             '\nconst host = document.createElement("moss-studio-view");\n' +
             'host.style.cssText = "all:initial!important;position:fixed!important;bottom:12px!important;right:12px!important;z-index:2147483647!important;width:min(22rem,90vw)!important";\n' +
@@ -284,30 +306,37 @@ export function compile_studio(source) {
         worker += page_dispatch.toString() + '\n';
     }
     if (has('menu')) {
+        worker_actions.add(select('menu'));
         access.set('contextMenus', 'Show an action when text is selected.');
         worker += 'chrome.runtime.onInstalled.addListener(function () { chrome.contextMenus.removeAll(function () {\n' +
-            'chrome.contextMenus.create({ id: "studio-action", title: ' + JSON.stringify(spec.label) + ', contexts: ["selection"], documentUrlPatterns: ["http://*/*","https://*/*"] });\n}); });\n' +
-            'chrome.contextMenus.onClicked.addListener(function (info, tab) { if (info.menuItemId === "studio-action") { page_dispatch(tab, info.selectionText); } });\n';
+            'chrome.contextMenus.create({ id: "studio-action", title: ' + JSON.stringify(label(select('menu'))) + ', contexts: ["selection"], documentUrlPatterns: ["http://*/*","https://*/*"] });\n}); });\n' +
+            'chrome.contextMenus.onClicked.addListener(function (info, tab) { if (info.menuItemId === "studio-action") { page_dispatch(' + JSON.stringify(select('menu')) + ', tab, info.selectionText); } });\n';
     }
     if (has('shortcut')) {
-        manifest.commands = { 'studio-action': { description: spec.label } };
-        worker += 'chrome.commands.onCommand.addListener(function (command, tab) { if (command === "studio-action") { page_dispatch(tab); } });\n';
+        worker_actions.add(select('shortcut'));
+        manifest.commands = { 'studio-action': { description: label(select('shortcut')) } };
+        if (spec.shortcut_key) {
+            manifest.commands['studio-action'].suggested_key = { default: spec.shortcut_key };
+        }
+        worker += 'chrome.commands.onCommand.addListener(function (command, tab) { if (command === "studio-action") { page_dispatch(' + JSON.stringify(select('shortcut')) + ', tab); } });\n';
     }
     if (has('toolbar')) {
-        manifest.action = { default_title: spec.label };
-        worker += 'chrome.action.onClicked.addListener(function (tab) { page_dispatch(tab); });\n';
+        worker_actions.add(select('toolbar'));
+        manifest.action = { default_title: label(select('toolbar')) };
+        worker += 'chrome.action.onClicked.addListener(function (tab) { page_dispatch(' + JSON.stringify(select('toolbar')) + ', tab); });\n';
     }
     if (has('alarm')) {
+        worker_actions.add(select('alarm'));
         access.set('alarms', 'Run the action every 15 minutes.');
         access.set('storage', 'Keep the most recent scheduled result locally.');
         worker += 'chrome.alarms.onAlarm.addListener(async function (alarm) {\n' +
-            'if (alarm.name === "studio-action") {\ntry {\nconst value = await run_action({ text: ' + JSON.stringify(spec.sample) +
+            'if (alarm.name === "studio-action") {\ntry {\nconst value = await dispatch_action(' + JSON.stringify(select('alarm')) + ', { text: ' + JSON.stringify(spec.sample) +
             ' });\nawait chrome.storage.local.set({ studio_last_run: { at: Date.now(), value } });\n' +
             '} catch (error) { await chrome.storage.local.set({ studio_last_run: { at: Date.now(), error: String(error) } }); }\n}\n});\n' +
             'chrome.alarms.get("studio-action").then(function (alarm) { if (!alarm) { chrome.alarms.create("studio-action", { periodInMinutes: 15 }); } });\n';
     }
     if (worker) {
-        add('worker.js', "'use strict';\n" + studio_action(spec.code) + worker, 'worker');
+        add('worker.js', "'use strict';\n" + action_bundle(active_actions(actions, worker_actions)) + worker, 'worker');
     }
     if (access.size) {
         manifest.permissions = [...access.keys()];
@@ -319,9 +348,41 @@ export function compile_studio(source) {
 }
 
 /*
- * page_dispatch(tab, selection) -> run a user-triggered action and announce its result
+ * studio_userscript(source) -> an installable isolated .moss script for a page placement
  */
-async function page_dispatch(tab, selection) {
+export function studio_userscript(source) {
+    const spec = validate_studio(source);
+    if (!spec.places.includes('page') || spec.kind === 'recorder' || spec.capabilities.length) {
+        throw new Error('Export a standard On the page placement without standalone capabilities as .moss.');
+    }
+    const result = compile_studio({ ...spec, places: ['page'] });
+    const name = spec.name.replace(/[\r\n\u2028\u2029]/g, ' ').trim();
+    for (const file of result.files) {
+        if (file.path === 'page.js') {
+            return '// ==Moss==\n// name: ' + name + '\n// version: 1.0.0\n// sandbox: isolated\n' +
+                '// match: ' + spec.scope + '\n// noframes:\n// ==/Moss==\n\n' + file.content;
+        }
+    }
+    throw new Error('The page placement did not produce a script.');
+}
+
+/*
+ * active_actions(actions, ids) -> action bodies used in the generated context
+ */
+function active_actions(actions, ids) {
+    const out = [];
+    for (const action of actions) {
+        if (ids.has(action.id)) {
+            out.push(action);
+        }
+    }
+    return out;
+}
+
+/*
+ * page_dispatch(id, tab, selection) -> run a user-triggered action and announce its result
+ */
+async function page_dispatch(id, tab, selection) {
     if (!tab || tab.id === undefined) {
         return;
     }
@@ -334,7 +395,7 @@ async function page_dispatch(tab, selection) {
             });
             text = results[0].result;
         }
-        const result = await run_action({ text });
+        const result = await dispatch_action(id, { text });
         await chrome.scripting.executeScript({
             target, args: [String(result)], func: function (message) {
                 const output = document.createElement('output');

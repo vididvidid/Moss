@@ -8,8 +8,38 @@ function worker_main() {
     self.onmessage = async function (event) {
         const send = self.postMessage.bind(self);
         try {
-            const run = new Function('input', '"use strict"; return (async function () {\n' + event.data.code + '\n})();');
-            const value = event.data.check ? '' : await run(event.data.input);
+            const capabilities = event.data.capabilities || [];
+            const studio = Object.freeze({
+                entries: async function () {
+                    if (!capabilities.includes('collection')) {
+                        throw new Error('Enable Local collection in Studio.');
+                    }
+                    return ['Sample selection'];
+                },
+                append: async function () {
+                    if (!capabilities.includes('collection')) {
+                        throw new Error('Enable Local collection in Studio.');
+                    }
+                    return 1;
+                },
+                clear: async function () {
+                    if (!capabilities.includes('collection')) {
+                        throw new Error('Enable Local collection in Studio.');
+                    }
+                    return true;
+                },
+                title: async function () {
+                    if (!capabilities.includes('html')) {
+                        throw new Error('Enable Read an HTML title in Studio.');
+                    }
+                    return 'Sample HTML title';
+                },
+                download: async function () {
+                    throw new Error('Downloads require an installed export.');
+                },
+            });
+            const run = new Function('input', 'studio', '"use strict"; return (async function () {\n' + event.data.code + '\n})();');
+            const value = event.data.check ? '' : await run(event.data.input, studio);
             if (!['string', 'number', 'boolean'].includes(typeof value)) {
                 throw new Error('Return text, a number or a boolean.');
             }

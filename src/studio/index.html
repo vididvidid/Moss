@@ -11,7 +11,8 @@
 </header>
 <div class="workbench">
 <section aria-labelledby="placement">
-<label>Starter<select id="starter"><option value="">Choose a starter…</option><option value="popup">Word counter</option><option value="panel">Text cleaner · Side panel</option><option value="menu">Word counter · Selection menu</option><option value="recorder">Click recorder · On the page</option></select></label>
+<label>Starter<select id="starter"><option value="">Choose a starter…</option></select></label>
+<p id="starter-description"></p>
 <h2 id="placement">Where should it appear?</h2>
 <div id="places"></div>
 <label>Name<input id="name" maxlength="80"></label>
@@ -20,6 +21,7 @@
 <label>Input control<select id="field_type"><option value="text">Text field</option><option value="multiline">Text area</option><option value="toggle">Toggle</option><option value="choice">Picker</option></select></label>
 <label id="choices-field" hidden>Picker options, one per line<textarea id="choices" rows="3"></textarea></label>
 <label>Appearance<select id="theme"><option value="system">System</option><option value="compact">Compact</option><option value="spacious">Spacious</option></select></label>
+<label id="shortcut-field" hidden>Suggested shortcut<input id="shortcut_key" placeholder="Ctrl+Shift+Y"></label>
 <label id="scope-field" hidden>Site match<input id="scope" placeholder="https://example.com/*"></label>
 </section>
 <section aria-labelledby="preview-title">
@@ -30,7 +32,10 @@
 </div>
 <details id="layout">
 <summary>Components</summary>
+<label>Layout direction<select id="flow"><option value="stack">Stack</option><option value="row">Row</option></select></label>
 <ol id="components"></ol>
+<label>Add a component or group<select id="catalog"><option value="">Choose a part…</option></select></label>
+<button id="insert-part" disabled>Add part</button>
 <button id="add-text">Add text</button>
 <button id="add-heading" hidden>Add heading</button>
 <div class="saved-layouts">
@@ -40,16 +45,29 @@
 <button id="save-layout">Save current layout</button>
 </div>
 </details>
+<details id="capabilities">
+<summary>Browser capabilities</summary>
+<div id="capability-choices"></div>
+<label id="image-url-field" hidden>Exact image URL<input id="image_url" type="url"></label>
+</details>
 <details id="logic">
 <summary>Logic</summary>
+<div class="buttons">
+<label>Action<select id="action"></select></label>
+<button id="add-action">Add action</button>
+<button id="remove-action" hidden>Remove action</button>
+</div>
+<label id="extra-label-field" hidden>Action name<input id="extra-label" maxlength="80"></label>
+<div id="bindings"></div>
 <label for="code">Action body</label>
 <p>Read <code>input.text</code> and return text, a number or a boolean.</p>
 <textarea id="code" rows="8" spellcheck="false"></textarea>
+<button id="test-action">Test action</button>
 <button id="task">Copy action task</button>
 </details>
 <footer>
 <div><h2>Browser access</h2><ul id="access"></ul><p id="status" role="status"></p></div>
-<button id="export" class="primary">Export extension</button>
+<div class="buttons"><button id="export-moss" hidden>Download .moss</button><button id="export" class="primary">Export extension</button></div>
 </footer>
 </main>
 <iframe hidden title="Isolated action runner" sandbox="allow-scripts" src="sandbox.html"></iframe>

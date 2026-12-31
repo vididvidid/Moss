@@ -42,3 +42,7 @@ details + details{margin-top:12px}
 
 .saved-layouts{margin-top:12px;padding-top:8px;border-top:1px solid var(--edge)}
 .saved-layouts button,.saved-layouts select{margin-top:6px}
+.capability{display:block}
+.capability input{margin-right:.5rem}
+.capability small{display:block;margin-left:1.6rem;color:var(--muted)}
+.studio-form output{white-space:pre-wrap}

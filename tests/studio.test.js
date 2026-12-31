@@ -43,3 +43,26 @@ test('Studio combines surfaces and strips removed capabilities', function () {
     assert.throws(function () { compile_studio({ ...spec, places: ['popup', 'popup'] }); }, /distinct/);
     assert.throws(function () { compile_studio({ ...spec, scope: '<all_urls>' }); }, /scope/);
 });
+
+test('Studio routes separate actions to placements and omits unused bodies', function () {
+    const spec = {
+        ...STARTER, places: ['popup', 'menu'], bindings: { menu: 'menu-action' },
+        actions: [
+            { id: 'menu-action', label: 'Uppercase selection', code: 'return input.text.toUpperCase();' },
+            { id: 'unused', label: 'Unused', code: 'return "only in source";' },
+        ],
+    };
+    const compiled = compile_studio(spec);
+    const files = {};
+    for (const file of compiled.files) {
+        files[file.path] = file.content;
+    }
+    assert.match(files['worker.js'], /Uppercase selection/);
+    assert.match(files['worker.js'], /toUpperCase/);
+    assert.doesNotMatch(files['view.js'], /toUpperCase/);
+    assert.doesNotMatch(files['worker.js'] + files['view.js'], /only in source/);
+    assert.throws(function () { compile_studio({ ...spec, bindings: { menu: 'missing' } }); }, /bindings\.menu/);
+    assert.throws(function () { compile_studio({ ...spec, actions: [spec.actions[0], spec.actions[0]] }); }, /actions\[1\]\.id/);
+    new Script(files['worker.js']);
+    new Script(files['view.js']);
+});

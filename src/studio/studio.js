@@ -1,15 +1,20 @@
 'use strict';
 
-import { compile_studio, DEFAULT_LAYOUT, PLACES, RECORDER_STARTER, render_view, STARTER, validate_studio, VIEW_CSS } from '../lib/studio.js';
+import { compile_studio, DEFAULT_LAYOUT, PLACES, render_view, STARTER, studio_userscript, validate_studio, VIEW_CSS } from '../lib/studio.js';
+import { actions_for, MAX_ACTIONS, PRIMARY_ACTION } from '../lib/studio-actions.js';
+import { COMPONENTS, make_block, PARTS } from '../lib/studio-components.js';
+import { CAPABILITIES } from '../lib/studio-capabilities.js';
 import { mount_recorder } from '../lib/studio-recorder.js';
+import { TEMPLATES, template_source } from '../lib/studio-templates.js';
 import { zip } from '../lib/zip.js';
 
 const STORAGE = 'moss-studio-draft';
 const LAYOUT_STORAGE = 'moss-studio-layouts';
-const LAYOUT_FIELDS = ['layout', 'theme', 'field_label', 'field_type', 'choices'];
-const FIELDS = ['name', 'label', 'field_label', 'field_type', 'theme', 'scope', 'code'];
+const LAYOUT_FIELDS = ['layout', 'flow', 'theme', 'field_label', 'field_type', 'choices'];
+const FIELDS = ['name', 'label', 'field_label', 'field_type', 'theme', 'flow', 'scope', 'image_url', 'shortcut_key'];
 const undo = [];
 const redo = [];
+let selected_action = PRIMARY_ACTION;
 let draft = validate_studio(structuredClone(STARTER));
 
 /*
@@ -46,7 +51,7 @@ function run_sample(code, input, check = false) {
             }
         };
         document.querySelector('iframe').contentWindow.postMessage(
-            { kind: 'moss-studio-action', code, input, check }, '*', [channel.port2],
+            { kind: 'moss-studio-action', code, input, check, capabilities: draft.capabilities }, '*', [channel.port2],
         );
     });
 }
@@ -64,7 +69,7 @@ function save_draft(next, sync = false, refresh_preview = true) {
     }
     if (sync) {
         for (const field of FIELDS) {
-            by_id(field).value = draft[field];
+            by_id(field).value = draft[field] || '';
         }
         by_id('choices').value = draft.choices.join('\n');
     }
@@ -88,8 +93,16 @@ function edit(patch, sync, refresh_preview) {
  */
 function refresh(refresh_preview = true) {
     const recorder = draft.kind === 'recorder';
+    if (refresh_preview) {
+        refresh_actions();
+    }
     by_id('logic').hidden = recorder;
     by_id('layout').hidden = recorder;
+    by_id('capabilities').hidden = recorder;
+    for (const checkbox of by_id('capability-choices').querySelectorAll('input')) {
+        checkbox.checked = draft.capabilities.includes(checkbox.value);
+    }
+    by_id('image-url-field').hidden = !draft.capabilities.includes('image_rule');
     by_id('label').parentElement.hidden = recorder;
     by_id('field_label').parentElement.hidden = recorder;
     by_id('field_type').parentElement.hidden = recorder;
@@ -100,6 +113,8 @@ function refresh(refresh_preview = true) {
         checkbox.disabled = recorder;
     }
     by_id('scope-field').hidden = !draft.places.includes('page');
+    by_id('export-moss').hidden = !draft.places.includes('page') || recorder || draft.capabilities.length > 0;
+    by_id('shortcut-field').hidden = !draft.places.includes('shortcut');
     by_id('undo').disabled = undo.length === 0;
     by_id('redo').disabled = redo.length === 0;
     const select = by_id('preview-place');
@@ -120,6 +135,9 @@ function refresh(refresh_preview = true) {
     try {
         const built = compile_studio(draft);
         const items = [...built.access.values()];
+        if (built.manifest.optional_permissions) {
+            items.push(CAPABILITIES.download.detail);
+        }
         if (draft.places.includes('page')) {
             items.push('Show the on-page panel on ' + draft.scope);
         }
@@ -139,12 +157,80 @@ function refresh(refresh_preview = true) {
 }
 
 /*
+ * current_action(id) -> action selected for editing or bound to a placement
+ */
+function current_action(id = selected_action) {
+    for (const action of actions_for(draft)) {
+        if (action.id === id) {
+            return action;
+        }
+    }
+    return actions_for(draft)[0];
+}
+
+/*
+ * refresh_actions() -> display bindings and the current action's editor
+ */
+function refresh_actions() {
+    const actions = actions_for(draft);
+    const action = current_action();
+    selected_action = action.id;
+    const control = by_id('action');
+    control.replaceChildren();
+    for (const item of actions) {
+        control.add(new Option(item.label, item.id));
+    }
+    control.value = action.id;
+    by_id('code').value = action.code;
+    by_id('extra-label').value = action.label;
+    by_id('extra-label-field').hidden = action.id === PRIMARY_ACTION;
+    by_id('remove-action').hidden = action.id === PRIMARY_ACTION;
+    by_id('add-action').disabled = actions.length >= MAX_ACTIONS;
+    const bindings = by_id('bindings');
+    bindings.replaceChildren();
+    if (actions.length < 2) {
+        return;
+    }
+    for (const place of draft.places) {
+        const label = document.createElement('label');
+        label.textContent = PLACES[place] + ' action';
+        const select = document.createElement('select');
+        for (const item of actions) {
+            select.add(new Option(item.label, item.id));
+        }
+        select.value = draft.bindings[place] || PRIMARY_ACTION;
+        select.addEventListener('change', function () {
+            edit({ bindings: { ...draft.bindings, [place]: select.value } });
+            bindings.querySelectorAll('select')[draft.places.indexOf(place)].focus();
+        });
+        label.append(select);
+        bindings.append(label);
+    }
+}
+
+/*
+ * edit_action(field, value) -> update the selected body or label as a reversible edit
+ */
+function edit_action(field, value) {
+    if (selected_action === PRIMARY_ACTION) {
+        edit({ [field]: value }, true, false);
+        return;
+    }
+    const actions = draft.actions.slice();
+    for (let i = 0; i < actions.length; i++) {
+        if (actions[i].id === selected_action) {
+            actions[i] = { ...actions[i], [field]: value };
+        }
+    }
+    edit({ actions }, false, field !== 'code');
+}
+
+/*
  * render_components() -> edit, move or remove components by stable ID
  */
 function render_components() {
     const list = by_id('components');
     const layout = draft.layout || DEFAULT_LAYOUT;
-    const titles = { heading: 'Heading', field: 'Text field', button: 'Action button', result: 'Result', text: 'Text' };
     const focused = document.activeElement && document.activeElement.dataset.component;
     const focus_control = document.activeElement && document.activeElement.dataset.control;
     list.replaceChildren();
@@ -155,27 +241,31 @@ function render_components() {
         const block = layout[i];
         has_heading = has_heading || block.type === 'heading';
         const row = document.createElement('li');
-        row.textContent = titles[block.type] + ' ';
-        if (block.type === 'text') {
-            const field = document.createElement('input');
-            field.setAttribute('aria-label', 'Component text');
+        const entry = COMPONENTS[block.type];
+        row.textContent = entry.label + ' ';
+        for (const key of ['text', 'detail']) {
+            if (entry[key] === undefined) {
+                continue;
+            }
+            const field = document.createElement(block.type === 'list' ? 'textarea' : 'input');
+            field.setAttribute('aria-label', entry.label + ' ' + key);
             field.maxLength = 500;
-            field.value = block.text;
+            field.value = block[key];
             field.addEventListener('change', function () {
                 const next = draft.layout.slice();
-                next[i] = { ...next[i], text: field.value };
+                next[i] = { ...next[i], [key]: field.value };
                 edit({ layout: next });
             });
             row.append(field);
         }
         for (const [direction, offset] of [['Move up', -1], ['Move down', 1], ['Remove', 0]]) {
-            if ((offset === 0 && !['text', 'heading'].includes(block.type)) ||
+            if ((offset === 0 && entry.required) ||
                 (offset !== 0 && (i + offset < 0 || i + offset >= layout.length))) {
                 continue;
             }
             const button = document.createElement('button');
             button.textContent = direction;
-            button.setAttribute('aria-label', direction + ' ' + titles[block.type]);
+            button.setAttribute('aria-label', direction + ' ' + entry.label);
             button.dataset.component = block.id;
             button.dataset.control = direction;
             button.addEventListener('click', function () {
@@ -220,7 +310,8 @@ function render_preview() {
         }, draft.name, true);
         return;
     }
-    render_view(preview, draft, async function (input) {
+    const action = current_action(draft.bindings[preview.dataset.place] || PRIMARY_ACTION);
+    render_view(preview, { ...draft, label: action.label }, async function (input) {
         if (input.text !== draft.sample && input.text.length <= 4000) {
             undo.push(draft);
             redo.length = 0;
@@ -233,7 +324,7 @@ function render_preview() {
             by_id('undo').disabled = false;
             by_id('redo').disabled = true;
         }
-        return run_sample(by_id('code').value, input);
+        return run_sample(current_action(action.id).code, input);
     });
 }
 
@@ -261,7 +352,13 @@ async function export_draft() {
     }
     try {
         const built = compile_studio(snapshot);
-        await run_sample(snapshot.code, { text: '' }, true);
+        for (const action of actions_for(snapshot)) {
+            try {
+                await run_sample(action.code, { text: '' }, true);
+            } catch (error) {
+                throw new Error(action.label + ': ' + error.message);
+            }
+        }
         download('moss-extension.zip', zip(built.files, new Date(1980, 0, 1)), 'application/zip');
         status('Extension downloaded. Extract the ZIP and load its folder from chrome://extensions.');
     } catch (error) {
@@ -332,7 +429,7 @@ function install_layouts() {
             const saved = layouts[Number(select.value)];
             const patch = {};
             for (const field of LAYOUT_FIELDS) {
-                patch[field] = saved[field];
+                patch[field] = saved[field] === undefined ? draft[field] : saved[field];
             }
             patch.layout = [];
             for (const block of saved.layout) {
@@ -389,18 +486,66 @@ function start() {
     }
     for (const field of FIELDS) {
         const control = by_id(field);
-        control.value = draft[field];
+        control.value = draft[field] || '';
         control.addEventListener('change', function () { edit({ [field]: control.value }, false, field !== 'code'); });
-        if (field === 'code') {
-            control.addEventListener('keydown', function (event) {
-                if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
-                    event.preventDefault();
-                    control.blur();
-                    by_id('preview').querySelector('form').requestSubmit();
-                }
-            });
-        }
     }
+    const code = by_id('code');
+    code.addEventListener('change', function () { edit_action('code', code.value); });
+    code.addEventListener('keydown', function (event) {
+        if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+            event.preventDefault();
+            code.blur();
+            by_id('test-action').click();
+        }
+    });
+    by_id('test-action').addEventListener('click', async function () {
+        try {
+            const action = current_action();
+            const value = await run_sample(action.code, { text: draft.sample });
+            status(action.label + ' returned ' + value);
+        } catch (error) {
+            status(error.message);
+        }
+    });
+    by_id('action').addEventListener('change', function (event) {
+        selected_action = event.target.value;
+        refresh_actions();
+    });
+    by_id('extra-label').addEventListener('change', function (event) {
+        edit_action('label', event.target.value);
+    });
+    by_id('add-action').addEventListener('click', function () {
+        selected_action = crypto.randomUUID();
+        edit({ actions: [...draft.actions, { id: selected_action, label: 'New action', code: 'return input.text;' }] });
+        by_id('extra-label').focus();
+    });
+    by_id('remove-action').addEventListener('click', function () {
+        const bound = [];
+        for (const [place, id] of Object.entries(draft.bindings)) {
+            if (id === selected_action && draft.places.includes(place)) {
+                bound.push(PLACES[place]);
+            }
+        }
+        if (bound.length) {
+            status('Choose a different action for ' + bound.join(', ') + ' before removing it.');
+            return;
+        }
+        const actions = [];
+        const bindings = {};
+        for (const action of draft.actions) {
+            if (action.id !== selected_action) {
+                actions.push(action);
+            }
+        }
+        for (const [place, id] of Object.entries(draft.bindings)) {
+            if (id !== selected_action) {
+                bindings[place] = id;
+            }
+        }
+        selected_action = PRIMARY_ACTION;
+        edit({ actions, bindings });
+        by_id('action').focus();
+    });
     const choices_field = by_id('choices');
     choices_field.value = draft.choices.join('\n');
     choices_field.addEventListener('change', function () {
@@ -412,19 +557,64 @@ function start() {
         }
         edit({ choices });
     });
-    by_id('starter').addEventListener('change', function (event) {
-        const choice = event.target.value;
-        const next = choice === 'recorder' ? RECORDER_STARTER : { ...STARTER, kind: undefined };
-        if (choice === 'panel') {
-            next.places = ['panel'];
-            next.name = 'Text cleaner';
-            next.label = 'Clean text';
-            next.code = "return input.text.trim().replace(/\\s+/g, ' ');";
-        } else if (choice === 'menu') {
-            next.places = ['menu'];
+    for (const [id, capability] of Object.entries(CAPABILITIES)) {
+        const label = document.createElement('label');
+        label.className = 'capability';
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.value = id;
+        checkbox.addEventListener('change', function () {
+            const enabled = new Set(draft.capabilities);
+            if (checkbox.checked) {
+                enabled.add(id);
+            } else {
+                enabled.delete(id);
+            }
+            edit({ capabilities: [...enabled] });
+            if (id === 'image_rule' && checkbox.checked) {
+                by_id('image_url').focus();
+            }
+        });
+        const detail = document.createElement('small');
+        detail.textContent = capability.detail;
+        label.append(checkbox, capability.label, detail);
+        by_id('capability-choices').append(label);
+    }
+    const starter = by_id('starter');
+    for (const [id, entry] of Object.entries(TEMPLATES)) {
+        starter.add(new Option(entry.title, id));
+    }
+    starter.addEventListener('change', function () {
+        if (starter.value) {
+            const choice = starter.value;
+            edit(validate_studio(template_source(choice, STARTER)), true);
+            by_id('starter-description').textContent = TEMPLATES[choice].description;
+            starter.value = '';
         }
-        edit(validate_studio(next), true);
-        event.target.value = '';
+    });
+    const catalog = by_id('catalog');
+    const insert = by_id('insert-part');
+    for (const [id, entry] of Object.entries(COMPONENTS)) {
+        if (!entry.singleton) {
+            catalog.add(new Option(entry.label, id));
+        }
+    }
+    for (const [id, entry] of Object.entries(PARTS)) {
+        catalog.add(new Option(entry.label, id));
+    }
+    catalog.addEventListener('change', function () { insert.disabled = !catalog.value; });
+    insert.addEventListener('click', function () {
+        const part = PARTS[catalog.value];
+        const types = part ? part.types : [catalog.value];
+        const layout = draft.layout.slice();
+        if (layout.length + types.length > 24) {
+            status('Remove a component before adding more. Each layout can contain up to 24.');
+            return;
+        }
+        for (const type of types) {
+            layout.push(make_block(type));
+        }
+        edit({ layout });
     });
     by_id('add-text').addEventListener('click', function () {
         edit({ layout: [...draft.layout, { id: crypto.randomUUID(), type: 'text', text: 'Add a short instruction.' }] });
@@ -471,6 +661,17 @@ function start() {
         }
     });
     by_id('export').addEventListener('click', export_draft);
+    by_id('export-moss').addEventListener('click', async function () {
+        const snapshot = draft;
+        try {
+            const action = current_action(snapshot.bindings.page || PRIMARY_ACTION);
+            await run_sample(action.code, { text: '' }, true);
+            download('studio-page.moss', studio_userscript(snapshot), 'text/plain');
+            status('Open the dashboard and import studio-page.moss to use it inside Moss.');
+        } catch (error) {
+            status(error.message);
+        }
+    });
     install_layouts();
     refresh();
 }

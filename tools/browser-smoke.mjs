@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { RECORDER_STARTER, STARTER } from '../src/lib/studio.js';
+import { template_source } from '../src/lib/studio-templates.js';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const require = createRequire(import.meta.url);
@@ -115,7 +116,7 @@ async function smoke_collector(temp, origin) {
 /*
  * smoke_studio(temp) -> exercise the Studio editor and run the downloaded popup
  */
-async function smoke_studio(temp) {
+async function smoke_studio(temp, origin) {
     const output = join(temp, 'studio-export');
     const context = await launch(join(temp, 'studio-profile'), ROOT);
     try {
@@ -135,6 +136,20 @@ async function smoke_studio(temp) {
         await dashboard.getByRole('button', { name: 'Undo', exact: true }).click();
         assert.equal(await dashboard.locator('#preview').getByText('Add a short instruction.', { exact: true }).count(), 0);
         await dashboard.locator('#starter').selectOption('popup');
+        await dashboard.getByLabel('Add a component or group').selectOption('instructions');
+        await dashboard.getByRole('button', { name: 'Add part' }).click();
+        await dashboard.locator('#preview').getByRole('button', { name: 'Help', exact: true }).click();
+        await dashboard.getByRole('dialog').waitFor();
+        await dashboard.keyboard.press('Escape');
+        assert.equal(await dashboard.getByRole('dialog').count(), 0);
+        await dashboard.locator('#logic summary').click();
+        await dashboard.getByRole('button', { name: 'Add action' }).click();
+        await dashboard.getByLabel('Toolbar popup action').selectOption({ label: 'New action' });
+        await dashboard.locator('#preview').getByRole('button', { name: 'New action' }).click();
+        await dashboard.locator('#preview output').getByText('hello moss', { exact: true }).waitFor();
+        await dashboard.locator('#starter').selectOption('popup');
+        await dashboard.locator('#logic summary').click();
+
         await dashboard.locator('#logic summary').click();
         for (const [code, result] of [
             ['while (true) {}', 'Action timed out.'],
@@ -153,6 +168,29 @@ async function smoke_studio(temp) {
         const archive = join(temp, 'studio.zip');
         await (await pending).saveAs(archive);
         execFileSync('unzip', ['-q', archive, '-d', output]);
+        await dashboard.locator('#places input[value="page"]').check();
+        await dashboard.locator('#scope').fill('http://127.0.0.1/*');
+        await dashboard.locator('#scope').blur();
+        const script_file = dashboard.waitForEvent('download');
+        await dashboard.locator('#export-moss').click();
+        const script_path = join(temp, 'studio-page.moss');
+        await (await script_file).saveAs(script_path);
+        const settings = await context.newPage();
+        await settings.goto('chrome://extensions/?id=' + new URL(worker.url()).hostname);
+        await settings.locator('#allow-user-scripts cr-toggle').click();
+        await dashboard.goto(new URL('dashboard/index.html', worker.url()).href);
+        await dashboard.locator('#import-file').setInputFiles(script_path);
+        await dashboard.waitForFunction(function () {
+            return document.querySelector('#code').value.includes('moss-studio-view');
+        });
+        await dashboard.locator('#enabled').check();
+        await dashboard.evaluate(function () { return chrome.runtime.sendMessage({ type: 'sync.wait' }); });
+        const fixture = await context.newPage();
+        await fixture.goto(origin + '/smoke.html');
+        await fixture.locator('moss-studio-view').waitFor({ state: 'attached', timeout: 5000 });
+        const cdp = await context.newCDPSession(fixture);
+        assert.equal(await recorder_control(cdp, 'Count words'), true);
+
     } finally {
         await context.close();
     }
@@ -360,10 +398,67 @@ async function smoke_studio_preferences(temp) {
 }
 
 /*
+ * smoke_studio_catalog(temp, origin) -> exercise collector shortcuts and an offscreen parser
+ */
+async function smoke_studio_catalog(temp, origin) {
+    const input = join(temp, 'catalog.json');
+    const output = join(temp, 'catalog-export');
+    const spec = template_source('collector', STARTER);
+    spec.capabilities.push('html', 'download', 'image_rule');
+    spec.image_url = origin + '/blocked.svg';
+    spec.actions.push({ id: 'parse', label: 'Read title', code: 'return await studio.title("<title>Local sample title</title>");' });
+    spec.places.push('newtab');
+    spec.bindings.newtab = 'parse';
+    await writeFile(input, JSON.stringify(spec));
+    build(input, output);
+    const context = await launch(join(temp, 'catalog-profile'), output);
+    try {
+        const worker = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
+        const base = 'chrome-extension://' + new URL(worker.url()).hostname;
+        const fixture = context.pages()[0];
+        await fixture.goto(origin + '/smoke.html');
+        for (const [url, expected] of [[spec.image_url, false], [origin + '/allowed.svg', true]]) {
+            const loaded = await fixture.evaluate(async function (address) {
+                const image = new Image();
+                return new Promise(function (resolve) {
+                    image.onload = function () { resolve(true); };
+                    image.onerror = function () { resolve(false); };
+                    image.src = address;
+                });
+            }, url);
+            assert.equal(loaded, expected);
+        }
+        const view = await context.newPage();
+        await view.goto(base + '/popup.html');
+        await select_and_save(fixture, 'A modular extension');
+        await fixture.getByText('Selection saved', { exact: true }).waitFor({ timeout: 5000 });
+        await view.getByRole('button', { name: 'Show saved selections' }).click();
+        await view.getByText('A modular extension', { exact: true }).waitFor({ timeout: 5000 });
+        assert.equal(await view.evaluate(function () {
+            return chrome.permissions.contains({ permissions: ['downloads'] });
+        }), false);
+        const newtab = await context.newPage();
+        await newtab.goto('chrome://newtab');
+        await newtab.getByRole('button', { name: 'Read title' }).click();
+        await newtab.getByText('Local sample title', { exact: true }).waitFor({ timeout: 5000 });
+        await view.goto(base + '/options.html');
+        await view.getByRole('button', { name: 'Clear saved selections' }).click();
+        await view.getByText('Selection list cleared', { exact: true }).waitFor();
+        await view.goto(base + '/popup.html');
+        await view.getByRole('button', { name: 'Show saved selections' }).click();
+        await view.getByText('No saved selections.', { exact: true }).waitFor();
+    } finally {
+        await context.close();
+    }
+}
+
+/*
  * serve() -> loopback server for the two checked-in HTML fixtures
  */
 async function serve() {
     const fixtures = {
+        '/blocked.svg': '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>',
+        '/allowed.svg': '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>',
         '/recorder.html': '<!doctype html><button onclick="this.textContent=\'Click counted\'">Fixture click</button>',
         '/moss-toast.html': await readFile(join(ROOT, 'examples/page-toast/moss-toast.html')),
         '/smoke.html': await readFile(join(ROOT, 'examples/selection-collector/smoke.html')),
@@ -373,7 +468,7 @@ async function serve() {
             response.writeHead(404).end();
             return;
         }
-        response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(fixtures[request.url]);
+        response.writeHead(200, { 'Content-Type': request.url.endsWith('.svg') ? 'image/svg+xml' : 'text/html; charset=utf-8' }).end(fixtures[request.url]);
     });
     await new Promise(function (resolve, reject) {
         server.once('error', reject).listen(0, '127.0.0.1', resolve);
@@ -389,7 +484,7 @@ try {
     console.log('B6: standalone toast and dashboard manifest parity passed.');
     await smoke_collector(temp, origin);
     console.log('E6: the first shortcut after stopping the worker saved exactly once.');
-    await smoke_studio(temp);
+    await smoke_studio(temp, origin);
     console.log('Studio preview isolation and standalone export passed.');
     await smoke_companion(temp, origin);
     console.log('Companion handoff, origin isolation and close passed.');
@@ -401,6 +496,8 @@ try {
     console.log('Studio recorder saved a click and replayed it after reload.');
     await smoke_studio_preferences(temp);
     console.log('Studio preferences synchronized across open views and persisted.');
+    await smoke_studio_catalog(temp, origin);
+    console.log('Studio collector, optional access, request rule, new tab and offscreen parser passed.');
 } finally {
     server.close();
     await rm(temp, { recursive: true, force: true });

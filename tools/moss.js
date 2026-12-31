@@ -11,6 +11,7 @@ import { export_extension } from '../src/lib/exporter.js';
 import { find_header, MISSING_HEADER, parse_meta, parse_resources } from '../src/lib/meta.js';
 import { resolve_settings } from '../src/lib/settings.js';
 import { check_integrity } from '../src/lib/sources.js';
+import { actions_for } from '../src/lib/studio-actions.js';
 import { compile_studio, studio_action } from '../src/lib/studio.js';
 import { zip } from '../src/lib/zip.js';
 import { BUILTIN_MODULES } from '../src/shared/features.js';
@@ -348,7 +349,10 @@ async function export_input(path, inputs) {
     const descriptor = JSON.parse(await readFile(path, 'utf8'));
     if (basename(path) === 'studio.json' || (descriptor && Object.hasOwn(descriptor, 'places'))) {
         const result = compile_studio(descriptor);
-        new Script(studio_action(descriptor.code), { filename: 'studio action' });
+        for (const action of actions_for(descriptor)) {
+            new Script("'use strict';\n" + studio_action(action.code), { filename: 'Studio action ' + action.id });
+        }
+        inputs.set(path, await file_stamp(path));
         validate_references(result.manifest, result.files);
         return result;
     }

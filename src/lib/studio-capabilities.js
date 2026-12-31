@@ -1,0 +1,200 @@
+'use strict';
+
+export const CAPABILITIES = {
+    collection: { label: 'Local collection', detail: 'Store and retrieve up to 100 text entries on this device.' },
+    download: { label: 'Download text', detail: 'Ask for Downloads access when the user chooses Allow downloads.' },
+    html: { label: 'Read an HTML title', detail: 'Parse text locally in an offscreen document.' },
+    image_rule: { label: 'Block one image URL', detail: 'Add an exact browser request rule for the chosen image.' },
+};
+
+/*
+ * validate_capabilities(spec) -> a list of capability IDs and validated rule metadata
+ */
+export function validate_capabilities(spec) {
+    const ids = spec.capabilities === undefined ? [] : spec.capabilities;
+    if (!Array.isArray(ids) || new Set(ids).size !== ids.length) {
+        throw new Error('capabilities: choose distinct capabilities.');
+    }
+    for (const id of ids) {
+        if (typeof id !== 'string' || !Object.hasOwn(CAPABILITIES, id)) {
+            throw new Error('capabilities: unknown capability.');
+        }
+    }
+    if (spec.kind === 'recorder' && ids.length) {
+        throw new Error('The click recorder has its own local recording storage.');
+    }
+    if (ids.includes('image_rule')) {
+        let url;
+        try {
+            url = new URL(spec.image_url);
+        } catch (error) {
+            throw new Error('Image URL: enter a complete HTTP or HTTPS URL.');
+        }
+        if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.hash ||
+            url.href.length > 500) {
+            throw new Error('Image URL: use HTTP or HTTPS without a password or fragment, up to 500 characters.');
+        }
+    }
+    return ids;
+}
+
+/*
+ * capability_client(request) -> methods available to an installed or preview action
+ */
+export function capability_client(request) {
+    return Object.freeze({
+        entries: function () { return request('entries'); },
+        append: function (text) { return request('append', text); },
+        clear: function () { return request('clear'); },
+        download: function (text) { return request('download', text); },
+        title: function (html) { return request('title', html); },
+    });
+}
+
+/*
+ * capability_worker(enabled) -> bounded worker operations for installed actions
+ */
+function capability_worker(enabled) {
+    let pending = Promise.resolve();
+    const collection = new Set(['entries', 'append', 'clear']);
+
+    /*
+     * request(method, value) -> operate on the enabled browser capability
+     */
+    async function request(method, value) {
+        if (collection.has(method) && enabled.includes('collection')) {
+            const stored = (await chrome.storage.local.get('studio_entries')).studio_entries || [];
+            if (method === 'entries') {
+                return stored;
+            }
+            if (method === 'clear') {
+                await chrome.storage.local.remove('studio_entries');
+                return true;
+            }
+            if (typeof value !== 'string' || !value.trim() || value.length > 4000) {
+                throw new Error('Enter between 1 and 4,000 characters.');
+            }
+            const entries = [value, ...stored].slice(0, 100);
+            await chrome.storage.local.set({ studio_entries: entries });
+            return entries.length;
+        }
+        if (method === 'download' && enabled.includes('download')) {
+            if (typeof value !== 'string' || value.length > 100000) {
+                throw new Error('Download text must contain at most 100,000 characters.');
+            }
+            if (!await chrome.permissions.contains({ permissions: ['downloads'] })) {
+                throw new Error('Open an extension view and choose Allow downloads.');
+            }
+            await chrome.downloads.download({
+                url: 'data:text/plain;charset=utf-8,' + encodeURIComponent(value.toWellFormed()),
+                filename: 'moss-result.txt', saveAs: true,
+            });
+            return true;
+        }
+        if (method === 'title' && enabled.includes('html')) {
+            if (typeof value !== 'string' || value.length > 100000) {
+                throw new Error('HTML must contain at most 100,000 characters.');
+            }
+            if (!await chrome.offscreen.hasDocument()) {
+                await chrome.offscreen.createDocument({
+                    url: 'parser.html', reasons: ['DOM_PARSER'], justification: 'Extract a title from local input text.',
+                });
+            }
+            try {
+                const response = await chrome.runtime.sendMessage({ target: 'studio-parser', text: value });
+                if (!response || typeof response.title !== 'string') {
+                    throw new Error('The parser did not respond.');
+                }
+                return response.title;
+            } finally {
+                if (await chrome.offscreen.hasDocument()) {
+                    await chrome.offscreen.closeDocument();
+                }
+            }
+        }
+        throw new Error('Enable the capability for ' + method + ' in Studio.');
+    }
+
+    return function (method, value) {
+        const next = pending.then(function () { return request(method, value); });
+        pending = next.catch(function () {});
+        return next;
+    };
+}
+
+/*
+ * studio_parser() -> read text in an inert document inside the packaged offscreen page
+ */
+function studio_parser() {
+    chrome.runtime.onMessage.addListener(function (message, sender, reply) {
+        if (sender.id === chrome.runtime.id && sender.url === chrome.runtime.getURL('worker.js') &&
+            message && message.target === 'studio-parser' && typeof message.text === 'string' && message.text.length <= 100000) {
+            const source = new DOMParser().parseFromString(message.text, 'text/html');
+            reply({ title: source.title });
+        }
+    });
+}
+
+/*
+ * allow_download(root) -> install a user-gesture entry point for optional permission
+ */
+export function allow_download(root) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = 'Allow downloads';
+    const status = document.createElement('output');
+    status.setAttribute('aria-live', 'polite');
+    button.addEventListener('click', async function () {
+        try {
+            const granted = await chrome.permissions.request({ permissions: ['downloads'] });
+            status.textContent = granted ? 'Downloads allowed.' : 'Download access declined.';
+        } catch (error) {
+            status.textContent = error.message;
+        }
+    });
+    root.append(button, status);
+}
+
+/*
+ * package_capabilities(spec, manifest, access, add) -> emit capability-specific assets and code
+ */
+export function package_capabilities(spec, manifest, access, add) {
+    const enabled = spec.capabilities;
+    const api = enabled.includes('collection') || enabled.includes('download') || enabled.includes('html');
+    if (enabled.includes('collection')) {
+        access.set('storage', CAPABILITIES.collection.detail);
+    }
+    if (enabled.includes('download')) {
+        manifest.optional_permissions = ['downloads'];
+    }
+    if (enabled.includes('html')) {
+        access.set('offscreen', CAPABILITIES.html.detail);
+        add('parser.html', '<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'self\'"><title>Moss parser</title><script src="parser.js"></script></html>');
+        add('parser.js', "'use strict';\n(" + studio_parser.toString() + ')();\n');
+    }
+    if (enabled.includes('image_rule')) {
+        access.set('declarativeNetRequest', CAPABILITIES.image_rule.detail + ' ' + new URL(spec.image_url).href);
+        const exact = new URL(spec.image_url).href.replace(/[.*+?^\${}()|[\]\\]/g, '\\$&');
+        add('rules.json', JSON.stringify([{
+            id: 1, priority: 1, action: { type: 'block' },
+            condition: { regexFilter: '^' + exact + '$', resourceTypes: ['image'] },
+        }], null, 4) + '\n');
+        manifest.declarative_net_request = { rule_resources: [{ id: 'studio_image_rule', enabled: true, path: 'rules.json' }] };
+    }
+    if (!api) {
+        return { worker: '', client: '' };
+    }
+    const common = 'const studio = (' + capability_client.toString() + ')(studio_request);\n';
+    const worker = 'const studio_request = (' + capability_worker.toString() + ')(' + JSON.stringify(enabled) + ');\n' + common +
+        'chrome.runtime.onMessage.addListener(function (message, sender, respond) {\n' +
+        '    if (!message || message.target !== "studio-capability" || sender.id !== chrome.runtime.id ||\n' +
+        '        typeof sender.url !== "string" || !["popup", "options", "panel", "newtab"].includes(sender.url.slice(chrome.runtime.getURL("").length, -5)) ||\n' +
+        '        !sender.url.startsWith(chrome.runtime.getURL("")) || !sender.url.endsWith(".html")) { return false; }\n' +
+        '    studio_request(message.method, message.value).then(function (value) { respond({ value }); },\n' +
+        '        function (error) { respond({ error: error.message }); });\n    return true;\n});\n';
+    const client = 'async function studio_request(method, value) {\n' +
+        '    const reply = await chrome.runtime.sendMessage({ target: "studio-capability", method, value });\n' +
+        '    if (!reply || reply.error) { throw new Error(reply ? reply.error : "Studio capability unavailable."); }\n' +
+        '    return reply.value;\n}\n' + common;
+    return { worker, client };
+}
