@@ -125,6 +125,9 @@ async function smoke_launcher(temp, origin) {
         await dashboard.locator('#allow-user-scripts cr-toggle').click();
         await dashboard.goto(new URL('dashboard/index.html', worker.url()).href);
         await dashboard.getByRole('link', { name: 'Open Studio' }).waitFor();
+        assert.equal(await dashboard.evaluate(async function () {
+            return (await chrome.action.getPopup({})).endsWith('/popup/list.html');
+        }), true);
         await dashboard.evaluate(async function () {
             const scripts = {};
             for (let i = 0; i < 20; i++) {
@@ -134,7 +137,10 @@ async function smoke_launcher(temp, origin) {
                 scripts[id] = { id, code, options: {}, enabled: i !== 19 };
             }
             const launcher = { order: Object.keys(scripts), pins: ['tool17', 'tool18', 'tool19'] };
-            await chrome.storage.local.set({ scripts, launcher, settings: { 'popup.on_toggle': 'nothing', 'general.on_switch': 'nothing' } });
+            await chrome.storage.local.set({ scripts, launcher, settings: { 'popup.layout': 'grid', 'popup.on_toggle': 'nothing', 'general.on_switch': 'nothing' } });
+        });
+        await dashboard.waitForFunction(async function () {
+            return (await chrome.action.getPopup({})).endsWith('/popup/popup.html');
         });
         const site = await context.newPage();
         await site.goto(origin + '/article.html');

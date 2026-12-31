@@ -69,7 +69,7 @@ export const SETTINGS = [
         help: 'Needed for background scripts that listen to browser events.' },
 
     { section: 'Popup', key: 'popup.layout', label: 'Toolbar layout', type: 'select',
-        options: [{ value: 'grid', label: 'Grid and favorites' }, { value: 'list', label: 'Classic list' }], default: 'grid' },
+        options: [{ value: 'grid', label: 'Grid and favorites' }, { value: 'list', label: 'Classic list' }], default: 'list' },
     { section: 'Popup', key: 'popup.hide_disabled', label: 'Hide disabled scripts', type: 'checkbox', default: false },
     { section: 'Popup', key: 'popup.badge', label: 'Toolbar icon badge', type: 'select',
         options: [

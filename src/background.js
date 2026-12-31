@@ -950,7 +950,7 @@ chrome.runtime.onInstalled.addListener(async function () {
  */
 async function update_popup() {
     const settings = await load_settings_raw();
-    const popup = settings['popup.layout'] === 'list' ? 'src/popup/list.html' : 'src/popup/popup.html';
+    const popup = settings['popup.layout'] === 'grid' ? 'src/popup/popup.html' : 'src/popup/list.html';
     await chrome.action.setPopup({ popup });
 }
 

@@ -12,6 +12,8 @@ A modular userscript manager for Chromium (Manifest V3), written from scratch. I
 2. Open Moss's **Details** and turn on **Allow User Scripts**. Chrome requires this for any userscript manager. On Chrome versions before 138, Developer mode alone is enough.
 3. Click the toolbar icon to open Moss. Select the **Moss** logo in the upper left to open the dashboard. Two example scripts and one example module are installed, all disabled.
 
+Choose **Settings → Popup → Toolbar layout → Grid and favorites** to try the grid shown below.
+
 ![On this site, All extensions and Create in a sample library](docs/design/launcher.png)
 
 **On this site** shows up to six matching tools per page. Choose one to see its commands, turn it on or off, or pin it to one of three favorite slots. **All extensions** searches the whole Moss library, including disabled tools. **Create** offers four starting points. [See the working screens and what each choice does](docs/design/README.md).

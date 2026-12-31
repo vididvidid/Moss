@@ -454,7 +454,7 @@ can be supplied to the CLI with `--evidence`. The classic list is available in S
 
 ### L. Replace the manager list with the launcher
 
-The offline study is a design reference. Check off each item after its full verification, including the human tests where specified. The current development checkout opens the grid by default. The reversible rollout and comparison with the former list are still due. Each step must preserve the current manager route behind the reversible switch in A04.
+The offline study is a design reference. Check off each item after its full verification, including the human tests where specified. The classic list is the default. Choose Grid and favorites under Settings → Popup → Toolbar layout to try the grid. The reversible rollout and comparison with the former list are still due. Each step must preserve the current manager route behind the reversible switch in A04.
 
 - [ ] L01 Capture the old popup with 0, 2, 9, 20 and 100 tools. Record time and mistakes finding a named tool, pausing and executing a command.
 - [x] L02 Normalize scripts, actual runtime status and live commands by stable ID. Verify site matches, exclusions, disabled preferences, background tools, duplicate names and removed commands.
