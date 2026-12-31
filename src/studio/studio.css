@@ -134,3 +134,6 @@ body > main { display: grid; grid-template-columns: minmax(0,1fr) minmax(360px,4
 #sample-article { width: 100%; padding: 12px 0; }
 #sample-article article { padding: 16px; margin-top: 8px; background: var(--bg); border-radius: 16px; }
 #sample-quote { user-select: text; }
+
+#components .selected { background: var(--bg-2); border-radius: 12px; padding: 8px; }
+#preview .inspected { outline: 2px solid var(--accent); outline-offset: 4px; }

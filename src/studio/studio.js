@@ -437,7 +437,35 @@ function render_components() {
         has_heading = has_heading || block.type === 'heading';
         const row = document.createElement('li');
         const entry = COMPONENTS[block.type];
-        row.textContent = entry.label + ' ';
+        row.dataset.part = block.id;
+        const inspect = document.createElement('button');
+        inspect.textContent = entry.label;
+        inspect.dataset.component = block.id;
+        inspect.dataset.control = 'Inspect';
+        inspect.onclick = function () {
+            for (const item of list.children) {
+                item.classList.toggle('selected', item === row);
+            }
+            const part = by_id('preview').querySelector('form').children[i];
+            if (part) {
+                part.scrollIntoView({ block: 'nearest' });
+                for (const other of part.parentElement.children) {
+                    other.classList.toggle('inspected', other === part);
+                }
+            }
+        };
+        row.append(inspect);
+        if (block.type === 'button' || block.type === 'action_button') {
+            const edit_logic = document.createElement('button');
+            edit_logic.textContent = 'Edit action';
+            edit_logic.onclick = function () {
+                selected_action = block.action || draft.bindings[by_id('preview-place').value] || PRIMARY_ACTION;
+                refresh_actions();
+                by_id('logic').open = true;
+                by_id('code').focus();
+            };
+            row.append(edit_logic);
+        }
         if (!entry.singleton) {
             const select_part = document.createElement('input');
             select_part.type = 'checkbox';
