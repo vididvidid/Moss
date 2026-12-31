@@ -84,7 +84,18 @@ async function show_rules() {
             };
             editor.append(button);
         }
-        list.append(editor);
+        const download = document.createElement('button');
+        download.textContent = 'Download recipe';
+        download.onclick = function () {
+            const data = read_recipe({ version: 1, name: rule.name, origin, kind: rule.kind });
+            const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 4)], { type: 'application/json' }));
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'moss-recipe.json';
+            link.click();
+            setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        };
+        list.append(editor, download);
         for (const action of [rule.enabled ? 'Pause and show' : 'Resume', 'Forget']) {
             const button = document.createElement('button');
             button.textContent = action;

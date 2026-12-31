@@ -124,3 +124,5 @@ body > main { display: grid; grid-template-columns: minmax(0,1fr) minmax(360px,4
 @media (max-height: 700px) {
     .stage { position: static; max-height: none; overflow: visible; }
 }
+#recipe-review { max-width: min(440px, 90vw); padding: 24px; color: var(--fg); background: var(--bg); border: 0; border-radius: 20px; overflow-wrap: anywhere; }
+#recipe-review::backdrop { background: #10101866; }
