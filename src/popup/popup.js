@@ -8,6 +8,7 @@ import { arrange, inventory, page_slice, site_recipe } from './library.js';
 
 const screen_area = document.getElementById('screen');
 const notice = document.getElementById('notice');
+const page_status = document.getElementById('page-status');
 const pause = document.getElementById('pause');
 const position_key = 'launcher_position';
 let tab;
@@ -332,6 +333,7 @@ function pager(total, redraw) {
         redraw();
         const target = screen_area.querySelector('[aria-current=true]') || screen_area.querySelector('.pager button:enabled');
         target.focus();
+        page_status.textContent = 'Page ' + (page + 1) + ' of ' + total;
     }
     const prev = control('', '', function () { jump(page - 1); });
     prev.ariaLabel = 'Previous page';
@@ -351,7 +353,6 @@ function pager(total, redraw) {
         }
     } else {
         const label = element('span', '', (page + 1) + ' of ' + total);
-        label.setAttribute('role', 'status');
         area.append(label);
     }
     area.append(next);
@@ -541,6 +542,7 @@ function create_view() {
  */
 function render() {
     status();
+    page_status.textContent = '';
     pause.replaceChildren(glyph(enabled ? 'pause' : 'play'), enabled ? 'Pause all' : 'Resume all');
     for (const item of document.querySelectorAll('nav button')) {
         item.ariaPressed = String(item.dataset.view === view);

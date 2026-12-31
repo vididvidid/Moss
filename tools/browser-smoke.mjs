@@ -270,6 +270,7 @@ async function smoke_launcher(temp, origin) {
         await switcher.locator('#tool-tool0').waitFor();
         await switcher.getByRole('button', { name: 'Next page' }).click();
         await switcher.locator('#tool-tool0').waitFor({ state: 'detached' });
+        assert.equal(await switcher.locator('#page-status').textContent(), 'Page 2 of 4');
         await switcher.getByRole('button', { name: 'Previous page' }).click();
         await switcher.locator('#tool-tool0').waitFor();
         await search.fill('Tool 19');

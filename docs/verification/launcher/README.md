@@ -64,3 +64,8 @@ forced-colors keyboard run, Orca announced Search extensions, Pause all,
 the confirmation button, Resume all and “All Moss scripts are paused”.
 The arrow key changed pages in Chrome, but the speech log did not include
 the new page number.
+
+After the pager gained a persistent status region, Orca announced “Page 2 of
+3” in the same arrow-key test. It also read the focused page button in this
+run. The automated pointer smoke asserts the status text after changing
+search-result pages.
