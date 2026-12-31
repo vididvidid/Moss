@@ -5,6 +5,8 @@ import { action_bundle, actions_for, PRIMARY_ACTION, validate_actions } from './
 import { render_block, validate_layout } from './studio-components.js';
 import { allow_download, external_listener, package_capabilities, validate_capabilities } from './studio-capabilities.js';
 import { mount_recorder } from './studio-recorder.js';
+import { recorder_worker } from './studio-recorder-worker.js';
+import { mount_recorder_panel } from './studio-recorder-panel.js';
 
 export const PLACES = {
     popup: 'Toolbar popup',
@@ -37,7 +39,7 @@ export const DEFAULT_LAYOUT = [
 ];
 
 export const RECORDER_STARTER = {
-    ...STARTER, name: 'Click recorder', kind: 'recorder', places: ['page'],
+    ...STARTER, name: 'Click recorder', kind: 'recorder', places: ['page'], code: 'return true;',
 };
 
 const VISUAL = ['popup', 'panel', 'options', 'newtab', 'page'];
@@ -50,6 +52,8 @@ export const VIEW_CSS = [
     'label{display:grid;gap:.35rem} input,button,textarea,select{font:inherit;min-width:0;padding:.55rem .75rem;border:1px solid GrayText;border-radius:.55rem}',
     'textarea{resize:vertical;width:100%} button{background:var(--accent);color:light-dark(white,#143623);font-weight:600;cursor:pointer;border-color:transparent}',
     ':focus-visible{outline:2px solid var(--accent);outline-offset:3px}',
+    '.studio-form[data-colors=light]{color-scheme:light} .studio-form[data-colors=dark]{color-scheme:dark}',
+    '.studio-form[data-colors]:not([data-colors=system]){background:Canvas;color:CanvasText;padding:.55rem;border-radius:.55rem}',
     '.studio-form.row{grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));align-items:end}',
     '.studio-form.row :is(h1,output,progress,.studio-section){grid-column:1/-1}',
     '.studio-section,.studio-note{padding:.6rem .8rem;border:1px solid GrayText;border-radius:.55rem}',
@@ -63,6 +67,7 @@ export const VIEW_CSS = [
  */
 export function render_view(root, spec, run, save, subscribe) {
     const form = document.createElement('form');
+    form.dataset.colors = spec.colors || 'system';
     form.className = 'studio-form ' + spec.theme + ' ' + (spec.flow || 'stack');
     const heading = document.createElement('h1');
     heading.textContent = spec.name;
@@ -97,18 +102,22 @@ export function render_view(root, spec, run, save, subscribe) {
     button.textContent = spec.label;
     const result = document.createElement('output');
     result.setAttribute('aria-live', 'polite');
+    const status = document.createElement('output');
+    status.setAttribute('role', 'status');
+    status.hidden = true;
     const controls = { heading, field: label, button, result };
     for (const block of spec.layout) {
         form.append(Object.hasOwn(controls, block.type) ? controls[block.type] : render_block(block));
     }
-    root.replaceChildren(form);
+    root.replaceChildren(form, status);
     form.addEventListener('submit', async function (event) {
         event.preventDefault();
         button.disabled = true;
         for (const progress of form.querySelectorAll('progress')) {
             progress.hidden = false;
         }
-        result.textContent = 'Running…';
+        status.hidden = false;
+        status.textContent = 'Running…';
         try {
             const text = field_type === 'toggle' ? String(input.checked) : input.value;
             const value = await run({ text });
@@ -116,11 +125,13 @@ export function render_view(root, spec, run, save, subscribe) {
                 throw new Error('Return text, a number or a boolean.');
             }
             result.textContent = String(value);
+            status.hidden = true;
             if (save) {
                 await save(text);
             }
         } catch (error) {
-            result.textContent = error.message || String(error);
+            status.hidden = false;
+            status.textContent = error.message || String(error);
         } finally {
             button.disabled = false;
             for (const progress of form.querySelectorAll('progress')) {
@@ -150,8 +161,8 @@ export function validate_studio(spec) {
             throw new Error('places: unknown placement.');
         }
     }
-    if (spec.kind !== undefined && (spec.kind !== 'recorder' || spec.places.length !== 1 || spec.places[0] !== 'page')) {
-        throw new Error('The click recorder runs on the page. Choose one site match.');
+    if (spec.kind !== undefined && (spec.kind !== 'recorder' || !spec.places.includes('page') || spec.places.length > 2 || (spec.places.length === 2 && !spec.places.includes('panel')))) {
+        throw new Error('The click recorder requires On the page and optionally Side panel.');
     }
     if (spec.places.includes('toolbar') && spec.places.includes('popup')) {
         throw new Error('Toolbar click and Toolbar popup use the same browser action. Choose one.');
@@ -169,6 +180,10 @@ export function validate_studio(spec) {
     const flow = spec.flow === undefined ? 'stack' : spec.flow;
     if (!['stack', 'row'].includes(flow)) {
         throw new Error('flow: choose Stack or Row.');
+    }
+    const colors = spec.colors === undefined ? 'system' : spec.colors;
+    if (!['system', 'light', 'dark'].includes(colors)) {
+        throw new Error('colors: choose System, Light or Dark.');
     }
     const field_type = spec.field_type === undefined ? 'text' : spec.field_type;
     const choices = spec.choices === undefined ? ['First choice', 'Second choice'] : spec.choices;
@@ -195,7 +210,7 @@ export function validate_studio(spec) {
             }
         }
     }
-    return { ...spec, shortcut_key, capabilities, ...validate_actions(spec, { ...PLACES, external: 'Website messages' }), layout, flow, field_label: spec.field_label || 'Text', field_type, choices };
+    return { ...spec, shortcut_key, capabilities, colors, ...validate_actions(spec, { ...PLACES, external: 'Website messages' }), layout, flow, field_label: spec.field_label || 'Text', field_type, choices };
 }
 
 /*
@@ -230,13 +245,19 @@ export function compile_studio(source) {
             }
         }
     };
-    const sample = JSON.stringify({ name: spec.name, label: spec.label, sample: spec.sample, theme: spec.theme, flow: spec.flow, layout: spec.layout, field_label: spec.field_label, field_type: spec.field_type, choices: spec.choices });
+    const sample = JSON.stringify({ name: spec.name, label: spec.label, sample: spec.sample, theme: spec.theme, colors: spec.colors, flow: spec.flow, layout: spec.layout, field_label: spec.field_label, field_type: spec.field_type, choices: spec.choices });
     let view = '';
     let worker = capabilities.worker;
     const view_actions = new Map();
+    const recorder = spec.kind === 'recorder';
+    if (recorder && has('panel')) {
+        add('panel.html', SHELL);
+        add('view.js', "'use strict';\n(" + mount_recorder_panel.toString() + ')();\n');
+        add('view.css', VIEW_CSS + '\nbutton{margin:.45rem .35rem .45rem 0} output{display:block}');
+    }
     const worker_actions = new Set();
     for (const place of VISUAL) {
-        if (has(place) && place !== 'page') {
+        if (!recorder && has(place) && place !== 'page') {
             add(place + '.html', SHELL, ['popup', 'options'].includes(place) ? place : 'asset');
             view_actions.set(place, { id: select(place), label: label(select(place)) });
         }
@@ -280,15 +301,17 @@ export function compile_studio(source) {
     }
     if (has('page')) {
         manifest.content_scripts = [{ matches: [spec.scope], js: ['page.js'] }];
-        const recorder = spec.kind === 'recorder';
         if (recorder) {
-            access.set('storage', 'Keep recorded click positions and delays locally.');
+            access.set('storage', 'Keep recorded steps locally and continue an explicitly configured page transition.');
+            worker += '(' + recorder_worker.toString() + ')();\n';
         }
-        const definition = recorder ? mount_recorder.toString() : action_bundle(active_actions(actions, new Set([select('page')]))) + render_block.toString() + '\n' + render_view.toString();
+        const definition = recorder ?
+            action_bundle(active_actions(actions, new Set([select('page')]))) + mount_recorder.toString() : action_bundle(active_actions(actions, new Set([select('page')]))) + render_block.toString() + '\n' + render_view.toString();
         const mount = recorder ?
             'mount_recorder(main, { read: async function (key) { return (await chrome.storage.local.get(key))[key]; }, ' +
             'write: function (key, value) { return chrome.storage.local.set({ [key]: value }); }, ' +
-            'remove: function (key) { return chrome.storage.local.remove(key); } }, ' + JSON.stringify(spec.name) + ');' :
+            'remove: function (key) { return chrome.storage.local.remove(key); } }, ' + JSON.stringify(spec.name) + ', false, ' + has('panel') +
+            ', function (input) { return dispatch_action(' + JSON.stringify(select('page')) + ', input); });' :
             'render_view(main, { ...' + sample + ', label: ' + JSON.stringify(label(select('page'))) +
             ' }, function (input) { return dispatch_action(' + JSON.stringify(select('page')) + ', input); });';
         add('page.js', "'use strict';\n(function () {\n" + definition +
@@ -297,7 +320,13 @@ export function compile_studio(source) {
             'const root = host.attachShadow({ mode: "closed" });\n' +
             'const style = document.createElement("style");\nstyle.textContent = ' +
             JSON.stringify(VIEW_CSS + 'main{border-radius:12px;background:Canvas;color:CanvasText;border:1px solid GrayText}') +
-            ';\nconst main = document.createElement("main");\nroot.append(style, main);\n' +
+            ';\nconst main = document.createElement("main");\nmain.id = "moss-panel";\n' +
+            'const toggle = document.createElement("button");\n' +
+            'toggle.type = "button";\ntoggle.textContent = "Hide panel";\n' +
+            'toggle.setAttribute("aria-expanded", "true");\ntoggle.setAttribute("aria-controls", main.id);\n' +
+            'toggle.addEventListener("click", function () {\nmain.hidden = !main.hidden;\n' +
+            'toggle.textContent = main.hidden ? "Show panel" : "Hide panel";\n' +
+            'toggle.setAttribute("aria-expanded", String(!main.hidden));\n});\nroot.append(style, toggle, main);\n' +
             mount + '\ndocument.documentElement.append(host);\n})();\n');
     }
     if (has('menu') || has('shortcut') || has('toolbar')) {

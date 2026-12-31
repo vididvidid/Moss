@@ -46,3 +46,5 @@ details + details{margin-top:12px}
 .capability input{margin-right:.5rem}
 .capability small{display:block;margin-left:1.6rem;color:var(--muted)}
 .studio-form output{white-space:pre-wrap}
+.project-picker{display:flex;align-items:center;gap:8px;margin:0}
+.project-picker select{max-width:min(15rem,55vw)}

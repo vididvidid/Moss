@@ -9,11 +9,15 @@ import { TEMPLATES, template_source } from '../lib/studio-templates.js';
 import { zip } from '../lib/zip.js';
 
 const STORAGE = 'moss-studio-draft';
+const PROJECT_STORAGE = 'moss-studio-projects';
+const PROJECT_ACTIVE = 'moss-studio-active';
 const LAYOUT_STORAGE = 'moss-studio-layouts';
-const LAYOUT_FIELDS = ['layout', 'flow', 'theme', 'field_label', 'field_type', 'choices'];
-const FIELDS = ['name', 'label', 'field_label', 'field_type', 'theme', 'flow', 'scope', 'image_url', 'shortcut_key', 'native_host', 'external_origin'];
+const LAYOUT_FIELDS = ['layout', 'flow', 'theme', 'colors', 'field_label', 'field_type', 'choices'];
+const FIELDS = ['name', 'label', 'field_label', 'field_type', 'theme', 'colors', 'flow', 'scope', 'image_url', 'shortcut_key', 'native_host', 'external_origin'];
 const undo = [];
 const redo = [];
+let project_id = 'original';
+let projects = ['original'];
 let selected_action = PRIMARY_ACTION;
 let draft = validate_studio(structuredClone(STARTER));
 
@@ -57,15 +61,108 @@ function run_sample(code, input, check = false) {
 }
 
 /*
+ * project_key(id) -> dedicated local key for a saved project
+ */
+function project_key(id) {
+    return id === 'original' ? STORAGE : STORAGE + ':' + id;
+}
+
+/*
+ * known_places(places) -> whether a draft refers to valid placement names
+ */
+function known_places(places) {
+    for (const place of places) {
+        if (!Object.hasOwn(PLACES, place)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/*
+ * load_draft(id) -> normalized draft, including incomplete edits
+ */
+function load_draft(id) {
+    const raw = localStorage.getItem(project_key(id));
+    if (!raw) {
+        return validate_studio(structuredClone(STARTER));
+    }
+    const parsed = JSON.parse(raw);
+    try {
+        return validate_studio(parsed);
+    } catch (error) {
+        if (!parsed || parsed.version !== 1) {
+            throw error;
+        }
+        // Keep incomplete changes such as an empty name or a site rule without a URL.
+        const base = validate_studio(structuredClone(STARTER));
+        const fields = [...FIELDS, 'sample'];
+        const partial = {};
+        for (const field of fields) {
+            if (typeof parsed[field] === 'string') {
+                partial[field] = parsed[field];
+            }
+        }
+        if (Array.isArray(parsed.places) && parsed.places.length &&
+            known_places(parsed.places)) {
+            partial.places = parsed.places;
+        }
+        for (const field of ['actions', 'bindings', 'layout', 'capabilities', 'choices', 'kind']) {
+            if (parsed[field] !== undefined) {
+                partial[field] = parsed[field];
+            }
+        }
+        return { ...base, ...partial };
+    }
+}
+
+/*
+ * refresh_projects() -> show names from the local project list
+ */
+function refresh_projects() {
+    const select = by_id('project');
+    select.replaceChildren();
+    for (const id of projects) {
+        let name;
+        try {
+            name = id === project_id ? draft.name : load_draft(id).name;
+        } catch (error) {
+            name = '';
+        }
+        select.add(new Option(name || 'Untitled extension', id));
+    }
+    select.value = project_id;
+    by_id('new-project').disabled = projects.length >= 40;
+}
+
+/*
+ * switch_project(id) -> select a local draft and reset the session undo list
+ */
+function switch_project(id) {
+    const next = load_draft(id);
+    project_id = id;
+    localStorage.setItem(PROJECT_ACTIVE, id);
+    selected_action = PRIMARY_ACTION;
+    undo.length = 0;
+    redo.length = 0;
+    save_draft(next, true);
+    refresh_projects();
+}
+
+/*
  * save_draft(next, sync) -> update the draft and preserve it locally
  */
 function save_draft(next, sync = false, refresh_preview = true) {
     draft = next;
     try {
-        localStorage.setItem(STORAGE, JSON.stringify(draft));
+        localStorage.setItem(project_key(project_id), JSON.stringify(draft));
         status('');
     } catch (error) {
         status('Could not save this draft locally. Download the source to keep it.');
+    }
+    const option = by_id('project').selectedOptions[0];
+    if (option && option.value === project_id) {
+        option.label = draft.name || 'Untitled extension';
     }
     if (sync) {
         for (const field of FIELDS) {
@@ -109,7 +206,9 @@ function refresh(refresh_preview = true) {
     if (refresh_preview) {
         refresh_actions();
     }
-    by_id('logic').hidden = recorder;
+    by_id('action-usage').textContent = recorder ?
+        'The recorder calls this before a click. Read step, x and y from JSON.parse(input.text). Return false to stop.' :
+        'Read input.text and return text, a number or a boolean.';
     by_id('layout').hidden = recorder;
     by_id('capabilities').hidden = recorder;
     for (const checkbox of by_id('capabilities').querySelectorAll('input[type=checkbox]')) {
@@ -123,9 +222,10 @@ function refresh(refresh_preview = true) {
     by_id('field_type').parentElement.hidden = recorder;
     by_id('choices-field').hidden = recorder || draft.field_type !== 'choice';
     by_id('theme').parentElement.hidden = recorder;
+    by_id('colors').parentElement.hidden = recorder;
     for (const checkbox of by_id('places').querySelectorAll('input')) {
         checkbox.checked = draft.places.includes(checkbox.value);
-        checkbox.disabled = recorder;
+        checkbox.disabled = recorder && checkbox.value !== 'panel';
     }
     by_id('scope-field').hidden = !draft.places.includes('page');
     by_id('export-moss').hidden = !draft.places.includes('page') || recorder || draft.capabilities.length > 0;
@@ -338,7 +438,7 @@ function render_preview() {
             redo.length = 0;
             draft = { ...draft, sample: input.text };
             try {
-                localStorage.setItem(STORAGE, JSON.stringify(draft));
+                localStorage.setItem(project_key(project_id), JSON.stringify(draft));
             } catch (error) {
                 status('Could not save the sample locally.');
             }
@@ -481,10 +581,15 @@ function start() {
     sheet.replaceSync(VIEW_CSS);
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
     try {
-        const saved = localStorage.getItem(STORAGE);
-        if (saved) {
-            draft = validate_studio(JSON.parse(saved));
+        const list = JSON.parse(localStorage.getItem(PROJECT_STORAGE) || '["original"]');
+        if (Array.isArray(list) && list.includes('original')) {
+            projects = list.slice(0, 40);
         }
+        const active = localStorage.getItem(PROJECT_ACTIVE);
+        if (projects.includes(active)) {
+            project_id = active;
+        }
+        draft = load_draft(project_id);
     } catch (error) {
         status('The saved draft could not be opened.');
     }
@@ -531,7 +636,8 @@ function start() {
     by_id('test-action').addEventListener('click', async function () {
         try {
             const action = current_action();
-            const value = await run_sample(action.code, { text: draft.sample });
+            const text = draft.kind === 'recorder' ? JSON.stringify({ step: 1, x: 100, y: 100 }) : draft.sample;
+            const value = await run_sample(action.code, { text });
             status(action.label + ' returned ' + value);
         } catch (error) {
             status(error.message);
@@ -704,6 +810,30 @@ function start() {
             status(error.message);
         }
     });
+    by_id('project').addEventListener('change', function (event) {
+        try {
+            switch_project(event.target.value);
+        } catch (error) {
+            event.target.value = project_id;
+            status('Could not open this draft. ' + error.message);
+        }
+    });
+    by_id('new-project').addEventListener('click', function () {
+        if (projects.length >= 40) {
+            return;
+        }
+        try {
+            const id = crypto.randomUUID();
+            const next = [...projects, id];
+            localStorage.setItem(PROJECT_STORAGE, JSON.stringify(next));
+            projects = next;
+            switch_project(id);
+            by_id('starter').focus();
+        } catch (error) {
+            status('Could not create a draft. ' + error.message);
+        }
+    });
+    refresh_projects();
     install_layouts();
     refresh();
 }

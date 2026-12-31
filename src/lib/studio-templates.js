@@ -36,6 +36,7 @@ export const TEMPLATES = {
     },
     recorder: {
         title: 'Click recorder', description: 'Save and replay clicks on one site.', places: ['page'], kind: 'recorder',
+        code: 'return true;',
     },
 };
 

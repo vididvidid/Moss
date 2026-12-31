@@ -3,7 +3,7 @@
 /*
  * mount_recorder(root, store, name) -> controls for recording and replaying clicks
  */
-export function mount_recorder(root, store, name, preview = false) {
+export function mount_recorder(root, store, name, preview = false, panel = false, before_step = null) {
     const scope = location.origin + location.pathname;
     const key = 'studio_recording:' + scope;
     const heading = document.createElement('h1');
@@ -27,12 +27,21 @@ export function mount_recorder(root, store, name, preview = false) {
     ready.textContent = 'Wait for page';
     const changed = document.createElement('button');
     changed.textContent = 'Wait for URL change';
+    const next_url = document.createElement('input');
+    next_url.type = 'url';
+    next_url.placeholder = location.origin + '/next';
+    const next_label = document.createElement('label');
+    next_label.textContent = 'Next page URL';
+    next_label.append(next_url);
+    const navigation = document.createElement('button');
+    navigation.textContent = 'Wait for next page';
     const undo = document.createElement('button');
     undo.textContent = 'Undo step edit';
-    controls.append(record, play, stop, clear, wait, ready, changed, undo);
+    controls.append(record, play, stop, clear, wait, ready, changed, next_label, navigation, undo);
     root.append(heading, controls, output, list);
     let mode = 'starting';
     let saved;
+    let playback;
     let timer;
     let index = 0;
     let last = 0;
@@ -50,7 +59,7 @@ export function mount_recorder(root, store, name, preview = false) {
         play.disabled = mode !== 'idle' || !saved || !saved.steps.length;
         clear.disabled = play.disabled;
         stop.disabled = mode !== 'record' && mode !== 'play';
-        for (const action of [wait, ready, changed]) {
+        for (const action of [wait, ready, changed, next_url, navigation]) {
             action.disabled = mode !== 'idle' || !saved || saved.steps.length >= 50;
         }
         undo.disabled = mode !== 'idle' || !history.length;
@@ -63,6 +72,8 @@ export function mount_recorder(root, store, name, preview = false) {
                 row.textContent = 'Pause ' + step.delay + ' ms';
             } else if (step.type === 'ready') {
                 row.textContent = 'Wait up to 5 seconds for page load';
+            } else if (step.type === 'navigation') {
+                row.textContent = 'Wait for ' + step.target;
             } else if (step.type === 'url') {
                 row.textContent = 'Wait up to 5 seconds for an in-page URL change';
             } else {
@@ -97,6 +108,7 @@ export function mount_recorder(root, store, name, preview = false) {
     function finish(message) {
         clearTimeout(timer);
         mode = 'idle';
+        playback = null;
         render(message);
     }
 
@@ -127,28 +139,57 @@ export function mount_recorder(root, store, name, preview = false) {
     }
 
     /*
+     * job_request(verb, job) -> send the continuation operation from this tab
+     */
+    async function job_request(verb, job) {
+        const response = await chrome.runtime.sendMessage({ kind: 'studio-recorder-job', verb, job });
+        if (!response || response.error) {
+            throw new Error(response ? response.error : 'Could not reach the recorder worker.');
+        }
+        return response.job;
+    }
+
+    /*
      * next_step() -> schedule and replay one step, polling wait conditions with a deadline
      */
     function next_step() {
-        if (index >= saved.steps.length) {
+        if (index >= playback.steps.length) {
             finish('Playback complete.');
             return;
         }
-        const step = saved.steps[index];
+        const step = playback.steps[index];
         const deadline = performance.now() + 5000;
 
         /*
          * tick() -> check playback conditions and advance once
          */
-        function tick() {
+        async function tick() {
             if (mode !== 'play') {
                 return;
             }
-            if (document.hidden || innerWidth !== saved.width || innerHeight !== saved.height) {
+            if (document.hidden || innerWidth !== playback.width || innerHeight !== playback.height) {
+                void job_request('cancel').catch(function () {});
                 finish('Playback stopped because the tab or viewport changed.');
                 return;
             }
-            if (step.type === 'ready' || step.type === 'url') {
+            if (step.type === 'navigation') {
+                if (location.href === step.target) {
+                    try {
+                        await job_request('cancel');
+                    } catch (error) {
+                        finish(error.message);
+                        return;
+                    }
+                    start_url = location.href;
+                } else if (performance.now() < deadline) {
+                    timer = setTimeout(tick, 50);
+                    return;
+                } else {
+                    void job_request('cancel').catch(function () {});
+                    finish('Page transition timed out.');
+                    return;
+                }
+            } else if (step.type === 'ready' || step.type === 'url') {
                 const met = step.type === 'ready' ? document.readyState === 'complete' : location.href !== last_url;
                 if (!met) {
                     if (performance.now() < deadline) {
@@ -168,6 +209,38 @@ export function mount_recorder(root, store, name, preview = false) {
                     finish('Playback stopped at an unsupported target.');
                     return;
                 }
+                if (before_step) {
+                    try {
+                        const allow = await before_step({ text: JSON.stringify({ step: index + 1, x: step.x, y: step.y }) });
+                        if (mode !== 'play') {
+                            return;
+                        }
+                        if (allow === false) {
+                            finish('The action stopped playback before step ' + (index + 1) + '.');
+                            return;
+                        }
+                        if (document.hidden || location.href !== start_url || !target.isConnected) {
+                            finish('Playback stopped because the target changed.');
+                            return;
+                        }
+                    } catch (error) {
+                        finish('Playback action failed: ' + error.message);
+                        return;
+                    }
+                }
+                const following = playback.steps[index + 1];
+                if (following && following.type === 'navigation') {
+                    try {
+                        await job_request('arm', { ...playback, target: following.target, index: index + 2 });
+                    } catch (error) {
+                        finish(error.message);
+                        return;
+                    }
+                    if (mode !== 'play' || document.hidden || location.href !== start_url) {
+                        await job_request('cancel').catch(function () {});
+                        return;
+                    }
+                }
                 last_url = location.href;
                 target.click();
             }
@@ -186,6 +259,7 @@ export function mount_recorder(root, store, name, preview = false) {
     async function stop_action() {
         if (mode === 'play') {
             finish('Playback stopped.');
+            await job_request('cancel').catch(function () {});
         } else if (mode === 'record') {
             mode = 'saving';
             render('Saving recording…');
@@ -200,7 +274,7 @@ export function mount_recorder(root, store, name, preview = false) {
 
     if (preview) {
         output.textContent = 'Install the export to record and replay clicks on your chosen site.';
-        for (const button of [record, play, stop, clear, wait, ready, changed, undo]) {
+        for (const button of [record, play, stop, clear, wait, ready, changed, next_url, navigation, undo]) {
             button.disabled = true;
         }
         return;
@@ -244,9 +318,16 @@ export function mount_recorder(root, store, name, preview = false) {
             render('Restore the recorded viewport size before playing.');
             return;
         }
+        for (let i = 0; i < saved.steps.length; i++) {
+            if (saved.steps[i].type === 'navigation' && (i === 0 || !Object.hasOwn(saved.steps[i - 1], 'x'))) {
+                render('A full-page wait must follow the click that opens its destination.');
+                return;
+            }
+        }
         start_url = location.href;
         last_url = start_url;
         index = 0;
+        playback = saved;
         mode = 'play';
         render('Playing clicks. Press Escape or Stop to cancel.');
         next_step();
@@ -267,10 +348,48 @@ export function mount_recorder(root, store, name, preview = false) {
     for (const [button, type, delay] of [[wait, 'pause', 500], [ready, 'ready', 0], [changed, 'url', 0]]) {
         button.onclick = function () { void save_steps([...saved.steps, { type, delay }], true); };
     }
+    navigation.onclick = function () {
+        try {
+            const target = new URL(next_url.value, location.href);
+            if (!next_url.value || target.origin !== location.origin || target.href === location.href ||
+                !saved.steps.length || !Object.hasOwn(saved.steps[saved.steps.length - 1], 'x')) {
+                throw new Error('Add a different URL on this site immediately after a recorded click.');
+            }
+            void save_steps([...saved.steps, { type: 'navigation', target: target.href }], true);
+        } catch (error) {
+            render(error.message);
+        }
+    };
     undo.onclick = function () { void save_steps(history[history.length - 1], false); };
+    if (panel) {
+        const commands = new Map([['record', record], ['play', play], ['stop', stop]]);
+        chrome.runtime.onMessage.addListener(function (message, sender, respond) {
+            if (sender.id !== chrome.runtime.id || sender.url !== chrome.runtime.getURL('panel.html') ||
+                !message || message.kind !== 'studio-recorder-panel' || !commands.has(message.command)) {
+                return false;
+            }
+            const button = commands.get(message.command);
+            const ok = !button.disabled;
+            if (ok) {
+                button.click();
+            }
+            respond({ ok, message: output.textContent });
+            return false;
+        });
+    }
     render('Loading…');
-    store.read(key).then(function (value) {
+    Promise.all([store.read(key), job_request('take')]).then(function ([value, job]) {
         saved = value;
+        if (job && job.width === innerWidth && job.height === innerHeight && !document.hidden) {
+            playback = job;
+            start_url = location.href;
+            last_url = start_url;
+            index = job.index;
+            mode = 'play';
+            render('Continuing on the configured page.');
+            next_step();
+            return;
+        }
         finish(saved && saved.steps.length ? 'Ready to play.' : 'Record up to 50 clicks on this page.');
     }, function () {
         finish('Could not load a saved recording.');

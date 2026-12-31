@@ -126,6 +126,13 @@ async function smoke_studio(temp, origin) {
         await dashboard.getByRole('link', { name: '+ Extension' }).click();
         await dashboard.getByRole('button', { name: 'Count words' }).click();
         await dashboard.getByText('2 words', { exact: true }).waitFor({ timeout: 5000 });
+        await dashboard.getByRole('button', { name: 'New project' }).click();
+        await dashboard.getByLabel('Name', { exact: true }).fill('Second draft');
+        await dashboard.getByLabel('Name', { exact: true }).blur();
+        await dashboard.reload();
+        assert.equal(await dashboard.getByLabel('Name', { exact: true }).inputValue(), 'Second draft');
+        await dashboard.getByLabel('Project', { exact: true }).selectOption('original');
+        assert.equal(await dashboard.getByLabel('Name', { exact: true }).inputValue(), 'Word counter');
         await dashboard.locator('#layout summary').click();
         await dashboard.getByRole('button', { name: 'Add text' }).click();
         await dashboard.getByRole('button', { name: 'Save current layout' }).click();
@@ -152,6 +159,7 @@ async function smoke_studio(temp, origin) {
 
         await dashboard.locator('#logic summary').click();
         for (const [code, result] of [
+            ['const value = 1;\nconst broken = ;', /^Action line 2:/],
             ['while (true) {}', 'Action timed out.'],
             ['try { await fetch("https://example.test"); return "escaped"; } catch { return "network blocked"; }', 'network blocked'],
             ['return "<b>sample</b>";', '<b>sample</b>'],
@@ -163,11 +171,30 @@ async function smoke_studio(temp, origin) {
         assert.equal(await dashboard.locator('#preview output b').count(), 0);
         await dashboard.reload();
         assert.equal(await dashboard.locator('#code').inputValue(), 'return "<b>sample</b>";');
+        const saved_source = dashboard.waitForEvent('download');
+        await dashboard.getByRole('button', { name: 'Download source' }).click();
+        const saved_path = join(temp, 'saved-studio.json');
+        await (await saved_source).saveAs(saved_path);
+        await dashboard.locator('#file').setInputFiles(saved_path);
+        await dashboard.getByRole('button', { name: 'Count words' }).click();
+        await dashboard.getByText('<b>sample</b>', { exact: true }).waitFor();
         const pending = dashboard.waitForEvent('download');
         await dashboard.locator('#export').click();
         const archive = join(temp, 'studio.zip');
         await (await pending).saveAs(archive);
         execFileSync('unzip', ['-q', archive, '-d', output]);
+        const project_download = dashboard.waitForEvent('download');
+        await dashboard.getByRole('button', { name: 'Download developer project' }).click();
+        const project_archive = join(temp, 'studio-project.zip');
+        const project = join(temp, 'studio-project');
+        await (await project_download).saveAs(project_archive);
+        execFileSync('unzip', ['-q', project_archive, '-d', project]);
+        const project_build = join(temp, 'studio-project-build');
+        build(join(project, 'moss.json'), project_build);
+        for (const file of ['manifest.json', 'popup.html', 'view.js', 'view.css']) {
+            assert.deepEqual(await readFile(join(output, file)), await readFile(join(project_build, file)));
+        }
+
         await dashboard.locator('#places input[value="page"]').check();
         await dashboard.locator('#scope').fill('http://127.0.0.1/*');
         await dashboard.locator('#scope').blur();
@@ -189,6 +216,8 @@ async function smoke_studio(temp, origin) {
         await fixture.goto(origin + '/smoke.html');
         await fixture.locator('moss-studio-view').waitFor({ state: 'attached', timeout: 5000 });
         const cdp = await context.newCDPSession(fixture);
+        assert.equal(await recorder_control(cdp, 'Hide panel'), true);
+        assert.equal(await recorder_control(cdp, 'Show panel'), true);
         assert.equal(await recorder_control(cdp, 'Count words'), true);
 
     } finally {
@@ -364,6 +393,63 @@ async function smoke_recorder(temp, origin) {
 }
 
 /*
+ * smoke_recorder_navigation(temp, origin) -> resume once after a real same-site navigation
+ */
+async function smoke_recorder_navigation(temp, origin) {
+    const input = join(temp, 'navigation.json');
+    const output = join(temp, 'navigation-export');
+    await writeFile(input, JSON.stringify({
+        ...RECORDER_STARTER, scope: 'http://127.0.0.1/*', places: ['page', 'panel'],
+    }));
+    build(input, output);
+    const context = await launch(join(temp, 'navigation-profile'), output);
+    try {
+        const worker = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
+        const page = context.pages()[0];
+        await page.goto(origin + '/navigate.html');
+        await page.locator('moss-studio-view').waitFor({ state: 'attached' });
+        const { tab_id } = await worker.evaluate(async function (address) {
+            const [active] = await chrome.tabs.query({ active: true, currentWindow: true });
+            const url = new URL(address);
+            const key = 'studio_recording:' + url.origin + url.pathname;
+            await chrome.storage.local.set({ [key]: {
+                width: active.width, height: active.height,
+                steps: [
+                    { x: 50, y: 25, delay: 0 },
+                    { type: 'navigation', target: url.origin + '/arrive.html' },
+                    { x: 50, y: 25, delay: 0 },
+                ],
+            } });
+            return { tab_id: active.id };
+        }, page.url());
+        const dimensions = await page.evaluate(function () { return { width: innerWidth, height: innerHeight }; });
+        await worker.evaluate(async function (viewport) {
+            const saved = await chrome.storage.local.get(null);
+            for (const [key, value] of Object.entries(saved)) {
+                if (key.startsWith('studio_recording:')) {
+                    await chrome.storage.local.set({ [key]: { ...value, ...viewport } });
+                }
+            }
+        }, dimensions);
+        await page.reload();
+        await page.locator('moss-studio-view').waitFor({ state: 'attached' });
+        const panel = await context.newPage();
+        await panel.goto(new URL('panel.html', worker.url()).href);
+        await page.bringToFront();
+        await panel.getByRole('button', { name: 'Play', exact: true }).evaluate(function (button) { button.click(); });
+        await page.waitForURL(origin + '/arrive.html');
+        await page.getByText('Arrived 1', { exact: true }).waitFor();
+        assert.equal(await worker.evaluate(async function (id) {
+            return Object.hasOwn(await chrome.storage.session.get(null), 'studio-recording-job:' + id);
+        }, tab_id), false);
+        await page.reload();
+        await page.getByText('Arrived 0', { exact: true }).waitFor();
+    } finally {
+        await context.close();
+    }
+}
+
+/*
  * smoke_studio_preferences(temp) -> keep live views in sync using extension storage
  */
 async function smoke_studio_preferences(temp) {
@@ -508,10 +594,45 @@ async function smoke_studio_connections(temp) {
 }
 
 /*
+ * smoke_studio_alarm(temp) -> observe a scheduled Studio action waking its worker
+ */
+async function smoke_studio_alarm(temp) {
+    const input = join(temp, 'scheduled.json');
+    const output = join(temp, 'scheduled-export');
+    const source = template_source('alarm', STARTER);
+    source.places.push('popup');
+    await writeFile(input, JSON.stringify(source));
+    build(input, output);
+    const context = await launch(join(temp, 'scheduled-profile'), output);
+    try {
+        const service = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
+        const base = 'chrome-extension://' + new URL(service.url()).hostname;
+        const popup = await context.newPage();
+        await popup.goto(base + '/popup.html');
+        const internals = await context.newPage();
+        await internals.goto('chrome://serviceworker-internals/');
+        const row = internals.locator('.serviceworker-item:has-text(' + JSON.stringify(base) + ')');
+        await service.evaluate(async function () {
+            await chrome.alarms.create('studio-action', { when: Date.now() + 3500 });
+        });
+        await row.getByRole('button', { name: 'Stop', exact: true }).click();
+        await row.getByText('STOPPED', { exact: false }).first().waitFor();
+        await popup.waitForFunction(async function () {
+            const state = await chrome.storage.local.get('studio_last_run');
+            return state.studio_last_run && state.studio_last_run.value === 'Scheduled check completed';
+        }, undefined, { timeout: 38000 });
+    } finally {
+        await context.close();
+    }
+}
+
+/*
  * serve() -> loopback server for the two checked-in HTML fixtures
  */
 async function serve() {
     const fixtures = {
+        '/navigate.html': '<!doctype html><button style="position:fixed;top:10px;left:10px;width:100px;height:35px" onclick="location.href=\'/arrive.html\'">Navigate</button>',
+        '/arrive.html': '<!doctype html><button style="position:fixed;top:10px;left:10px;width:100px;height:35px" onclick="this.textContent=\'Arrived \' + ++this.dataset.count" data-count="0">Arrived 0</button>',
         '/blocked.svg': '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>',
         '/allowed.svg': '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>',
         '/recorder.html': '<!doctype html><button onclick="this.textContent=\'Click counted\'">Fixture click</button>',
@@ -549,12 +670,16 @@ try {
     console.log('Device-enabled manager restored normal view when the script was disabled.');
     await smoke_recorder(temp, origin);
     console.log('Studio recorder saved a click and replayed it after reload.');
+    await smoke_recorder_navigation(temp, origin);
+    console.log('Side-panel playback continued once after a configured full-page navigation.');
     await smoke_studio_preferences(temp);
     console.log('Studio preferences synchronized across open views and persisted.');
     await smoke_studio_catalog(temp, origin);
     console.log('Studio collector, optional access, request rule, new tab and offscreen parser passed.');
     await smoke_studio_connections(temp);
     console.log('Studio trusted site, malformed message rejection and missing native host passed.');
+    await smoke_studio_alarm(temp);
+    console.log('Studio scheduled action woke its worker and stored its result.');
 } finally {
     server.close();
     await rm(temp, { recursive: true, force: true });

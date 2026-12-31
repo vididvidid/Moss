@@ -1,9 +1,9 @@
 'use strict';
 
 /*
- * worker_main() -> evaluate a single bounded action in a worker
+ * worker_main(run) -> evaluate a single bounded action in a worker
  */
-function worker_main() {
+function worker_main(run) {
     'use strict';
     self.onmessage = async function (event) {
         const send = self.postMessage.bind(self);
@@ -41,7 +41,6 @@ function worker_main() {
                     throw new Error('Downloads require an installed export.');
                 },
             });
-            const run = new Function('input', 'studio', '"use strict"; return (async function () {\n' + event.data.code + '\n})();');
             const value = event.data.check ? '' : await run(event.data.input, studio);
             if (!['string', 'number', 'boolean'].includes(typeof value)) {
                 throw new Error('Return text, a number or a boolean.');
@@ -62,7 +61,14 @@ window.addEventListener('message', function (event) {
         return;
     }
     const port = event.ports[0];
-    const url = URL.createObjectURL(new Blob(['(' + worker_main.toString() + ')();'], { type: 'application/javascript' }));
+    if (typeof event.data.code !== 'string' || event.data.code.length > 50000) {
+        port.postMessage({ ok: false, result: 'Use an action body up to 50,000 characters.' });
+        port.close();
+        return;
+    }
+    const code = "'use strict';\nconst authored_action = async function (input, studio) {\n" +
+        event.data.code + '\n};\n(' + worker_main.toString() + ')(authored_action);';
+    const url = URL.createObjectURL(new Blob([code], { type: 'application/javascript' }));
     const worker = new Worker(url);
     URL.revokeObjectURL(url);
     const timer = setTimeout(function () { finish({ ok: false, result: 'Action timed out.' }); }, 1200);
@@ -82,6 +88,11 @@ window.addEventListener('message', function (event) {
     }
 
     worker.onmessage = function (reply) { finish(reply.data); };
-    worker.onerror = function () { finish({ ok: false, result: 'Unable to start the action runner.' }); };
-    worker.postMessage(event.data);
+    worker.onerror = function (error) {
+        error.preventDefault();
+        const line = Math.max(1, Math.min(event.data.code.split('\n').length, error.lineno - 2));
+        const result = error.lineno ? 'Action line ' + line + ': ' + error.message : 'Unable to start the action runner.';
+        finish({ ok: false, result });
+    };
+    worker.postMessage({ input: event.data.input, capabilities: event.data.capabilities, check: event.data.check });
 });
