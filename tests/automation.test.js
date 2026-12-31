@@ -136,3 +136,21 @@ test('device emulation does not detach another debugger and clears after interru
     assert.equal(await host.handlers['device.clear'](first, script), null);
     assert.equal(calls.includes('detach'), false);
 });
+
+test('a companion closed during navigation still returns a closed handle', async function (t) {
+    const browser = split_browser();
+    const preceding = globalThis.chrome;
+    globalThis.chrome = browser.api;
+    t.after(function () { globalThis.chrome = preceding; });
+    browser.api.tabs.update = async function (id) {
+        await browser.api.tabs.remove(id);
+        throw new Error('Tab was closed');
+    };
+    const host = { handlers: {} };
+    attach_split(host);
+    const caller = { frame_id: 0, tab_id: 1, url: 'https://one.example.test/' };
+    const script = { id: 'owner', grants: ['GM_split'] };
+    const opened = await host.handlers['split.open'](caller, script, ['https://two.example.test/', { data: 'sample' }]);
+    assert.equal(await host.handlers['split.is_open'](caller, script, [opened.id]), false);
+    assert.equal(Object.keys(browser.records).length, 0);
+});

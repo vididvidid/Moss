@@ -128,7 +128,17 @@ export function attach_split(host) {
                 },
             });
             await chrome.tabs.get(parent);
-            await chrome.tabs.update(opened.id, { url: url.href });
+            try {
+                await chrome.tabs.update(opened.id, { url: url.href });
+            } catch (error) {
+                const still_open = await chrome.tabs.get(opened.id).then(function () { return true; }, function () { return false; });
+                if (still_open) {
+                    throw error;
+                }
+                // Preserve the handle when the user closes the window during delivery.
+                // The caller can observe isOpen=false and finish its own job cleanup.
+                await chrome.storage.session.remove(key);
+            }
             return opened;
         } catch (error) {
             await chrome.storage.session.remove(key).catch(function () {});

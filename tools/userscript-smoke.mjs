@@ -147,7 +147,7 @@ async function run_script(context, dashboard, test) {
 /*
  * followme_handoff(dashboard, page) -> play a two-origin activity and return the child's result
  */
-async function followme_handoff(dashboard, page) {
+async function followme_handoff(dashboard, page, mode = 'success') {
     const sites = {
         parent: { url: PAGES.follow, name: 'Cross-site fixture' },
         child: { url: PAGES.follow_child, name: 'Read from companion' },
@@ -155,11 +155,16 @@ async function followme_handoff(dashboard, page) {
     const defaults = { place: 'screen', repeat: 1, before: [], after: [], pause_ms: 0, jitter_ms: 0, enabled: true };
     const activities = {
         parent: [
-            { ...defaults, id: 'side', action: 'side', side_activity: 'child', side_timeout_ms: 6000 },
+            { ...defaults, id: 'side', action: 'side', side_activity: 'child', side_how: 'window', side_timeout_ms: 6000 },
             { ...defaults, id: 'paste', action: 'type', x: 35, y: 107, text: '{answer}', type_mode: 'paste', clear_first: true },
         ],
         child: [{ ...defaults, id: 'read', action: 'read', x: 20, y: 17, var_name: 'answer' }],
     };
+    if (mode === 'failed') {
+        activities.child[0].read_pattern = '/^not in this fixture$/';
+    } else if (mode !== 'success') {
+        activities.child[0].before = [{ kind: 'wait', value: '3500', timeout_ms: 5000, on_timeout: 'stop' }];
+    }
     const values = { fm_prefs: { open: true, last_activity: 'parent' }, fm_activities: {} };
     for (const [id, site] of Object.entries(sites)) {
         values.fm_activities[id] = {
@@ -177,10 +182,36 @@ async function followme_handoff(dashboard, page) {
         const pending = page.context().waitForEvent('page');
         await click_followme_control(cdp, 'button', '▶ Play');
         const child = await pending;
-        await page.waitForFunction(function () {
-            return document.querySelector('#handoff').value === 'Answer from companion';
-        });
+        if (mode === 'success') {
+            await page.waitForFunction(function () {
+                return document.querySelector('#handoff').value === 'Answer from companion';
+            });
+        } else if (mode === 'cancel') {
+            await page.keyboard.press('Escape');
+        } else if (mode === 'manual') {
+            await child.close();
+        }
+        await condition(async function () {
+            return dashboard.evaluate(async function () {
+                const session = await chrome.storage.session.get(null);
+                for (const key of Object.keys(session)) {
+                    if (key.startsWith('moss_companion_')) {
+                        return false;
+                    }
+                }
+                const local = await chrome.storage.local.get(null);
+                for (const [key, value] of Object.entries(local)) {
+                    if (key.startsWith('values:') && value.fm_jobs && Object.keys(value.fm_jobs).length) {
+                        return false;
+                    }
+                }
+                return true;
+            });
+        }, 'FollowMe left a companion or a job after ' + mode);
         assert.equal(child.isClosed(), true);
+        if (mode !== 'success') {
+            assert.equal(await page.locator('#handoff').inputValue(), '');
+        }
     } finally {
         await cdp.detach();
         await dashboard.locator('[data-tab="code"]').click();
@@ -256,7 +287,9 @@ function daily_cases(root, dashboard, fixtures) {
                 await click_followme_control(cdp, 'button', '▶ Play');
                 await page.getByRole('button', { name: 'Clicked by fixture' }).waitFor();
                 await cdp.detach();
-                await followme_handoff(dashboard, page);
+                for (const mode of ['success', 'cancel', 'failed', 'manual']) {
+                    await followme_handoff(dashboard, page, mode);
+                }
             } },
         { name: 'mailForward synthetic baseline and dry run', path: join(root, 'mailForward/mailForward.moss'), url: PAGES.forward,
             check: async function (page) {
