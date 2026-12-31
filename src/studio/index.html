@@ -48,6 +48,7 @@
         <button class="btn primary" id="save-quote">Save sample quote</button>
       </article>
     </details>
+    <output id="preview-count" aria-live="polite"></output>
     <button class="btn" id="undo-preview">Undo last selection</button>
     <button class="btn" id="reset-preview">Reset preview</button>
   </div>
@@ -129,6 +130,7 @@
 </details>
 <details id="logic">
 <summary>Logic</summary>
+<button id="return-part" hidden>Return to component</button>
 <div class="buttons">
 <label>Action<select id="action"></select></label>
 <button id="add-action">Add action</button>

@@ -77,6 +77,7 @@ function run_sample(code, input, check = false, compare = false) {
                         return;
                     }
                     preview_collections.set(project, next);
+                    update_preview_count();
                 }
                 resolve(event.data.result);
             } else {
@@ -491,6 +492,20 @@ function render_components() {
             edit_logic.onclick = function () {
                 selected_action = block.action || draft.bindings[by_id('preview-place').value] || PRIMARY_ACTION;
                 refresh_actions();
+                const back = by_id('return-part');
+                back.hidden = false;
+                back.onclick = function () {
+                    by_id('logic').open = false;
+                    by_id('layout').open = true;
+                    for (const control of list.querySelectorAll('button')) {
+                        if (control.dataset.component === block.id && control.dataset.control === 'Inspect') {
+                            control.focus();
+                            control.click();
+                            break;
+                        }
+                    }
+                    back.hidden = true;
+                };
                 by_id('logic').open = true;
                 by_id('code').focus();
             };
@@ -593,9 +608,19 @@ function render_components() {
 }
 
 /*
+ * update_preview_count() -> reflect temporary collection state
+ */
+function update_preview_count() {
+    const count = (preview_collections.get(project_id) || []).length;
+    by_id('preview-count').textContent = count ? count + ' saved in preview' : 'No selections saved';
+    by_id('undo-preview').disabled = !count;
+}
+
+/*
  * render_preview() -> draw sample controls for the selected browser placement
  */
 function render_preview() {
+    update_preview_count();
     const preview = by_id('preview');
     preview.dataset.place = by_id('preview-place').value;
     preview.hidden = false;
