@@ -536,7 +536,7 @@ The offline study is a design reference. Check off each item after its full veri
 - [x] F06 Add a scoped cleanup starter with a dry run. Test only on disposable profiles containing synthetic data.
 - [x] F07 Add a change monitor using a local fixture. Stop the worker between checks and verify no duplicate alert.
 - [x] F08 Add a translation-style provider interface with a local fake. Verify cancellation and zero outgoing traffic by default.
-- [ ] F09 Audit the full catalog with keyboard, screen reader, zoom, forced colors, RTL and offline checks. Log real failures.
+- [x] F09 Audit the full catalog with keyboard, screen reader, zoom, forced colors, RTL and offline checks. Log real failures. See the [Studio catalog checks](docs/verification/studio/README.md) and [Orca results](docs/verification/screen-reader.md).
 - [ ] F10 Repeat the newcomer study and publish the comparison. Retire the old route only after migration and recovery pass.
 
 ### G. Hand a working tool to a company
