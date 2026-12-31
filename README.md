@@ -47,3 +47,7 @@ npm test
 ```
 
 There is nothing to install or build: Moss has no dependencies. Load the folder with **Load unpacked** and you are running your copy.
+
+## License
+
+[MIT](LICENSE). Use it, change it and share it, and keep the license text with it. The fonts in `src/fonts` have their own [license](src/fonts/OFL.txt).

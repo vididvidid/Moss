@@ -2,6 +2,7 @@
   "name": "moss",
   "version": "0.2.0",
   "private": true,
+  "license": "MIT",
   "description": "Make the web yours. Build your own browser extensions in three simple steps. No code needed.",
   "type": "module",
   "scripts": {

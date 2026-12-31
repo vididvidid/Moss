@@ -64,3 +64,7 @@ npm run test:platform
 ## Releases
 
 For maintainers: raising the version makes the release. See [Publishing](docs/publishing.md#every-update-after-that).
+
+## License
+
+Moss is under the [MIT license](LICENSE). What you contribute is shared under the same license.
