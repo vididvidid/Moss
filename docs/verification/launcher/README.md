@@ -125,7 +125,7 @@ choices. Reload between command trials to clear the result.
 Record retrieval, command and pause timing in both layouts. Record pinning
 and reopening where those controls are available. Use the
 [pilot record](../pilot-record.md) and the allocation and gates in
-[Plan02](../../../plan02.md). Keep participant feedback out of the fixture.
+Plan02. Keep participant feedback out of the fixture.
 
 Chrome verified the normal backup import and ran both word count commands
 successfully in both launcher layouts using separate disposable profiles.

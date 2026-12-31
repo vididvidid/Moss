@@ -1,6 +1,6 @@
 # Pilot record
 
-Use this record with the recruitment and task protocol in [plan02](../../plan02.md).
+Use this record with the recruitment and task protocol in plan02.
 Record participant codes, task outcomes and consent to aggregate reporting.
 Keep names, contact details, site addresses and page contents outside this record.
 
@@ -53,7 +53,7 @@ to continue requires a separate installation check before release.
 
 ## Evidence still needed
 
-The records below close the corresponding [Plan02](../../plan02.md) items.
+The records below close the corresponding Plan02 items.
 Use participant codes and aggregate results. Keep unpublished feedback,
 publisher credentials and organization policy details outside the repository.
 

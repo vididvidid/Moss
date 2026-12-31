@@ -1,6 +1,6 @@
 # What breaks when people build and use browser extensions?
 
-Research notes for [Moss 02](../plan02.md) · 31 December 2026
+Research notes for Moss 02 · 31 December 2026
 
 **Three observations changed the design.**
 

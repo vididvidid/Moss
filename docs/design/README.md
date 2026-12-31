@@ -4,7 +4,7 @@ A student is reading a lecture transcript. They have already selected a sentence
 
 A creator wants to change what the main button says. They should see the actual button change, try it and leave yesterday’s draft intact.
 
-These are design scenarios. The [customer study](../../plan02.md#l-replace-the-manager-list-with-the-launcher) still needs participants.
+These are design scenarios. The customer study still needs participants.
 
 ## Find a tool
 
@@ -29,7 +29,7 @@ The launcher keeps script IDs for order and favorites in local storage. It remem
 | Save something | Start a new selection collector project. Review its access in Studio before export. |
 | Automate a task | Open a new click recorder project. Review the site match before export. |
 
-The first two choices produce local scripts. A general point-and-click section picker remains in the [personal pilot](../../plan02.md). The second pair creates Studio drafts and needs installation for live browser actions.
+The first two choices produce local scripts. A general point-and-click section picker remains in the personal pilot. The second pair creates Studio drafts and needs installation for live browser actions.
 
 ## Get to a working example
 
