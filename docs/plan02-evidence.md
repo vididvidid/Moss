@@ -132,3 +132,22 @@ These sources were selected to look beyond the eight issue queues, including cou
 - Can a second tool use the same compiler without importing Studio? Ask an outside developer to integrate the smallest useful operation before committing to a public interface.
 
 For the next review, sample closed and open issues separately, include positive experiences and recruit creators who abandoned setup. Keep date, platform, task, failure, recovery and a link or consented anonymized note. Group repeated incidents. Record evidence that would reverse a design decision. Do not collect page contents, customer data or raw logs by default.
+
+## Follow-up — What do people want before they think about building?
+
+After the initial 100 pages, I looked for requests phrased in everyday language about study, reading and repetitive work. These eight additional discussions help choose recruitment and prototype tasks. They are a targeted set, separate from the issue counts. A person asking for help may know how to code. Their stated goal is the evidence.
+
+| ID and starting point | Desired change | Constraint or counterexample |
+| --- | --- | --- |
+| N01 [Studying from articles and videos](https://www.reddit.com/r/chrome_extensions/comments/1wezp1t/is_there_an_extension_that_lets_you_hide_random/) | Remove recommendations or promos across visits. | People in the thread suggest existing element pickers. The question alone does not establish a gap. |
+| N02 [Watching a lecture](https://www.reddit.com/r/GetStudying/comments/1k2r376/) | Finish a lesson without being drawn into the feed. | Some people prefer changes of habit or an existing specialist extension. |
+| N03 [Reading the same news site](https://www.reddit.com/r/chrome_extensions/comments/1f3iu3j/) | Omit one recurring section on future visits. | The author can name a page element. Test the same task with someone who cannot. |
+| N04 [A customization vanished after refresh](https://www.reddit.com/r/uBlockOrigin/comments/1ngbsim/) | Understand the difference between temporary and persistent removal. | Site-specific right-click menus can obscure the route. Provide toolbar entry and explicit duration. |
+| N05 [Keep messages and calls](https://www.reddit.com/r/digitalminimalism/comments/1yxaevn/looking_for_a_way_to_only_use_instagram_for/) | Preserve one useful activity while avoiding the rest. | Mobile app requests only inform the goal. A Chromium extension cannot change the native app. |
+| N06 [Get straight to a recipe](https://www.reddit.com/r/complaints/comments/1pzw6lc/) | Reach the useful section sooner. | A site's own jump link may already be the fastest option. |
+| N07 [University notes from PDFs](https://www.reddit.com/r/techadvice/comments/1yvrus5/copying_from_pdfs_creates_weird_line_breaks/) | Join wrapped lines without retyping. | Plain-text paste may retain line breaks. A pasted excerpt is sufficient to test this without access to the page or clipboard history. |
+| N08 [Refreshing a work list](https://www.reddit.com/r/firefox/comments/18h7ag9/) | Avoid a repeated manual step. | The poster reports finding an existing add-on. Investigate the workflow before offering broader automation. |
+
+### Alternatives to include in the comparison
+
+[Unhook](https://unhook.app/) already targets unwanted YouTube distractions. [Stylebot](https://stylebot.dev/) offers visual page changes. [Zapit](https://chromewebstore.google.com/detail/zapit-click-to-remove-ele/ojgbipkkmfaiafopdfopmkjpeppdpkec) advertises remembered removals, undo and import/export. These are published product descriptions. No comparative usability measurements have been made. The strongest reason to test Moss is whether a person can keep a useful part of a site, recover when it changes and adapt the same adjustment elsewhere without learning code.
