@@ -116,6 +116,9 @@ chrome.storage.onChanged.addListener(function (changes, area) {
     if (area !== 'local' || !(changes.scripts || changes.modules || changes.settings || changes.moss_enabled)) {
         return;
     }
+    if (changes.settings) {
+        update_popup();
+    }
     state = null;
     const synced = schedule_sync();
     const flipped = changes.moss_enabled && (changes.moss_enabled.oldValue !== false) !== (changes.moss_enabled.newValue !== false);
@@ -921,4 +924,15 @@ chrome.runtime.onInstalled.addListener(async function () {
     await boot();
     schedule_sync();
 });
+/*
+ * update_popup() -> select the requested toolbar layout without reloading the editor
+ */
+async function update_popup() {
+    const settings = await load_settings_raw();
+    const popup = settings['popup.layout'] === 'list' ? 'src/popup/list.html' : 'src/popup/popup.html';
+    await chrome.action.setPopup({ popup });
+}
+
+chrome.runtime.onStartup.addListener(update_popup);
+chrome.runtime.onInstalled.addListener(update_popup);
 chrome.runtime.onStartup.addListener(schedule_sync);
