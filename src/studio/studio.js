@@ -762,10 +762,60 @@ function install_groups() {
         }
         select.value = value;
         insert.disabled = !value;
+        by_id('download-group').disabled = !value;
     }
 
     options();
-    select.addEventListener('change', function () { insert.disabled = !select.value; });
+    select.addEventListener('change', function () {
+        insert.disabled = !select.value;
+        by_id('download-group').disabled = !select.value;
+    });
+    by_id('download-group').onclick = function () {
+        const group = groups[Number(select.value)];
+        download('moss-group.json', JSON.stringify({ version: 1, ...group }, null, 4), 'application/json');
+    };
+    by_id('import-group').onchange = async function (event) {
+        try {
+            const file = event.target.files[0];
+            if (!file || file.size > 50000) {
+                throw new Error('Choose a group under 50 KB.');
+            }
+            const source = JSON.parse(await file.text());
+            if (source.version !== 1 || typeof source.name !== 'string' || !source.name.trim() ||
+                source.name.length > 80 || !Array.isArray(source.blocks) || !source.blocks.length || groups.length >= 24) {
+                throw new Error('Choose a valid group and leave room in your library.');
+            }
+            const blocks = [];
+            const ids = new Set();
+            for (const block of source.blocks) {
+                if (!block || !Object.hasOwn(COMPONENTS, block.type) || COMPONENTS[block.type].singleton ||
+                    typeof block.id !== 'string' || ids.has(block.id)) {
+                    throw new Error('Each reusable part needs a unique ID.');
+                }
+                ids.add(block.id);
+                const part = make_block(block.type);
+                for (const key of ['text', 'detail']) {
+                    if (Object.hasOwn(part, key)) {
+                        part[key] = block[key];
+                    }
+                }
+                if (block.type === 'action_button') {
+                    part.action = block.action;
+                }
+                blocks.push(part);
+            }
+            validate_studio({ ...draft, layout: [...DEFAULT_LAYOUT, ...blocks] });
+            const next = [{ name: source.name, blocks }, ...groups];
+            localStorage.setItem(GROUP_STORAGE, JSON.stringify(next));
+            groups = next;
+            options('0');
+            status('Group imported.');
+        } catch (error) {
+            status(error.message);
+        } finally {
+            event.target.value = '';
+        }
+    };
     by_id('save-group').addEventListener('click', function () {
         const name = by_id('group-name').value.trim();
         const blocks = [];
