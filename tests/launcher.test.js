@@ -2,7 +2,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { arrange, inventory, site_recipe } from '../src/popup/library.js';
+import { arrange, inventory, page_slice, site_recipe } from '../src/popup/library.js';
 import { resolve_settings } from '../src/lib/settings.js';
 import { parse_meta } from '../src/lib/meta.js';
 
@@ -46,4 +46,26 @@ test('A site exclusion is distinct from a missing match and global tools remain 
     assert.equal(entries[0].match, 'excluded');
     assert.equal(entries[1].here, true);
     assert.equal(inventory(scripts, resolve_settings({}), 'https://other.example/', [])[0].match, 'unmatched');
+});
+
+
+test('Paging handles empty and trimmed libraries without exceeding six visible tools', function () {
+    for (const count of [0, 2, 6, 9, 17, 20, 100]) {
+        const ids = Array.from({ length: count }, function (_, index) { return index; });
+        const last = page_slice(ids, 100);
+        assert.equal(last.total, Math.ceil(count / 6));
+        assert.ok(last.ids.length <= 6);
+        assert.equal(last.ids.length + last.page * 6, count);
+        assert.equal(page_slice(ids, -1).page, 0);
+    }
+    assert.equal(page_slice([1, 2, 3, 4, 5, 6], 1).page, 0);
+});
+
+test('Search indexes aliases and drops stale menu commands', function () {
+    const scripts = { one: { id: 'one', code: '// ==Moss==\n// name: Reader\n// use: moss/ui/toast as notify\n// ==/Moss==' } };
+    const settings = resolve_settings({});
+    const entries = inventory(scripts, settings, '', [{ script_id: 'one', caption: 'Speak' }]);
+    assert.match(entries[0].search, /notify/);
+    assert.match(entries[0].search, /speak/);
+    assert.doesNotMatch(inventory(scripts, settings, '', [])[0].search, /speak/);
 });

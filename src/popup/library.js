@@ -47,6 +47,9 @@ export function inventory(stored, settings, url, commands) {
         const folder = meta.folder || (mode === 'extension' ? 'Background' : 'Page tools');
         const actions = menus.get(script.id) || [];
         const keywords = [name, meta.description, folder, meta.author, ...meta.tag, ...meta.match, ...meta.include];
+        for (const module of meta.use) {
+            keywords.push(module.name, module.alias || '');
+        }
         for (const action of actions) {
             keywords.push(action.caption);
         }
@@ -98,6 +101,15 @@ export function arrange(entries, saved, hide_disabled) {
         }
     }
     return { order: [...order], pins: [...pins], lookup, folders, site };
+}
+
+/*
+ * page_slice(ids, index) -> bound the visible page after edits and removals
+ */
+export function page_slice(ids, index) {
+    const total = Math.ceil(ids.length / 6);
+    const page = Math.max(0, Math.min(Number.isInteger(index) ? index : 0, total - 1));
+    return { total, page, ids: ids.slice(page * 6, page * 6 + 6) };
 }
 
 /*

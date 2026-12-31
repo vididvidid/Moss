@@ -4,7 +4,7 @@ import { glyph } from '../lib/glyphs.js';
 import { request_permissions_for } from '../lib/permissions.js';
 import { resolve_settings } from '../lib/settings.js';
 import * as store from '../lib/store.js';
-import { arrange, inventory, site_recipe } from './library.js';
+import { arrange, inventory, page_slice, site_recipe } from './library.js';
 
 const screen_area = document.getElementById('screen');
 const notice = document.getElementById('notice');
@@ -384,9 +384,10 @@ function grid(ids, dock = false) {
  * tools_page(area, ids) — clamp the page after every search or pin change
  */
 function tools_page(area, ids) {
-    const total = Math.ceil(ids.length / 6);
-    page = Math.max(0, Math.min(page, total - 1));
-    area.replaceChildren(grid(ids.slice(page * 6, page * 6 + 6)));
+    const slice = page_slice(ids, page);
+    const total = slice.total;
+    page = slice.page;
+    area.replaceChildren(grid(slice.ids));
     if (total > 1) {
         area.append(pager(total, function () { tools_page(area, ids); }));
     }
