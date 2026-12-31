@@ -3,7 +3,7 @@
   "scripts": {
     "study_00": {
       "id": "study_00",
-      "code": "// ==Moss==\n// name: Word counter\n// folder: Reading\n// match: http://127.0.0.1/launcher-study.html\n// ==/Moss==\n\nGM_registerMenuCommand(\"Count article words\", function () {\n    const passage = document.querySelector(\"article\");\n    document.querySelector(\"#study-result\").textContent = passage.textContent.trim().split(/\\s+/).length + \" words\";\n});\n",
+      "code": "// ==Moss==\n// name: Article word counter\n// folder: Reading\n// match: http://127.0.0.1/launcher-study.html\n// ==/Moss==\n\nGM_registerMenuCommand(\"Count article words\", function () {\n    const passage = document.querySelector(\"article\");\n    document.querySelector(\"#study-result\").textContent = passage.textContent.trim().split(/\\s+/).length + \" words\";\n});\n",
       "enabled": true,
       "created_at": 1,
       "options": {}
@@ -45,7 +45,7 @@
     },
     "study_06": {
       "id": "study_06",
-      "code": "// ==Moss==\n// name: Text cleaner\n// folder: Utilities\n// match: http://127.0.0.1/launcher-study.html\n// ==/Moss==\n\nGM_registerMenuCommand(\"Count passage words\", function () {\n    const passage = document.querySelector(\"article\");\n    document.querySelector(\"#study-result\").textContent = passage.textContent.trim().split(/\\s+/).length + \" words\";\n});\n",
+      "code": "// ==Moss==\n// name: Passage word counter\n// folder: Utilities\n// match: http://127.0.0.1/launcher-study.html\n// ==/Moss==\n\nGM_registerMenuCommand(\"Count passage words\", function () {\n    const passage = document.querySelector(\"article\");\n    document.querySelector(\"#study-result\").textContent = passage.textContent.trim().split(/\\s+/).length + \" words\";\n});\n",
       "enabled": true,
       "created_at": 7,
       "options": {}

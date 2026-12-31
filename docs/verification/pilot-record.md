@@ -9,10 +9,32 @@ Keep names, contact details, site addresses and page contents outside this recor
 | Participant code | Learner or frequent reader | Nuisance and current workaround | Task order | Right section saved within 60 s | Restored | Used on at least three days | Preferred workflow and reason | Help or withdrawal |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 
-For the launcher comparison, use a fresh 20-tool library for each layout.
-Assign equivalent tools and alternate which layout comes first. Time finding
-the tool, pausing and running its command separately. Record mistakes and
-assistance alongside elapsed time.
+## Launcher comparison
+
+Use a fresh [20-tool fixture](launcher/README.md) for each layout.
+Assign three participants to each sequence across the cohort. Alternate the
+starting layout within each of the three participant groups as evenly as
+possible. Record the actual sequence for any incomplete trial.
+
+| Sequence | First trial | Second trial |
+| --- | --- | --- |
+| A | Classic list, Article word counter | Grid, Passage word counter |
+| B | Grid, Article word counter | Classic list, Passage word counter |
+| C | Classic list, Passage word counter | Grid, Article word counter |
+| D | Grid, Passage word counter | Classic list, Article word counter |
+
+Use one row per task and layout. For retrieval, start timing after reading the
+prompt and stop when the participant identifies the correct tool. Record
+command execution and global pause as separate tasks. Ask what the pause
+affected before explaining it. Record recovery separately. Mark pinning
+unavailable in the classic list and observe it in the grid.
+
+| Participant code and group | Sequence and layout | Task | Completed | Seconds | Clicks | Assistance | Wrong choice or activation | Observed recovery or explanation |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+
+Use the original 12 as the denominator for the launcher gate. Report each
+group's retrieval times and missed tasks, with withdrawals visible. Record
+the keyboard and assistive technology observations separately.
 
 ## Decision
 

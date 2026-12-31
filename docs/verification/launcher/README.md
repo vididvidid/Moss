@@ -116,8 +116,9 @@ Settings → Popup → Toolbar layout according to the assigned order.
 From this directory, serve [the study page](launcher-study.html) with
 `python3 -m http.server 8765 --bind 127.0.0.1`. Visit
 `http://127.0.0.1:8765/launcher-study.html` and open Moss from the toolbar.
-Use Word counter and Text cleaner as the paired retrieval targets, swapping
-targets and layout order across participants. Both include a command that
+Use Article word counter and Passage word counter as paired retrieval targets.
+The former is earlier in the initial library order. Swap targets and layout
+order across participants to distribute that advantage. Both offer a command that
 writes “12 words” to the page. The other items provide realistic navigation
 choices. Reload between command trials to clear the result.
 
@@ -126,5 +127,5 @@ and reopening where those controls are available. Use the
 [pilot record](../pilot-record.md) and the allocation and gates in
 [Plan02](../../../plan02.md). Keep participant feedback out of the fixture.
 
-Chrome verified the normal backup import and ran the Word counter command
+Chrome verified the normal backup import and ran both word count commands
 successfully in both launcher layouts using separate disposable profiles.
