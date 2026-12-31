@@ -18,6 +18,7 @@ import { BUILTIN_MODULES } from '../src/shared/features.js';
 
 import { capability_index } from './moss-capabilities.js';
 import { export_project, project_contains, read_project, validate_references } from './moss-project.js';
+import { review_package } from './moss-review.js';
 import { build_report, diff_reports } from './moss-report.js';
 
 const SETTINGS = resolve_settings({});
@@ -422,7 +423,7 @@ async function watch_script(path, output) {
  * main() -> run the selected command
  */
 async function main() {
-    const args = parseArgs({ allowPositionals: true, options: { out: { type: 'string' }, json: { type: 'boolean' } } });
+    const args = parseArgs({ allowPositionals: true, options: { previous: { type: 'string' }, out: { type: 'string' }, json: { type: 'boolean' } } });
     const [command, path] = args.positionals;
     const output = args.values.out;
     const json = args.values.json;
@@ -462,12 +463,17 @@ async function main() {
         return;
     }
     if (!path || args.positionals.length !== 2 || !(
-        (command === 'check' && output === undefined) || command === 'report' || (['build', 'dev', 'pack'].includes(command) && output)
+        (command === 'check' && output === undefined) || command === 'report' || (['build', 'dev', 'pack', 'review'].includes(command) && output)
     )) {
-        throw new Error('Usage: node tools/moss.js init <page-toast|selection-collector> <dir> | check <file> | report <file> [--out <json>] | capabilities [query] | diff <before.json> <after.json> | <build|dev|pack> <file> --out <path>');
+        throw new Error('Usage: node tools/moss.js init <page-toast|selection-collector> <dir> | check <file> | report <file> [--out <json>] | review <file> --out <dir> [--previous <report>] | capabilities [query] | diff <before.json> <after.json> | <build|dev|pack> <file> --out <path>');
     }
     try {
-        if (command === 'dev') {
+        if (command === 'review') {
+            const result = await export_input(path, new Map());
+            const previous = args.values.previous ? JSON.parse(await readFile(args.values.previous, 'utf8')) : null;
+            await review_package(result, output, previous);
+            console.log(output);
+        } else if (command === 'dev') {
             await watch_script(path, output);
         } else if (command === 'build') {
             await build_script(path, output, new Map());
