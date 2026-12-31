@@ -406,6 +406,7 @@ async function smoke_studio(temp, origin) {
 
         await dashboard.locator('#placement > summary').click();
         await dashboard.locator('#places input[value="page"]').check();
+        await dashboard.locator('#apply-places').click();
         await dashboard.locator('#scope').fill('http://127.0.0.1/*');
         await dashboard.locator('#scope').blur();
         const script_file = dashboard.waitForEvent('download');

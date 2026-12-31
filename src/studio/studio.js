@@ -232,6 +232,9 @@ function edit(patch, sync, refresh_preview) {
  */
 function refresh(refresh_preview = true) {
     const recorder = draft.kind === 'recorder';
+    if (!by_id('placement-review').hidden) {
+        by_id('cancel-places').click();
+    }
     by_id('sample-article').hidden = !draft.places.includes('menu') || !draft.places.includes('panel');
     by_id('preview-collection').hidden = !draft.capabilities.includes('collection');
     by_id('automation').hidden = !recorder;
@@ -954,6 +957,27 @@ function start() {
     } catch (error) {
         status('The saved draft could not be opened.');
     }
+    let pending_places = null;
+    const review = by_id('placement-review');
+    by_id('cancel-places').onclick = function () {
+        pending_places = null;
+        review.hidden = true;
+        for (const input of by_id('places').querySelectorAll('input')) {
+            input.checked = draft.places.includes(input.value);
+        }
+    };
+    by_id('apply-places').onclick = function () {
+        if (!pending_places) {
+            return;
+        }
+        const places = pending_places;
+        pending_places = null;
+        review.hidden = true;
+        const last = places[places.length - 1];
+        edit({ places });
+        by_id('preview-place').value = last;
+        render_preview();
+    };
     for (const [place, placement] of Object.entries(PLACEMENTS)) {
         const label = document.createElement('label');
         const checkbox = document.createElement('input');
@@ -961,7 +985,7 @@ function start() {
         checkbox.value = place;
         checkbox.setAttribute('aria-label', placement.label);
         checkbox.addEventListener('change', function () {
-            const places = new Set(draft.places);
+            const places = new Set(pending_places || draft.places);
             if (checkbox.checked) {
                 if ((place === 'popup' && places.has('toolbar')) || (place === 'toolbar' && places.has('popup'))) {
                     checkbox.checked = false;
@@ -977,10 +1001,19 @@ function start() {
                 status('Keep at least one placement.');
                 return;
             }
-            edit({ places: [...places] });
-            if (checkbox.checked) {
-                by_id('preview-place').value = place;
-                render_preview();
+            pending_places = [...places];
+            review.hidden = false;
+            const names = [];
+            for (const id of pending_places) {
+                names.push(PLACES[id]);
+            }
+            try {
+                const next = compile_studio({ ...draft, places: pending_places });
+                const grants = [...next.access.values()];
+                by_id('placement-diff').textContent = names.join(' · ') + '\n' +
+                    (grants.length ? grants.join(' ') : 'No browser permissions needed.');
+            } catch (error) {
+                by_id('placement-diff').textContent = error.message;
             }
         });
         const text = document.createElement('span');
