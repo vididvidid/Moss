@@ -254,3 +254,44 @@ test('Join broken lines keeps paragraph breaks in the generated action', functio
     assert.equal(run({ text: 'One\r\nTwo\r\n\r\nThree' }), 'One Two\n\nThree');
     compile_studio(spec);
 });
+
+test('A retried collection write survives worker replacement without repeating the operation', async function () {
+    const result = compile_studio(template_source('collector', STARTER));
+    let source;
+    for (const file of result.files) {
+        if (file.path === 'worker.js') {
+            source = file.content;
+        }
+    }
+    const stored = {};
+    let failure = 'before';
+    const chrome = {
+        storage: { local: {
+            get: async function () { return structuredClone(stored); },
+            set: async function (patch) {
+                if (failure === 'before') {
+                    throw new Error('Interrupted before commit');
+                }
+                Object.assign(stored, structuredClone(patch));
+                if (failure === 'after') {
+                    throw new Error('Interrupted after commit');
+                }
+            },
+        } },
+        runtime: { onMessage: { addListener: function () {} }, onInstalled: { addListener: function () {} } },
+        contextMenus: { onClicked: { addListener: function () {} } },
+        sidePanel: { setPanelBehavior: async function () {} },
+    };
+    const worker = new Script(source + '\nstudio_request');
+    const first = worker.runInNewContext({ chrome, console });
+    await assert.rejects(first('append', 'Quote', 'operation-1'), /before/);
+    assert.equal(stored.studio_entries, undefined);
+    failure = 'after';
+    await assert.rejects(first('append', 'Quote', 'operation-1'), /after/);
+    failure = '';
+    const second = worker.runInNewContext({ chrome, console });
+    await Promise.all([second('append', 'Quote', 'operation-1'), second('append', 'Quote', 'operation-2')]);
+    assert.equal(stored.studio_entries.length, 2);
+    assert.equal(stored.studio_entries[0].id, 'operation-2');
+    assert.equal(stored.studio_entries[1].id, 'operation-1');
+});
