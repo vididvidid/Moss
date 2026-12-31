@@ -38,7 +38,7 @@ Store description:
 
 `debugger` and access to all websites make Chrome show strong warnings when someone installs Moss, and can make the review take longer.
 
-The store also asks for a privacy policy. Use `https://github.com/vididvidid/Moss/blob/main/PRIVACY.md`. Read the privacy tab carefully and declare what your version really does. Once reports are switched on (below), tick **User activity** for the use of Moss's own buttons and screens, and certify the limited use of the data.
+The store also asks for a privacy policy. Use `https://github.com/vididvidid/Moss/blob/main/PRIVACY.md`. Read the privacy tab carefully and declare what your version really does. Once reports are switched on (below), tick **User activity** (use of Moss's own buttons and screens), **Authentication information** (AI keys and a GitHub token people save) and **Website content** (the page layout a person can choose to show their AI, and what their extensions save). Data kept only on the computer counts too. Then certify the limited use of the data.
 
 ## Reports about Moss
 

@@ -16,7 +16,7 @@ Your extensions, their code and saved data, settings, AI keys and GitHub token a
 | An extension runs on a website, for the cap of moss on its tab icon. You can switch it off | the website you are on | a plain request for that website's own icon |
 | You search in Discover | Greasy Fork or GitHub | your search words |
 | You add or update an extension from a link | that link | a plain request; your GitHub token only to GitHub, if you saved one |
-| You ask an AI | the AI you chose | your description and the code it works on |
+| You ask an AI | the AI you chose | your description and the code it works on. If you tick **Show the AI how this website is built**, also the names of that page's parts and its main colours, never its words |
 | An extension runs | whatever that extension connects to | what its code sends |
 
 Every service you connect to can see your internet address, as any website can.
