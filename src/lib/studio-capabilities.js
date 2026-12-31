@@ -1,6 +1,6 @@
 'use strict';
 
-import { append_entry } from './studio-collection.js';
+import { append_entry, collection_items } from './studio-collection.js';
 
 export const CAPABILITIES = {
     collection: { label: 'Local collection', detail: 'Store and retrieve up to 100 text entries on this device.', permission: 'storage' },
@@ -83,14 +83,20 @@ function capability_worker(enabled, native_host) {
     async function request(method, value) {
         if (collection.has(method) && enabled.includes('collection')) {
             const stored = (await chrome.storage.local.get('studio_entries')).studio_entries || [];
+            const items = collection_items(stored);
             if (method === 'entries') {
-                return stored;
+                const texts = [];
+                for (const item of items) {
+                    texts.push(item.text);
+                }
+                return texts;
             }
             if (method === 'clear') {
                 await chrome.storage.local.remove('studio_entries');
                 return true;
             }
-            const entries = append_entry(stored, value);
+            const entries = append_entry(items, value);
+            entries[0] = { id: crypto.randomUUID(), text: value };
             await chrome.storage.local.set({ studio_entries: entries });
             return entries.length;
         }
@@ -214,7 +220,7 @@ export function package_capabilities(spec, manifest, access, add) {
         return { worker: '', client: '' };
     }
     const common = 'const studio = (' + capability_client.toString() + ')(studio_request);\n';
-    const collection_code = enabled.includes('collection') ? append_entry.toString() + '\n' : '';
+    const collection_code = enabled.includes('collection') ? append_entry.toString() + '\n' + collection_items.toString() + '\n' : '';
     const worker = collection_code + 'const studio_request = (' + capability_worker.toString() + ')(' + JSON.stringify(enabled) + ', ' + JSON.stringify(spec.native_host || '') + ');\n' + common +
         'chrome.runtime.onMessage.addListener(function (message, sender, respond) {\n' +
         '    if (!message || message.target !== "studio-capability" || sender.id !== chrome.runtime.id ||\n' +

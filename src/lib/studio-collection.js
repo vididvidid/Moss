@@ -12,3 +12,18 @@ export function append_entry(entries, text) {
     }
     return [text, ...entries];
 }
+
+/*
+ * collection_items(stored) -> retain stable IDs and read older text lists
+ */
+export function collection_items(stored) {
+    const items = [];
+    for (const [index, entry] of stored.entries()) {
+        if (typeof entry === 'string') {
+            items.push({ id: 'legacy-' + index, text: entry });
+        } else {
+            items.push(entry);
+        }
+    }
+    return items;
+}

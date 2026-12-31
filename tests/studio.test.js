@@ -7,7 +7,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { append_entry } from '../src/lib/studio-collection.js';
+import { append_entry, collection_items } from '../src/lib/studio-collection.js';
 import { template_source } from '../src/lib/studio-templates.js';
 import { RECORDER_STARTER, STARTER, compile_studio, studio_action, validate_studio } from '../src/lib/studio.js';
 
@@ -225,4 +225,13 @@ test('Collection preserves text and refuses overflow without eviction', function
     assert.throws(function () { append_entry([], '  '); });
     assert.throws(function () { append_entry([], 'a'.repeat(4001)); });
     assert.equal(append_entry([], 'a'.repeat(4000)).length, 1);
+});
+
+
+test('Legacy collection entries keep their order and duplicates without modifying the input', function () {
+    const old = ['same', 'same'];
+    const items = collection_items(old);
+    assert.deepEqual(old, ['same', 'same']);
+    assert.notEqual(items[0].id, items[1].id);
+    assert.deepEqual(collection_items(items), items);
 });
