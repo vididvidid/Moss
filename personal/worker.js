@@ -22,7 +22,7 @@ async function save(sender, kind, name = 'Hidden section') {
     const id = 'site-' + site.hostname;
     const registered = await chrome.scripting.getRegisteredContentScripts({ ids: [id] });
     if (!registered.length) {
-        await chrome.scripting.registerContentScripts([{ id, matches: [pattern], js: ['rules.js'] }]);
+        await chrome.scripting.registerContentScripts([{ id, matches: [pattern], js: ['target.js', 'rules.js'] }]);
     }
     for (const rule of rules) {
         if (rule.kind === kind) {
@@ -63,7 +63,7 @@ chrome.runtime.onMessage.addListener(function (message, sender, respond) {
             if (!tab.active || new URL(tab.url).origin !== recipe.origin) {
                 throw new Error('The page changed.');
             }
-            await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['rules.js'] });
+            await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['target.js', 'rules.js'] });
             const [match] = await chrome.scripting.executeScript({
                 target: { tabId: tab.id },
                 func: function (kind) { return Boolean(globalThis.moss_target(kind)); },
@@ -127,7 +127,7 @@ async function restore() {
         if (await chrome.permissions.contains({ origins: [pattern] })) {
             const registered = await chrome.scripting.getRegisteredContentScripts({ ids: [id] });
             if (!registered.length) {
-                await chrome.scripting.registerContentScripts([{ id, matches: [pattern], js: ['rules.js'] }]);
+                await chrome.scripting.registerContentScripts([{ id, matches: [pattern], js: ['target.js', 'rules.js'] }]);
             }
         }
     }

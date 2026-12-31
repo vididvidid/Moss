@@ -7,6 +7,7 @@ import { CAPABILITIES } from '../lib/studio-capabilities.js';
 import { mount_recorder } from '../lib/studio-recorder.js';
 import { TEMPLATES, template_source } from '../lib/studio-templates.js';
 import { append_entry } from '../lib/studio-collection.js';
+import { compile_recipe } from '../lib/studio-recipe.js';
 import { read_recipe } from '../../personal/recipe.js';
 import { glyph } from '../lib/glyphs.js';
 import { zip } from '../lib/zip.js';
@@ -1435,6 +1436,15 @@ function start() {
                     by_id('recipe-name').textContent = recipe.name;
                     by_id('recipe-scope').textContent = recipe.origin;
                     by_id('recipe-kind').textContent = recipe.kind === 'stories' ? 'Hide trending stories' : 'Hide recommended lessons';
+                    for (const id of ['recipe-build', 'recipe-reading']) {
+                        by_id(id).onclick = async function () {
+                            const response = await fetch(chrome.runtime.getURL('personal/target.js'));
+                            const files = compile_recipe(recipe, await response.text(), id === 'recipe-reading');
+                            download('moss-site.zip', zip(files, new Date(1980, 0, 1)), 'application/zip');
+                            by_id('recipe-review').close();
+                            status('Downloaded for ' + recipe.origin + '. Review the site grant before installing.');
+                        };
+                    }
                     by_id('recipe-review').showModal();
                 } else {
                     edit(validate_studio(source), true);

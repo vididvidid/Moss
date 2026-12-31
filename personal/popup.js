@@ -5,7 +5,7 @@ import { read_recipe } from './recipe.js';
 document.getElementById('pick').onclick = async function () {
     try {
         const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-        await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['rules.js', 'picker.js'] });
+        await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['target.js', 'rules.js', 'picker.js'] });
         window.close();
     } catch (error) {
         document.getElementById('status').textContent = 'Open an ordinary web page and try again.';
