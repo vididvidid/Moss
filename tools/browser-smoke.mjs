@@ -250,6 +250,32 @@ async function smoke_launcher(temp, origin) {
             return matchMedia('(prefers-color-scheme: dark)').matches &&
                 document.documentElement.scrollWidth <= innerWidth;
         }), true);
+        await tile.click();
+        await switcher.getByRole('button', { name: 'Unpin', exact: true }).click();
+        await dashboard.waitForFunction(async function () {
+            return !(await chrome.storage.local.get('launcher')).launcher.pins.includes('tool19');
+        });
+        await search.fill('Tool 19');
+        await tile.click();
+        await switcher.getByRole('button', { name: 'Pin to bottom', exact: true }).click();
+        await dashboard.waitForFunction(async function () {
+            return (await chrome.storage.local.get('launcher')).launcher.pins.includes('tool19');
+        });
+        await search.fill('Tool 7');
+        await switcher.locator('#tool-tool7').click();
+        const pin = switcher.getByRole('button', { name: 'Pin to bottom', exact: true });
+        await pin.click();
+        await switcher.getByRole('heading', { name: 'Replace a favorite' }).waitFor();
+        await switcher.locator('.back').click();
+        assert.equal(await dashboard.evaluate(async function () {
+            return (await chrome.storage.local.get('launcher')).launcher.pins.includes('tool7');
+        }), false);
+        await pin.click();
+        await switcher.getByRole('button', { name: 'Tool 19', exact: true }).click();
+        await dashboard.waitForFunction(async function () {
+            const pins = (await chrome.storage.local.get('launcher')).launcher.pins;
+            return pins.length === 3 && pins.includes('tool7') && !pins.includes('tool19');
+        });
     } finally {
         await context.close();
     }

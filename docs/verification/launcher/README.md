@@ -35,3 +35,8 @@ a search result and returned to the results with the query intact. The result
 had no icon image and displayed its first-letter fallback. The page fit the
 viewport without horizontal scrolling. Search text was entered by the browser
 harness.
+
+The same narrow layout accepted pointer clicks to unpin a favorite and add
+it back. With the dock full, Back cancelled a replacement and left the
+candidate unpinned. Selecting a replacement in the next attempt kept all
+three slots filled and updated the stored favorites.
