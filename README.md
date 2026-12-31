@@ -7,7 +7,7 @@
 [![Checks](https://github.com/vididvidid/Moss/actions/workflows/checks.yml/badge.svg)](https://github.com/vididvidid/Moss/actions/workflows/checks.yml)
 [![Latest release](https://img.shields.io/github/v/release/vididvidid/Moss)](https://github.com/vididvidid/Moss/releases/latest)
 
-![Moss Home with extensions sorted into folders](docs/design/home.png)
+![A bright website is turned dark in three steps: make, use, export](docs/design/demo.gif)
 
 ## What is it?
 
@@ -17,7 +17,14 @@ Moss is a Chrome extension that makes other extensions. Dark mode for one site, 
 2. **Use.** Moss switches it on.
 3. **Export.** Download it as an extension of its own, and share it.
 
-It also runs Tampermonkey and Violentmonkey userscripts.
+![Moss Home with extensions sorted into folders](docs/design/home.png)
+
+## If you write code
+
+- **Turn a userscript into a real extension.** Moss runs Tampermonkey and Violentmonkey scripts as they are, and exports any of them as a standalone Manifest V3 extension with only the code and permissions it uses.
+- **Give a script more room.** Run it beside a page, inside the page, or as a background script with Chrome's own APIs.
+- **Read all of it.** Plain JavaScript with no dependencies and no build step. What you load is what you see here.
+- **Bring your own AI, or none.** Claude Code or Codex in your terminal, an API key, a local model, or a chat you are signed in to.
 
 ## Install
 
@@ -37,6 +44,10 @@ Now click Moss in the toolbar and choose **New extension**. It needs Chrome 120 
 | help build Moss | [Contributing](CONTRIBUTING.md) |
 | report a security problem | [Security](SECURITY.md) |
 | ask a question or report a bug | [Issues](https://github.com/vididvidid/Moss/issues/new/choose) |
+
+## Help Moss grow
+
+Made something with Moss? [Show it](https://github.com/vididvidid/Moss/discussions). Want to help? Pick a [good first issue](https://github.com/vididvidid/Moss/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). A star helps other people find Moss.
 
 ## Work on Moss
 
