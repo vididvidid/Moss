@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { RECORDER_STARTER, STARTER } from '../src/lib/studio.js';
-import { template_source } from '../src/lib/studio-templates.js';
+import { TEMPLATES, template_source } from '../src/lib/studio-templates.js';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const require = createRequire(import.meta.url);
@@ -227,6 +227,35 @@ async function smoke_launcher(temp, origin) {
         assert.equal(await dashboard.evaluate(async function () {
             return (await chrome.storage.local.get('settings')).settings['general.on_switch'];
         }), 'all');
+    } finally {
+        await context.close();
+    }
+}
+
+/*
+ * smoke_catalog_layout(temp) -> exercise the starter list offline in a narrow RTL viewport
+ */
+async function smoke_catalog_layout(temp) {
+    const context = await launch(join(temp, 'layout-profile'), ROOT);
+    try {
+        const worker = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
+        const page = await context.newPage();
+        await page.goto(new URL('studio/index.html', worker.url()).href);
+        await page.setViewportSize({ width: 320, height: 720 });
+        await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+        await context.setOffline(true);
+        await page.evaluate(function () { document.documentElement.dir = 'rtl'; });
+        for (const id of Object.keys(TEMPLATES)) {
+            await page.locator('#starter').selectOption(id);
+            await page.locator('#preview button').first().waitFor();
+            assert.equal(await page.evaluate(function () {
+                return document.documentElement.scrollWidth <= innerWidth;
+            }), true, id);
+            assert.equal(await page.locator('#deliver').isEnabled(), true);
+            await page.locator('#starter').focus();
+            await page.keyboard.press('Tab');
+            assert.equal(await page.evaluate(function () { return document.activeElement.id; }), 'name');
+        }
     } finally {
         await context.close();
     }
@@ -1164,6 +1193,8 @@ try {
     console.log('B6: standalone toast and dashboard manifest parity passed.');
     await smoke_collector(temp, origin);
     console.log('E6: the first shortcut after stopping the worker saved exactly once.');
+    await smoke_catalog_layout(temp);
+    console.log('Offline starter layouts with RTL and forced colors passed.');
     await smoke_studio(temp, origin);
     console.log('Studio preview isolation and standalone export passed.');
     await smoke_companion(temp, origin);
