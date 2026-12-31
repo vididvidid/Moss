@@ -436,7 +436,8 @@ export function compile_studio(source) {
             'toggle.setAttribute("aria-expanded", String(!main.hidden));\n});\nroot.append(style, toggle, main);\n' +
             mount + '\ndocument.documentElement.append(host);\n})();\n');
     }
-    if (has('menu') || has('shortcut') || has('toolbar')) {
+    const direct_menu = has('menu') && spec.capabilities.includes('collection') && !has('shortcut') && !has('toolbar');
+    if ((has('menu') && !direct_menu) || has('shortcut') || has('toolbar')) {
         access.set('activeTab', 'Access the current tab when you invoke an action.');
         access.set('scripting', 'Read selected text and show a result on the active page.');
         worker += page_dispatch.toString() + '\n';
@@ -446,7 +447,9 @@ export function compile_studio(source) {
         access.set('contextMenus', PLACEMENTS.menu.access);
         worker += 'chrome.runtime.onInstalled.addListener(function () { chrome.contextMenus.removeAll(function () {\n' +
             'chrome.contextMenus.create({ id: "studio-action", title: ' + JSON.stringify(label(select('menu'))) + ', contexts: ["selection"], documentUrlPatterns: ["http://*/*","https://*/*"] });\n}); });\n' +
-            'chrome.contextMenus.onClicked.addListener(function (info, tab) { if (info.menuItemId === "studio-action") { page_dispatch(' + JSON.stringify(select('menu')) + ', tab, info.selectionText, true); } });\n';
+            (direct_menu ?
+                'chrome.contextMenus.onClicked.addListener(function (info) { if (info.menuItemId === "studio-action" && info.selectionText) { dispatch_action(' + JSON.stringify(select('menu')) + ', { text: info.selectionText }).catch(console.error); } });\n' :
+                'chrome.contextMenus.onClicked.addListener(function (info, tab) { if (info.menuItemId === "studio-action") { page_dispatch(' + JSON.stringify(select('menu')) + ', tab, info.selectionText, true); } });\n');
     }
     if (has('shortcut')) {
         worker_actions.add(select('shortcut'));
