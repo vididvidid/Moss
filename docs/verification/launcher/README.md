@@ -25,3 +25,7 @@ Opening a command card left the fixture untouched. A stale tab rejected the
 command. The confirmed command modified the synthetic page once. A simulated
 permission refusal kept the disabled tool off. The screen-reader study and
 human comparison remain open.
+
+Chrome at 200% zoom retained the complete name of a truncated tool in
+its accessibility tree. The check used the keyboard, RTL and forced colors.
+An actual screen reader still needs to be exercised.

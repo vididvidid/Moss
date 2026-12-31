@@ -426,7 +426,9 @@ and [support reproduction](docs/verification/support.md) record the test scope.
 The current checkout includes [local prototypes](examples/pilots/README.md).
 The public catalog expansion and rollout decision depend on the participant
 studies. The organization and independent integration steps need outside
-reviewers. The classic list is available in Settings → Popup → Toolbar layout.
+reviewers. The [format proposal](docs/verification/format.md) is available
+for that review. The [review declarations](docs/verification/collector-evidence.json)
+can be supplied to the CLI with `--evidence`. The classic list is available in Settings → Popup → Toolbar layout.
 
 ### N. Prove the everyday job
 
@@ -520,7 +522,7 @@ The offline study is a design reference. Check off each item after its full veri
 - [x] E06 Add affected-tab preview and reload choice. Preserve explicit existing preferences. Check a second tab with unsaved text.
 - [x] E07 Add versioned project recovery snapshots, bounded retention and export before migration. Restore in a different profile.
 - [x] E08 Add separate collection backup and restore preview with duplicate handling. Verify cancellation makes zero writes.
-- [ ] E09 Add local diagnostics with redacted default output. Test denied access, unavailable trigger, worker restart and stale tab.
+- [x] E09 Add local diagnostics with redacted default output. Test denied access, unavailable trigger, worker restart and stale tab.
 - [x] E10 Add package checks for missing assets, unintended hosts and potential remote code. Report uncertainty and never guarantee store approval. Check the [remote code guidance](https://developer.chrome.com/docs/extensions/develop/migrate/remote-hosted-code).
 - [x] E11 Add a selective manager backup. Omit a private fixture, reimport the rest twice and verify local edits and selection survive.
 
@@ -544,7 +546,7 @@ A company pilot begins with a local, synthetic case-number formatter. An operato
 - [x] G01 Separate the source schema from the extension release version. Validate the next version against the last candidate and the [store update rules](https://developer.chrome.com/docs/webstore/update).
 - [x] G02 Rebuild a candidate twice from clean checkouts. Compare file contents, normalized ZIPs, generator version and shipped dependency inventory. Document any difference.
 - [x] G03 Extend [report and diff](tools/moss-report.js) with required versus optional grants, hosts, matches, external origins, native hosts and access reasons. Catch a grant promoted from optional to required even with identical names.
-- [ ] G04 Generate a local review folder with purpose, data flow, storage duration, deletion process, custom-code unknowns, changed access, test evidence and unresolved findings. Check against current [store policies](https://developer.chrome.com/docs/webstore/program-policies/policies) and [data guidance](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq). Human review remains necessary.
+- [x] G04 Generate a local review folder with purpose, data flow, storage duration, deletion process, custom-code unknowns, changed access, test evidence and unresolved findings. Check against current [store policies](https://developer.chrome.com/docs/webstore/program-policies/policies) and [data guidance](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq). Human review remains necessary.
 - [ ] G05 Record product owner, support contact and backup maintainer. A second person verifies [publisher access](https://developer.chrome.com/docs/webstore/share-ownership) and rebuilds without the author's credentials.
 - [x] G06 Document personal, store and [managed distribution](https://developer.chrome.com/docs/extensions/how-to/distribute) separately. Rehearse an [admin request](https://support.google.com/chrome/a/answer/10405494?hl=en) and its refusal without bypassing policy.
 - [ ] G07 For a participating organization only, prototype one read-only [managed preference](https://developer.chrome.com/docs/extensions/reference/api/storage). Exercise absent, valid and invalid policy. Label controlled settings with the support path.
