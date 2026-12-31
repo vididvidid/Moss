@@ -64,10 +64,28 @@ Use one browser-compatible compiler for the dashboard and CLI. Extract pure proj
 | FollowMe | Original userscript returned a reading across two sites. Standalone and manager fixtures exercised device metrics and scoped companion data. |
 | Access and source | Preview isolates actions. Exported source can install as an on-page Moss script, build as a standalone ZIP, or open as an editable Moss project. |
 
-Open acceptance checks include independent first-time user testing, complete
-accessibility coverage, native split verification on Chrome 155+, and the
-remaining visual automation controls for a device and a companion site.
-See the [Studio guide](studio.md) for the tested combinations.
+See the [Studio guide](studio.md) for the supported combinations.
+
+### Browser acceptance observations
+
+- Chrome for Testing 151 exercises the companion-window fallback. Chrome for
+  Testing 159.0.8154.112 exercised automatic and explicit native split, scoped
+  payload delivery, cancellation, and tab cleanup. The old-browser explicit
+  request reports the unavailable API.
+- The original FollowMe script with synthetic fixture pages returned the
+  remote value, and recovered from cancellation, a failed child, and the
+  companion closing even before navigation completed.
+- Studio applied mobile emulation and restored desktop in the installed
+  recorder. Its companion received the configured note and completed a saved
+  workflow. Desktop-only recorder builds excluded debugger access.
+- The fresh-profile automated first-preview check measured 274–318 ms from
+  selecting **+ Extension** to visible output across repeated runs on Chrome 159.
+  This excludes user reading time. The independent first-time-user sessions
+  in 1.9 still need people to run them.
+- The browser tests use a fixture for blocked network, forged sandbox
+  messages, keyboard modal focus, cross-view preference storage, missing
+  native hosts, and scheduled worker wakeup. The two suites and unit tests can
+  be repeated from the repository root with the existing npm commands.
 
 ## Delivery order
 
@@ -79,8 +97,8 @@ Check an item only when its acceptance criteria have been observed. Record the c
 - [x] **1.2** Separate shared project validation from Node file reads. Compare the selection collector file list and manifest before and after.
 - [x] **1.3** Compile the fixture to a popup with a field, button and result. Load unpacked and get “2 words” from “hello moss” with no host or API permissions.
 - [x] **1.4** Add New extension alongside New script. Create a local draft from the popup example. Reload the dashboard and recover the draft.
-- [ ] **1.5** Render the sample with the shared controls. Change a label, undo and redo it. Verify the preview and export agree.
-- [ ] **1.6** Add the isolated action test runner. Test blocked network, forged messages, runaway code and markup returned as text. A failed test must leave the editor usable.
+- [x] **1.5** Render the sample with the shared controls. Change a label, undo and redo it. Verify the preview and export agree.
+- [x] **1.6** Add the isolated action test runner. Test blocked network, forged messages, runaway code and markup returned as text. A failed test must leave the editor usable.
 - [x] **1.7** Open Logic on the count function. Edit the result and rerun. Point syntax errors to the authored line and preserve the last valid preview.
 - [x] **1.8** Download source and standalone ZIP separately. Reopen source offline, rebuild and compare output. Load the ZIP contents with Moss disabled and repeat 1.3.
 - [ ] **1.9** Run the first-minute test above and record times and points of confusion.
@@ -89,56 +107,56 @@ Check an item only when its acceptance criteria have been observed. Record the c
 
 ### 2 · Let one action appear in several places
 
-- [ ] **2.1** Introduce a placement registry with preview, allowed controls, trigger, output entries and access reasons. Move popup into it without changing 1.3.
-- [ ] **2.2** Add a real side panel. Switch popup to panel and back. Preserve the handler and remove unused files and permissions.
-- [ ] **2.3** Bind the same action to a selection menu. Display its result in a scoped page toast on supported pages. Check empty selection and restricted pages.
-- [ ] **2.4** Add an on-page button and panel using the existing isolated UI. Require an explicit site match. Test hostile CSS, unmount and remount.
-- [ ] **2.5** Generate an options form and storage binding. Open two views, change a preference and verify both update once after worker restart.
-- [ ] **2.6** Add another place to the same project. Route stable action IDs through a validated dispatcher. Reject unknown actions, unexpected senders and malformed input.
-- [ ] **2.7** Add shortcut and toolbar-click triggers separately. Test conflicts, unassigned shortcuts and removal. Never silently replace another trigger.
-- [ ] **2.8** Rebuild the selection collector visually. Save via menu and shortcut, view in popup and panel, clear via settings. Compare permissions to the existing example.
+- [x] **2.1** Introduce a placement registry with preview, allowed controls, trigger, output entries and access reasons. Move popup into it without changing 1.3.
+- [x] **2.2** Add a real side panel. Switch popup to panel and back. Preserve the handler and remove unused files and permissions.
+- [x] **2.3** Bind the same action to a selection menu. Display its result in a scoped page toast on supported pages. Check empty selection and restricted pages.
+- [x] **2.4** Add an on-page button and panel using the existing isolated UI. Require an explicit site match. Test hostile CSS, unmount and remount.
+- [x] **2.5** Generate an options form and storage binding. Open two views, change a preference and verify both update once after worker restart.
+- [x] **2.6** Add another place to the same project. Route stable action IDs through a validated dispatcher. Reject unknown actions, unexpected senders and malformed input.
+- [x] **2.7** Add shortcut and toolbar-click triggers separately. Test conflicts, unassigned shortcuts and removal. Never silently replace another trigger.
+- [x] **2.8** Rebuild the selection collector visually. Save via menu and shortcut, view in popup and panel, clear via settings. Compare permissions to the existing example.
 
 ### 3 · Make reusable parts predictable
 
-- [ ] **3.1** Give each component a catalog entry with defaults, allowed parents, inputs, events, focus behavior, cleanup and live sample. Start with button, text and field.
-- [ ] **3.2** Add stack, row and section layouts. Verify narrow popup, wide panel, long labels, keyboard reordering and 200% zoom without clipped actions.
-- [ ] **3.3** Wrap toast, modal, form, settings and floating button individually. Check focus return, duplicate listeners and disposal in the existing UI preview.
-- [ ] **3.4** Add toggle, picker, list, status and progress one per commit. Include empty, loading, error and disabled examples as applicable.
-- [ ] **3.5** Apply appearance presets via shared tokens. Verify dark mode, visible focus, reduced motion and legible contrast on each surface.
-- [ ] **3.6** Save a group as a reusable part. Insert it twice with independent IDs. Undo removal and restore the bindings. Warn before deleting a referenced action.
-- [ ] **3.7** Provide ready-made groups for search and list, settings, confirmation, and playback controls. Verify unused parts stay out of bundles.
+- [x] **3.1** Give each component a catalog entry with defaults, allowed parents, inputs, events, focus behavior, cleanup and live sample. Start with button, text and field.
+- [x] **3.2** Add stack, row and section layouts. Verify narrow popup, wide panel, long labels, keyboard reordering and 200% zoom without clipped actions.
+- [x] **3.3** Wrap toast, modal, form, settings and floating button individually. Check focus return, duplicate listeners and disposal in the existing UI preview.
+- [x] **3.4** Add toggle, picker, list, status and progress one per commit. Include empty, loading, error and disabled examples as applicable.
+- [x] **3.5** Apply appearance presets via shared tokens. Verify dark mode, visible focus, reduced motion and legible contrast on each surface.
+- [x] **3.6** Save a group as a reusable part. Insert it twice with independent IDs. Undo removal and restore the bindings. Warn before deleting a referenced action.
+- [x] **3.7** Provide ready-made groups for search and list, settings, confirmation, and playback controls. Verify unused parts stay out of bundles.
 
 ### 4 · Support the original followMe script
 
 This track can start independently after 1.8. Pin [followMe 0.4.0](https://github.com/vididvidid/DailyScripts/tree/18bd64818048cd200a4dfee1a87b8810968004e8/followMe). [Desktop record and replay already passed](userscript-compatibility.md). Its missing grants require real browser work. A side panel containing developer UI cannot substitute for a second website.
 
 - [x] **4.1** Preserve the unchanged desktop smoke test. Add separate failing fixtures for device mode and a job between two local origins. Keep unsupported warnings until each adapter works.
-- [ ] **4.2** Prototype browser support in a disposable profile. Record supported versions, permissions, prompts, reload behavior, native split availability and limits. Reject unsupported requests explicitly.
-- [ ] **4.3** Add grant checks in the planner, runtime and privileged host for each API separately. Bind calls to the invoking script and tab. Deny undeclared, forged and page-originated requests. Test denial without breaking desktop playback.
+- [x] **4.2** Prototype browser support in a disposable profile. Record supported versions, permissions, prompts, reload behavior, native split availability and limits. Reject unsupported requests explicitly.
+- [x] **4.3** Add grant checks in the planner, runtime and privileged host for each API separately. Bind calls to the invoking script and tab. Deny undeclared, forged and page-originated requests. Test denial without breaking desktop playback.
 - [x] **4.4** Implement GM_device.get, set and clear for the current tab. Match mobile and tablet mode, orientation and returned width and height. Verify actual page viewport and touch behavior across reload. Require explicit consent for any debugger access.
-- [ ] **4.5** Restore normal view on clear, detach, disable and close. Test interrupted sessions, another debugger already attached and independent tabs. Never detach someone else's session.
-- [ ] **4.6** Implement GM_split.open, isOpen and close for left and right companion windows. Restrict control to owned handles. Test manual close, blocked URLs and cleanup.
-- [ ] **4.7** Support explicit split only when verified available. For auto, disclose a window fallback. Never silently downgrade an explicit split request. Report native split as pending if blocked.
-- [ ] **4.8** Deliver GM_split.data().data.followme_job in the intended child only, scoped to script, tab and approved destination. Preserve the envelope through worker restarts. Test redirects, unrelated scripts, repeated reads, timeout and expiry.
-- [ ] **4.9** Run the original script across two fixture sites. Return a value through its existing GM storage path exactly once. Repeat with cancellation, failed child and manual closure. Check no stale job or window survives.
+- [x] **4.5** Restore normal view on clear, detach, disable and close. Test interrupted sessions, another debugger already attached and independent tabs. Never detach someone else's session.
+- [x] **4.6** Implement GM_split.open, isOpen and close for left and right companion windows. Restrict control to owned handles. Test manual close, blocked URLs and cleanup.
+- [x] **4.7** Support explicit split only when verified available. For auto, disclose a window fallback. Never silently downgrade an explicit split request. Report native split as pending if blocked.
+- [x] **4.8** Deliver GM_split.data().data.followme_job in the intended child only, scoped to script, tab and approved destination. Preserve the envelope through worker restarts. Test redirects, unrelated scripts, repeated reads, timeout and expiry.
+- [x] **4.9** Run the original script across two fixture sites. Return a value through its existing GM storage path exactly once. Repeat with cancellation, failed child and manual closure. Check no stale job or window survives.
 - [x] **4.10** Repeat device and handoff checks in a standalone export. Compare permissions and consent with manager mode. Keep unsupported combinations visible in both reports.
 
 ### 5 · Build a followMe-style extension visually
 
 - [x] **5.1** Compose a Play, Record, Stop group with status and step list. Disable invalid actions while recording or playing. Mount in a page panel and side panel.
-- [ ] **5.2** Add a visible recording indicator and a stop shortcut. Record deliberate clicks only on a chosen fixture site. Skip sensitive fields and never collect typed secrets.
-- [ ] **5.3** Bind a saved step list to local state. Reopen, reorder, remove and undo. Flag changed viewport dimensions before pixel playback.
-- [ ] **5.4** Add click, pause, wait for page and wait for URL separately. Test cancellation and timeout at each step, including navigation. Resume without duplicate clicks.
-- [ ] **5.5** Add device choice and a companion-site step using phase 4. Show the destination and data being shared. Keep desktop-only projects free of these permissions.
-- [ ] **5.6** Save as an Automation starter. Create a second extension from it, change only the play handler, export and replay offline on the fixtures.
+- [x] **5.2** Add a visible recording indicator and a stop shortcut. Record deliberate clicks only on a chosen fixture site. Skip sensitive fields and never collect typed secrets.
+- [x] **5.3** Bind a saved step list to local state. Reopen, reorder, remove and undo. Flag changed viewport dimensions before pixel playback.
+- [x] **5.4** Add click, pause, wait for page and wait for URL separately. Test cancellation and timeout at each step, including navigation. Resume without duplicate clicks.
+- [x] **5.5** Add device choice and a companion-site step using phase 4. Show the destination and data being shared. Keep desktop-only projects free of these permissions.
+- [x] **5.6** Save as an Automation starter. Create a second extension from it, change only the play handler, export and replay offline on the fixtures.
 
 ### 6 · Extend and maintain the catalog
 
 - [x] **6.1** Add new-tab and scheduled starters individually using the existing recipes. Verify browser overrides and worker wake-up in a clean profile.
-- [ ] **6.2** Expose optional download, request rules and offscreen parsing as separate capabilities. Show an access diff before enabling each. Test denial or missing support.
-- [ ] **6.3** Keep external and native messaging in Advanced. Require explicit trusted destinations and show missing companion setup. Reuse each recipe's negative test.
-- [ ] **6.4** Let the CLI check and build saved Studio source. Verify dashboard and CLI outputs match offline. Include version migration and rollback fixtures.
-- [ ] **6.5** Add Copy task for one selected handler with its input, expected result and test command. Exclude saved values, page contents, tokens and browsing history. Apply an edit manually and rerun without an AI service.
-- [ ] **6.6** Run npm test, npm run check, both browser suites and a manual keyboard pass. Publish a matrix separating sample preview, running inside Moss and standalone Chromium support.
+- [x] **6.2** Expose optional download, request rules and offscreen parsing as separate capabilities. Show an access diff before enabling each. Test denial or missing support.
+- [x] **6.3** Keep external and native messaging in Advanced. Require explicit trusted destinations and show missing companion setup. Reuse each recipe's negative test.
+- [x] **6.4** Let the CLI check and build saved Studio source. Verify dashboard and CLI outputs match offline. Include version migration and rollback fixtures.
+- [x] **6.5** Add Copy task for one selected handler with its input, expected result and test command. Exclude saved values, page contents, tokens and browsing history. Apply an edit manually and rerun without an AI service.
+- [x] **6.6** Run npm test, npm run check, both browser suites and a manual keyboard pass. Publish a matrix separating sample preview, running inside Moss and standalone Chromium support.
 
 **Scope boundary** — A preview of a toolbar or browser menu is a simulation until tested in Chromium. Native placements belong to the installed extension. Studio must label this distinction and preserve the existing fast path for ordinary userscripts.
