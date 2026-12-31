@@ -1,0 +1,14 @@
+{
+    "version": 1,
+    "manifest": {
+        "manifest_version": 3,
+        "name": "Moss Tab Session",
+        "version": "1.0.0",
+        "permissions": ["tabs", "storage", "sidePanel"],
+        "side_panel": {"default_path": "panel.html"}
+    },
+    "entries": [
+        {"role":"popup","source":"panel.html","output":"panel.html"},
+        {"role":"asset","source":"panel.js","output":"panel.js"}
+    ]
+}
