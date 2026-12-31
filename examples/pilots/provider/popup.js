@@ -40,6 +40,9 @@ document.getElementById('translate').onclick = async function () {
     } finally {
         if (current === request) {
             current = null;
+            if (document.activeElement === cancel) {
+                document.getElementById('translate').focus();
+            }
             cancel.disabled = true;
         }
     }
