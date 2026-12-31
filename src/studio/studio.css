@@ -53,7 +53,7 @@ body > main { display: grid; grid-template-columns: minmax(0,1fr) minmax(360px,4
 .preview-heading select:focus-visible { outline-offset: -3px; }
 .preview-heading select { background: var(--bg); width: auto; max-width: 62%; }
 .canvas { display: grid; justify-items: center; align-items: center; padding: 32px; margin-top: 16px; min-height: 364px; border-radius: 28px; background: color-mix(in srgb, var(--accent) 8%,var(--bg-2)); }
-#preview { width: 100%; max-width: 336px; min-width: 0; border-radius: 20px; padding: 24px; box-shadow: var(--shadow); background: var(--bg); }
+#preview { width: 100%; max-width: 336px; min-width: 0; border-radius: 20px; padding: 24px; box-shadow: var(--shadow); background: light-dark(white,#1c1c1e); }
 #preview[data-place=panel] { max-width: 360px; min-height: 360px; justify-self: end; }
 #preview[data-place=page] { max-width: 352px; align-self: end; justify-self: end; }
 #preview:is([data-place=newtab],[data-place=options]) { max-width: none; }

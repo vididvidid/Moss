@@ -28,13 +28,15 @@ code { font: 13px var(--mono); background: var(--bg-2); padding: 2px 4px; border
 .tree .leaf { display: flex; align-items: center; gap: 8px; padding: 4px 8px 4px 0; min-height: 40px; border-radius: 10px; cursor: pointer; }
 .tree .leaf:hover, .tree details > summary:hover { background: var(--hover); }
 .tree .leaf.selected { background: var(--accent-fill); color: var(--accent-fg); }
+.tree .leaf:has(.open-item) { padding-block: 2px; gap: 4px; }
 .tree .leaf .label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tree .mode { display: none; }
-.tree .dot { width: 24px; height: 32px; display: grid; place-content: center; flex: none; }
+.tree .open-item { display: flex; gap: 8px; align-items: center; flex: 1; min-width: 0; text-align: start; min-height: 36px; }
+.tree .dot { width: 28px; height: 36px; display: grid; place-content: center; flex: none; }
 .tree .dot::after { content: ""; width: 10px; height: 10px; border: 1px solid currentColor; border-radius: 50%; }
 .tree .dot.on::after { background: var(--positive); border-color: transparent; }
 .tree .selected .dot.on::after { background: currentColor; }
-.tree .dot:hover::after { outline: 2px solid currentColor; outline-offset: 2px; }
+.tree .dot:is(:hover,:focus-visible)::after { outline: 2px solid currentColor; outline-offset: 2px; }
 .tree .warn { color: var(--danger); }
 .tree .empty { color: var(--muted); padding: 4px 8px; }
 .tree .icon { width: 16px; height: 16px; object-fit: contain; }
@@ -146,7 +148,7 @@ dialog::backdrop { background: rgba(10, 14, 8, .45); }
 .export label.check { flex-direction: row; align-items: center; gap: 8px; font-weight: normal; }
 .export label.check input { width: auto; }
 
-.toasts { position: fixed; bottom: 16px; right: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 10; }
+.toasts { max-width: calc(100vw - 32px); overflow-wrap: anywhere; position: fixed; bottom: 16px; right: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 10; }
 .toast { background: var(--bg); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: var(--radius); padding: 8px 14px; box-shadow: 0 8px 24px rgba(0,0,0,.15); max-width: 420px; white-space: pre-wrap; }
 .toast.error { border-left-color: var(--danger); }
 
@@ -222,4 +224,10 @@ dialog .col, .source-box input[type=text] { min-width: 0; overflow-wrap: anywher
     .starters a { background: var(--bg-2); padding: 12px 16px; }
     .starters { margin: 16px 0; gap: 8px; }
     .tabs { flex: none; }
+    .feature-table { grid-template-columns: minmax(0,1fr) auto; overflow-wrap: anywhere; }
+    .feature-table .hint { grid-column: 1/-1; }
+    .form-grid > *, .kv > * { min-width: 0; overflow-wrap: anywhere; }
+}
+@media (pointer: coarse) {
+    .tree .dot, .tree .open-item, .actions summary { min-width: 44px; min-height: 44px; }
 }

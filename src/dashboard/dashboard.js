@@ -317,26 +317,24 @@ function is_selected(kind, id) {
 function script_leaf(s) {
     const sync_errors = app.status.sync_status ? app.status.sync_status.errors || {} : {};
     const mode = mode_of(s, s.meta);
-    return h('div', {
-        tabindex: '0', role: 'button',
-        class: `leaf${is_selected('script', s.id) ? ' selected' : ''}`,
-        title: s.meta.description,
-        on_click: function () {
-            select('script', s.id);
-        },
-    },
-    h('span', {
+    const name = s.meta.name || '(unnamed)';
+    return h('div', { class: `leaf${is_selected('script', s.id) ? ' selected' : ''}` },
+    h('button', {
         class: `dot${s.enabled ? ' on' : ''}`,
+        role: 'switch', 'aria-checked': String(!!s.enabled), 'aria-label': name,
         title: s.enabled ? 'Enabled — click to disable' : 'Disabled — click to enable',
-        on_click: function (event) {
-            event.stopPropagation();
+        on_click: function () {
             set_script_enabled(s.id, !s.enabled);
         },
     }),
+    h('button', {
+        class: 'open-item', title: s.meta.description, 'aria-current': String(is_selected('script', s.id)),
+        on_click: function () { select('script', s.id); },
+    },
     /^(https:|data:image\/)/.test(s.meta.icon) ? h('img', { class: 'icon', src: s.meta.icon, alt: '', referrerpolicy: 'no-referrer' }) : null,
-    h('span', { class: 'label' }, s.meta.name || '(unnamed)'),
+    h('span', { class: 'label' }, name),
     sync_errors[s.id] ? h('span', { class: 'warn', title: sync_errors[s.id] }, '⚠') : null,
-    h('span', { class: 'mode' }, mode));
+    h('span', { class: 'mode' }, mode)));
 }
 
 /*
@@ -565,6 +563,7 @@ function render_toolbar() {
  */
 function render_tabs() {
     for (const button of $('tabs').querySelectorAll('button')) {
+        button.ariaPressed = String(button.dataset.tab === app.tab);
         button.classList.toggle('active', button.dataset.tab === app.tab);
     }
     for (const pane of document.querySelectorAll('[data-pane]')) {
@@ -1759,7 +1758,8 @@ async function render_options() {
                 set_option(def.key, value);
             });
         }
-        rows.push(h('label', null, def.label), h('div', null, input, def.help ? h('div', { class: 'hint' }, def.help) : null));
+        input.id = 'option-' + def.key;
+        rows.push(h('label', { for: input.id }, def.label), h('div', null, input, def.help ? h('div', { class: 'hint' }, def.help) : null));
     }
     $('options').replaceChildren(...rows);
     $('options-source').replaceChildren(source_box(current()));

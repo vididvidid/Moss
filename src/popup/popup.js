@@ -98,7 +98,7 @@ function status(message = '') {
     } else if (reload_needed) {
         notice.append('Changes saved.', control('Reload this tab', '', reload));
     } else if (state.user_scripts === false && view === 'site' && library.order.length) {
-        notice.append('Allow user scripts to run page tools.', control('Open settings', '', async function () {
+        notice.append('Page tools need Allow User Scripts.', control('Open settings', '', async function () {
             await chrome.tabs.create({ url: 'chrome://extensions/?id=' + chrome.runtime.id });
         }));
     }
@@ -387,6 +387,7 @@ function tools_page(area, ids) {
             area.append(grid(library.pins, true));
         }
         if (!ids.length && !library.pins.length) {
+            area.replaceChildren();
             area.append(element('h1', 'empty', site_url ? 'Nothing here yet' : 'Open a website'),
                 element('p', '', site_url ? 'Add a tool for this site or browse your library.' : 'Page tools need an ordinary web page. Your library is still available.'),
                 control(site_url ? 'Create for this site' : 'Browse extensions', 'btn primary', function () { navigate(site_url ? 'create' : 'all'); }));
@@ -613,13 +614,16 @@ async function main() {
             }));
     });
     for (const item of document.querySelectorAll('nav button')) {
+        item.disabled = false;
         item.addEventListener('click', function () { navigate(item.dataset.view); });
     }
+    screen_area.ariaBusy = 'false';
     document.addEventListener('keydown', keyboard);
     render();
 }
 
 main().catch(function () {
-    screen_area.replaceChildren(element('p', 'empty', 'Couldn’t open your library. Your saved scripts are still available in Moss.'),
+    screen_area.ariaBusy = 'false';
+    screen_area.replaceChildren(element('p', 'empty', 'Couldn’t open your library. Try again or open the Moss dashboard.'),
         control('Retry', 'btn primary', function () { location.reload(); }));
 });

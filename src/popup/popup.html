@@ -11,11 +11,11 @@
   <button id="pause" hidden></button>
 </header>
 <nav class="segments" aria-label="Moss views">
-  <button data-view="site" aria-pressed="true">On this site</button>
-  <button data-view="all" aria-pressed="false">All extensions</button>
-  <button data-view="create" aria-pressed="false">Create</button>
+  <button disabled data-view="site" aria-pressed="true">On this site</button>
+  <button disabled data-view="all" aria-pressed="false">All extensions</button>
+  <button disabled data-view="create" aria-pressed="false">Create</button>
 </nav>
 <div id="notice" role="status" hidden></div>
-<main id="screen"><p>Opening your library…</p></main>
+<main id="screen" aria-busy="true"><p>Opening your library…</p></main>
 <script type="module" src="popup.js"></script>
 </html>

@@ -99,9 +99,8 @@ function load_draft(id) {
         }
         // Keep incomplete changes such as an empty name or a site rule without a URL.
         const base = validate_studio(structuredClone(STARTER));
-        const fields = [...FIELDS, 'sample'];
         const partial = {};
-        for (const field of fields) {
+        for (const field of FIELDS) {
             if (typeof parsed[field] === 'string') {
                 partial[field] = parsed[field];
             }
@@ -196,7 +195,6 @@ function refresh(refresh_preview = true) {
     const recorder = draft.kind === 'recorder';
     by_id('automation').hidden = !recorder;
     by_id('appearance').hidden = recorder;
-    by_id('starter-description').textContent = 'A starter replaces this draft. Undo brings it back.';
     const labels = [];
     for (const id of draft.places) {
         labels.push(PLACES[id]);
@@ -710,6 +708,10 @@ function install_groups() {
  * start() -> wire the local Studio editor
  */
 function start() {
+    chrome.storage.local.get('settings').then(function (stored) {
+        const settings = stored.settings || {};
+        document.documentElement.dataset.theme = settings['editor.theme'] || 'auto';
+    });
     for (const item of document.querySelectorAll('[data-glyph]')) {
         item.prepend(glyph(item.dataset.glyph));
     }

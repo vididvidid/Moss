@@ -106,7 +106,7 @@ export const SETTINGS = [
     { section: 'Editor', key: 'editor.font_size', label: 'Font size', type: 'number', default: 13 },
     { section: 'Editor', key: 'editor.tab_size', label: 'Tab width', type: 'number', default: 4 },
     { section: 'Editor', key: 'editor.wrap', label: 'Wrap long lines', type: 'checkbox', default: false },
-    { section: 'Editor', key: 'editor.theme', label: 'Dashboard theme', type: 'select', options: ['auto', 'light', 'dark'], default: 'auto' },
+    { section: 'Editor', key: 'editor.theme', label: 'Moss theme', type: 'select', options: ['auto', 'light', 'dark'], default: 'auto' },
     { section: 'Editor', key: 'editor.highlight', label: 'Colour the code (syntax highlighting)', type: 'checkbox', default: true },
     { section: 'Editor', key: 'editor.format_on_save', label: 'Auto-format when saving', type: 'checkbox', default: false,
         help: 'The Format button and Alt+Shift+F format at any time.' },

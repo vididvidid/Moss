@@ -8,12 +8,13 @@ button:where(:enabled:hover):not(.primary,[aria-pressed=true]) { background: var
 #pause { flex: none; gap: 4px; }
 nav.segments button { padding-inline: 4px; color: var(--fg); font-size: 13px; }
 main, #results { display: flex; flex-direction: column; }
-main { min-height: 320px; padding-top: 16px; }
+main { min-height: 224px; padding-top: 16px; }
+main:has(.back), main:has(.line) { min-height: 340px; }
 main:has(.pager), main:has(.folders), main:has(.search) { min-height: 392px; }
 p { margin: 4px 0 12px; color: var(--muted); overflow-wrap: anywhere; }
 h1 { font-size: 20px; margin: 4px 0 8px; }
-#notice { color: var(--accent); margin-top: 12px; overflow-wrap: anywhere; }
-#notice button { margin-inline-start: 8px; text-decoration: underline; }
+#notice { display: flex; align-items: center; justify-content: space-between; font-size: 13px; line-height: 18px; color: var(--muted); background: var(--bg-2); border-radius: 12px; margin-top: 12px; padding: 8px 12px; overflow-wrap: anywhere; }
+#notice button { flex: none; margin-inline-start: 8px; font-weight: 600; }
 .grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px 4px; }
 .tile { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px 0; color: var(--fg); font-size: 13px; line-height: 16px; border-radius: 16px; }
 .tile .caption { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
@@ -47,10 +48,13 @@ h1 { font-size: 20px; margin: 4px 0 8px; }
 .line small { display: block; color: var(--muted); font-size: 13px; }
 .heading { gap: 16px; margin: 8px 0 16px; }
 .heading h1 { margin: 0; }
+h1, .btn, #host { overflow-wrap: anywhere; }
 .heading p { margin: 4px 0 0; font-size: 13px; }
 .back { align-self: start; margin-top: -12px; }
 main > .btn { margin-top: 8px; min-height: 44px; }
-.empty { padding: 24px 8px 12px; }
+.empty { padding: 16px 0 0; }
+.search:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+.search input:focus-visible { outline: none; }
 .btn:last-child { margin-bottom: 4px; }
 @media (max-width: 339px) {
     body { padding: 8px; }
