@@ -383,6 +383,21 @@ function refresh_actions() {
     by_id('extra-label-field').hidden = action.id === PRIMARY_ACTION;
     by_id('remove-action').hidden = action.id === PRIMARY_ACTION;
     by_id('add-action').disabled = actions.length >= MAX_ACTIONS;
+    const uses = [];
+    for (const place of draft.places) {
+        if ((draft.bindings[place] || PRIMARY_ACTION) === action.id) {
+            uses.push(PLACES[place]);
+        }
+    }
+    for (const block of draft.layout) {
+        if (block.type === 'action_button' && block.action === action.id) {
+            uses.push(block.text);
+        }
+    }
+    if (draft.capabilities.includes('external') && (draft.bindings.external || PRIMARY_ACTION) === action.id) {
+        uses.push('Website messages');
+    }
+    by_id('action-uses').textContent = uses.length ? 'Used by · ' + uses.join(', ') : 'No controls use this action yet.';
     const bindings = by_id('bindings');
     bindings.replaceChildren();
     if (actions.length < 2) {
