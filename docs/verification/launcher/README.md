@@ -16,6 +16,25 @@ used the no-reload preference.
 
 All scripted checks passed. The human comparison still needs participants.
 
+A separate Chrome run measured each operation after opening the list. Locate
+measures the time to find the final exact label and scroll it into view.
+Command measures a pointer click through the fixture's first observed
+update. Pause measures a pointer click through the visible banner and
+stored off state. Browser scheduling and automation delays are included.
+
+| Tools | Locate | Command | Pause | Scripted failures |
+| --- | --- | --- | --- | --- |
+| 0 | — | — | 59 ms | 0 |
+| 2 | 60 ms | 2031 ms | 1798 ms | 0 |
+| 9 | 48 ms | 1053 ms | 2020 ms | 0 |
+| 20 | 47 ms | 2065 ms | 1771 ms | 0 |
+| 100 | 60 ms | 2063 ms | 1717 ms | 0 |
+
+Each populated trial found exactly one target and observed one command
+effect. Each trial paused and resumed successfully. These measurements
+describe one automation run. Participant time, wrong choices and assistance
+are measured by the separate L10 comparison.
+
 The grid retained its remaining favorite after a restart and a script
 removal. A restricted tab showed the favorite as unavailable. Back cancelled
 a pin replacement, and unpinning kept the script installed. Keyboard paging
