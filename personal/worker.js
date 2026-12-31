@@ -91,7 +91,16 @@ chrome.runtime.onMessage.addListener(function (message, sender, respond) {
             if (!pending || pending.origin !== message.origin || new URL(tab.url).origin !== pending.origin) {
                 throw new Error('The page changed.');
             }
-            await chrome.scripting.executeScript({ target: { tabId: tab.id, documentIds: [pending.documentId] }, func: function () { return true; } });
+            const [result] = await chrome.scripting.executeScript({
+                target: { tabId: tab.id, documentIds: [pending.documentId] },
+                func: function (kind) {
+                    return Boolean(globalThis.moss_target(kind));
+                },
+                args: [pending.kind],
+            });
+            if (!result.result) {
+                throw new Error('This section changed. Choose again.');
+            }
             await save({ url: tab.url, frameId: 0 }, pending.kind);
             await chrome.storage.session.remove(key);
         }).then(function () {

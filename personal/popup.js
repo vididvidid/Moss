@@ -52,6 +52,22 @@ async function show_rules() {
     for (const rule of rules) {
         const title = document.createElement('p');
         title.textContent = rule.name + (rule.enabled ? '' : ' · Paused');
+        if (rule.enabled) {
+            try {
+                const [match] = await chrome.scripting.executeScript({
+                    target: { tabId: tab.id },
+                    func: function (kind) {
+                        return typeof globalThis.moss_target === 'function' && Boolean(globalThis.moss_target(kind));
+                    },
+                    args: [rule.kind],
+                });
+                if (!match.result) {
+                    title.textContent += ' · Section changed. Choose again.';
+                }
+            } catch (error) {
+                title.textContent += ' · Check site access';
+            }
+        }
         list.append(title);
         const editor = document.createElement('details');
         const summary = document.createElement('summary');
