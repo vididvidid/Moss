@@ -239,6 +239,12 @@ async function smoke_launcher(temp, origin) {
         await switcher.locator('[data-view=all]').click();
         const search = switcher.getByRole('searchbox');
         await search.click();
+        await search.fill('Tool');
+        await switcher.locator('#tool-tool0').waitFor();
+        await switcher.getByRole('button', { name: 'Next page' }).click();
+        await switcher.locator('#tool-tool0').waitFor({ state: 'detached' });
+        await switcher.getByRole('button', { name: 'Previous page' }).click();
+        await switcher.locator('#tool-tool0').waitFor();
         await search.fill('Tool 19');
         const tile = switcher.locator('#tool-tool19');
         assert.equal(await tile.locator('.icon img').count(), 0);
@@ -276,6 +282,24 @@ async function smoke_launcher(temp, origin) {
             const pins = (await chrome.storage.local.get('launcher')).launcher.pins;
             return pins.length === 3 && pins.includes('tool7') && !pins.includes('tool19');
         });
+        const resume = switcher.getByRole('button', { name: 'Resume all', exact: true });
+        await resume.click();
+        await switcher.getByRole('heading', { name: 'Resume all Moss scripts?' }).waitFor();
+        await switcher.locator('.back').click();
+        assert.equal(await dashboard.evaluate(async function () {
+            return (await chrome.storage.local.get('moss_enabled')).moss_enabled;
+        }), false);
+        await resume.click();
+        await switcher.getByRole('button', { name: 'Resume all without reloading' }).click();
+        await dashboard.waitForFunction(async function () {
+            return (await chrome.storage.local.get('moss_enabled')).moss_enabled === true;
+        });
+        assert.equal(await other.locator('input').inputValue(), 'Synthetic unsaved text');
+        await switcher.getByRole('button', { name: 'Create', exact: true }).click();
+        await switcher.getByRole('button', { name: /Hide something/ }).click();
+        await switcher.getByText('Open a website to create this tool.').waitFor();
+        await switcher.locator('.back').click();
+        await switcher.getByRole('button', { name: /Hide something/ }).waitFor();
     } finally {
         await context.close();
     }

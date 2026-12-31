@@ -40,3 +40,9 @@ The same narrow layout accepted pointer clicks to unpin a favorite and add
 it back. With the dock full, Back cancelled a replacement and left the
 candidate unpinned. Selecting a replacement in the next attempt kept all
 three slots filled and updated the stored favorites.
+
+Pointer clicks also paged forward and back through search results. Cancelling
+Resume kept Moss paused. Confirming Resume without reloading kept an unsaved
+fixture field intact. On the extension page, Create → Hide something explained
+that the action needs a website, and Back returned to the Create choices.
+The native popup fixture separately installs that recipe on a fixture site.
