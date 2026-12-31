@@ -207,6 +207,26 @@ async function smoke_launcher(temp, origin) {
         await site.reload();
         await site.locator('section.comments').waitFor({ state: 'hidden', timeout: 5000 });
         assert.equal(await site.locator('article').isVisible(), true);
+        const other = await context.newPage();
+        await other.goto(origin + '/recorder.html');
+        await other.locator('input').fill('Synthetic unsaved text');
+        await dashboard.evaluate(async function () {
+            await chrome.storage.local.set({ settings: { 'general.on_switch': 'all' } });
+            await chrome.runtime.sendMessage({ type: 'sync.wait' });
+        });
+        const switcher = await context.newPage();
+        await switcher.goto(new URL('popup/popup.html', worker.url()).href);
+        await switcher.locator('#pause').click();
+        await switcher.getByText(/2 matching tabs/).waitFor({ timeout: 5000 });
+        await switcher.getByRole('button', { name: 'Pause all without reloading' }).click();
+        await dashboard.waitForFunction(async function () {
+            return (await chrome.storage.local.get('moss_enabled')).moss_enabled === false;
+        });
+        await dashboard.evaluate(function () { return chrome.runtime.sendMessage({ type: 'sync.wait' }); });
+        assert.equal(await other.locator('input').inputValue(), 'Synthetic unsaved text');
+        assert.equal(await dashboard.evaluate(async function () {
+            return (await chrome.storage.local.get('settings')).settings['general.on_switch'];
+        }), 'all');
     } finally {
         await context.close();
     }
