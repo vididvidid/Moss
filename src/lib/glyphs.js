@@ -19,6 +19,8 @@ const PATHS = {
     print: 'M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6ZM17 11h1',
     rotate: 'M4 10A8 8 0 1 1 5 17M4 4v6h6',
     record: 'M9 8l12 5-5 2 3 5-2 1-3-5-3 4ZM4 3l2 2M2 10h3M11 2v3M17 5l-2 2M4 16l2-2',
+    highlight: 'M4 16L16 4l4 4L8 20H4ZM11 9l4 4M13 20h8',
+    translate: 'M2 6h12M8 3v3M12 6Q11 13 3 17M5 10l5 5M12 21l5-12 5 12M14 17h6',
     text: 'M3 6h12M9 6v13M6 19h6M18 10v8M14 14h8',
     clean: 'M10 3Q10 11 3 12q7 1 7 9 1-8 8-9-7-1-8-9M18 3v5M15.5 5.5h5',
     count: 'M8 3L5 21M18 3l-3 18M3 9h18M2 15h18',

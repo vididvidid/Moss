@@ -1,0 +1,37 @@
+'use strict';
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { arrange, inventory, site_recipe } from '../src/popup/library.js';
+import { resolve_settings } from '../src/lib/settings.js';
+import { parse_meta } from '../src/lib/meta.js';
+
+test('Library keeps existing order, stable pins, site eligibility and searchable live commands', function () {
+    const stored = {};
+    for (let i = 0; i < 100; i++) {
+        const site = i < 20 ? 'study' : 'other';
+        const code = '// ==Moss==\n// name: Reading\n// folder: School\n// match: https://' + site + '.example/*\n// ==/Moss==';
+        stored[i] = { id: String(i), enabled: i !== 3, code };
+    }
+    const all = inventory(stored, resolve_settings({}), 'https://study.example/', [{ script_id: '0', caption: 'Speak' }]);
+    const saved = { order: ['5', '4', '5'], pins: ['gone', '0', '0', '1', '2', '4'] };
+    const result = arrange(all, saved, false);
+    assert.equal(result.order.length, 100);
+    assert.equal(result.site.length, 17);
+    assert.deepEqual(result.site.slice(0, 2), ['5', '4']);
+    assert.deepEqual(result.pins, ['0', '1', '2']);
+    assert.equal(result.folders.get('School').length, 100);
+    assert.match(result.lookup.get('0').search, /speak/);
+    assert.equal(arrange(all, saved, true).site.length, 16);
+    assert.equal(result.lookup.get('20').here, false);
+});
+
+test('Reading starters are origin guarded, scoped and omit path and query', function () {
+    for (const kind of ['hide', 'text']) {
+        const code = site_recipe(kind, 'https://study.example:8443/personal?secret');
+        assert.deepEqual(parse_meta(code).meta.match, ['https://study.example/*']);
+        assert.match(code, /location.origin === "https:\/\/study.example:8443"/);
+        assert.doesNotMatch(code, /personal|secret/);
+        assert.throws(function () { site_recipe(kind, 'chrome://extensions/'); });
+    }
+});

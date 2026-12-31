@@ -1036,6 +1036,26 @@ function start() {
     install_layouts();
     install_groups();
     refresh();
+    const params = new URLSearchParams(location.search);
+    const requested = params.get('starter');
+    if (requested && Object.hasOwn(TEMPLATES, requested)) {
+        history.replaceState(null, '', location.pathname);
+        if (projects.length >= 40) {
+            status('Your 40 project slots are full. Your current draft is unchanged.');
+            return;
+        }
+        const current_id = project_id;
+        by_id('new-project').click();
+        if (current_id !== project_id) {
+            const fresh = template_source(requested, STARTER);
+            const site = params.get('site');
+            if (requested === 'recorder' && site && /^https?:\/\/[a-z0-9][a-z0-9.-]*(:[0-9]+)?$/i.test(site)) {
+                fresh.scope = site.replace(/:[0-9]+$/, '') + '/*';
+            }
+            save_draft(validate_studio(fresh), true);
+            by_id('starter-description').textContent = TEMPLATES[requested].description;
+        }
+    }
 }
 
 start();

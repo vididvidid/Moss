@@ -1,46 +1,21 @@
 <!doctype html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <title>Moss</title>
-  <link rel="stylesheet" href="../ui-tokens.css">
-  <link rel="stylesheet" href="popup.css">
-</head>
-<body>
-  <header>
-    <img src="../../icons/icon48.png" alt="" width="20" height="20">
-    <strong>Moss</strong>
-    <span class="spacer"></span>
-    <label class="moss-enabled" title="Switch every script on or off at once. Each script keeps its own toggle.">
-      <input type="checkbox" class="switch" id="moss-enabled"> <span id="moss-enabled-label">On</span></label>
-    <button class="btn ghost" id="open-dashboard" title="Open the dashboard">Dashboard</button>
-  </header>
-  <div id="off-banner" class="banner" hidden>
-    Moss is switched off: no scripts run anywhere.
-  </div>
-  <div id="reload-bar" class="banner" hidden>
-    Reload the page for the change to take effect.
-    <button class="btn primary" id="reload">Reload page</button>
-  </div>
-  <div id="banner" class="banner" hidden>
-    User scripts are switched off for Moss.
-    <button class="btn" id="fix">Turn on "Allow User Scripts"</button>
-  </div>
-  <section>
-    <h2>On this page</h2>
-    <ul id="page-scripts"></ul>
-  </section>
-  <section id="commands-section" hidden>
-    <h2>Commands</h2>
-    <ul id="commands"></ul>
-  </section>
-  <section id="bg-section" hidden>
-    <h2>Background scripts</h2>
-    <ul id="bg-scripts"></ul>
-  </section>
-  <footer>
-    <button class="btn" id="new-here">+ New script for this site</button>
-  </footer>
-  <script type="module" src="popup.js"></script>
-</body>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moss</title>
+<link rel="stylesheet" href="../ui-tokens.css">
+<link rel="stylesheet" href="popup.css">
+<header>
+  <button id="open-dashboard" aria-label="Open Moss dashboard" title="Open Moss dashboard"><img src="../../icons/moss.svg" alt="" width="28" height="28">Moss</button>
+  <span id="host"></span>
+  <button id="pause" hidden></button>
+</header>
+<nav class="segments" aria-label="Moss views">
+  <button data-view="site" aria-pressed="true">On this site</button>
+  <button data-view="all" aria-pressed="false">All extensions</button>
+  <button data-view="create" aria-pressed="false">Create</button>
+</nav>
+<div id="notice" role="status" hidden></div>
+<main id="screen"><p>Opening your library…</p></main>
+<script type="module" src="popup.js"></script>
 </html>

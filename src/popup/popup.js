@@ -1,246 +1,622 @@
 'use strict';
-/*
- * Toolbar popup: scripts on this tab, background scripts, menu commands and errors.
- * Only scripts whose @match / @include / @exclude (plus per-script overrides) cover the
- * tab's address are listed.
- *
- * struct popup {
- *     tab: chrome tab | null;       the active tab
- *     on_toggle: 'reload' | 'button' | 'nothing';   setting popup.on_toggle
- *     settings: resolved settings;
- * }
- */
-import { with_blocked_pages } from '../lib/bundler.js';
-import { parse_meta, url_matches } from '../lib/meta.js';
+
+import { glyph } from '../lib/glyphs.js';
 import { request_permissions_for } from '../lib/permissions.js';
 import { resolve_settings } from '../lib/settings.js';
-import { load_moss_enabled, load_scripts, load_settings_raw, patch_script, save_moss_enabled } from '../lib/store.js';
+import * as store from '../lib/store.js';
+import { arrange, inventory, site_recipe } from './library.js';
 
-const popup = {
-    tab: null,
-    on_toggle: 'reload',
-    settings: resolve_settings({}),
-};
+const screen_area = document.getElementById('screen');
+const notice = document.getElementById('notice');
+const pause = document.getElementById('pause');
+const position_key = 'launcher_position';
+let tab;
+let site_url;
+let settings;
+let enabled;
+let state;
+let library;
+let view = 'site';
+let page = 0;
+let folder = '';
+let query = '';
+let prior = '';
+let reload_needed = false;
 
 /*
- * $(id) -> the element with that id
+ * element(tag, style, label) -> local element with literal text
  */
-function $(id) {
-    return document.getElementById(id);
-}
-
-/*
- * el(tag, class_name, text) -> a new element
- */
-function el(tag, class_name, text) {
+function element(tag, style, label = '') {
     const node = document.createElement(tag);
-    if (class_name) {
-        node.className = class_name;
-    }
-    if (text !== undefined) {
-        node.textContent = text;
-    }
+    node.className = style;
+    node.textContent = label;
     return node;
 }
 
 /*
- * open_dashboard(query) — open the dashboard in a tab and close the popup
+ * control(label, style, run) -> a button with a single in-flight action
  */
-async function open_dashboard(query) {
-    await chrome.tabs.create({ url: chrome.runtime.getURL(`src/dashboard/index.html${query || ''}`) });
+function control(label, style, run) {
+    const item = element('button', style, label);
+    item.addEventListener('click', async function () {
+        if (item.ariaBusy === 'true') {
+            return;
+        }
+        item.ariaBusy = 'true';
+        try {
+            await run();
+        } catch (error) {
+            status(error.message);
+        } finally {
+            item.ariaBusy = 'false';
+        }
+    });
+    return item;
+}
+
+/*
+ * open_page(path) — open a persistent workspace
+ */
+async function open_page(path) {
+    await chrome.tabs.create({ url: chrome.runtime.getURL('src/' + path) });
     window.close();
 }
 
 /*
- * reload_tab() — reload the active tab once the service worker has re-registered scripts
+ * current_tab() -> the original tab if the document is still current
  */
-async function reload_tab() {
-    $('reload-bar').hidden = true;
-    if (popup.tab === null) {
-        return;
+async function current_tab() {
+    const [current] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!tab || !current || tab.id !== current.id || current.url !== tab.url) {
+        throw new Error('The tab changed. Reopen Moss on the page you want.');
     }
-    try {
-        await chrome.runtime.sendMessage({ type: 'sync.wait' });
-    } catch (e) {
-        // worker unreachable: reload anyway, the change is stored
-    }
-    await chrome.tabs.reload(popup.tab.id);
+    return current;
 }
 
 /*
- * after_toggle(affects_page) — what popup.on_toggle says to do after a switch changed.
- * affects_page is false for background scripts, which restart without a reload.
+ * reload() — wait for registration and reload the intended page only
  */
-function after_toggle(affects_page) {
-    if (!affects_page || popup.on_toggle === 'nothing') {
-        return;
+async function reload() {
+    const reply = await chrome.runtime.sendMessage({ type: 'sync.wait' });
+    if (!reply || !reply.ok) {
+        throw new Error('Changes saved. Reopen Moss and reload this tab.');
     }
-    if (popup.on_toggle === 'button') {
-        $('reload-bar').hidden = false;
-        return;
-    }
-    reload_tab();
+    const target = await current_tab();
+    await chrome.tabs.reload(target.id);
+    window.close();
 }
 
 /*
- * mode_of(s) -> the sandbox a script runs in, options first
+ * status(message) — keep the next recovery step visible
  */
-function mode_of(s) {
-    return (s.options && s.options.sandbox) || s.meta.sandbox;
+function status(message = '') {
+    notice.replaceChildren();
+    if (message) {
+        notice.append(message);
+    } else if (!enabled) {
+        notice.append('All Moss scripts are paused.');
+    } else if (reload_needed) {
+        notice.append('Changes saved.', control('Reload this tab', '', reload));
+    } else if (state.user_scripts === false && view === 'site' && library.order.length) {
+        notice.append('Allow user scripts to run page tools.', control('Open settings', '', async function () {
+            await chrome.tabs.create({ url: 'chrome://extensions/?id=' + chrome.runtime.id });
+        }));
+    }
+    notice.hidden = !notice.childNodes.length;
 }
 
 /*
- * script_row(s, status) -> the row for one script (toggle, name, mode, errors)
+ * problem(entry) -> first registration or runtime issue
  */
-function script_row(s, status) {
-    const sync_errors = status.sync_status ? status.sync_status.errors || {} : {};
-    const runtime_errors = status.script_errors || {};
+function problem(entry) {
+    const sync = state.sync_status && state.sync_status.errors;
+    const errors = state.script_errors && state.script_errors[entry.id];
+    return (sync && sync[entry.id]) || (errors && errors.length && errors[0].message) || '';
+}
 
-    const toggle = el('input', 'switch');
-    toggle.type = 'checkbox';
-    toggle.checked = !!s.enabled;
-    toggle.title = s.enabled ? 'Disable' : 'Enable';
-    toggle.addEventListener('change', async function () {
-        if (toggle.checked) {
-            await request_permissions_for(s.code); // first await: keeps the user gesture
+/*
+ * icon(entry, badge) -> local symbol, embedded icon or initial
+ */
+function icon(entry, badge = false) {
+    const box = element('span', 'icon');
+    box.setAttribute('aria-hidden', 'true');
+    let tone = 0;
+    for (const letter of entry.name) {
+        tone = (tone * 31 + letter.codePointAt(0)) % 4;
+    }
+    box.dataset.tone = tone;
+    box.append(entry.symbol ? glyph(entry.symbol) : Array.from(entry.name)[0].toUpperCase());
+    if (entry.meta && /^data:image\/(png|gif|webp|jpeg);base64,/i.test(entry.meta.icon)) {
+        const image = element('img', '');
+        image.alt = '';
+        image.addEventListener('error', function () { image.remove(); });
+        image.src = entry.meta.icon;
+        box.append(image);
+    }
+    if (badge && problem(entry)) {
+        box.append(element('i', 'problem', '!'));
+    }
+    return box;
+}
+
+/*
+ * line(name, symbol, subtitle, run) -> labelled navigation row
+ */
+function line(name, symbol, subtitle, run) {
+    const button = control('', 'line', run);
+    const label = element('span', '', name);
+    if (subtitle) {
+        label.append(element('small', '', subtitle));
+    }
+    button.append(icon({ name, symbol }), label, glyph('next'));
+    return button;
+}
+
+/*
+ * restore() — return to the originating button, folder or search results
+ */
+function restore() {
+    render();
+    const target = document.getElementById(prior) || document.querySelector('nav [aria-pressed=true]');
+    target.focus();
+}
+
+/*
+ * back(run) — replace the current screen with a subpage
+ */
+function back(run = restore) {
+    const button = control('Back', 'back', run);
+    button.prepend(glyph('previous'));
+    screen_area.replaceChildren(button);
+    button.focus();
+}
+
+/*
+ * update_library(pins) — persist local choices without writing to user scripts
+ */
+async function update_library(pins) {
+    const stored = await store.load_scripts();
+    const reply = await chrome.runtime.sendMessage({ type: 'menu.list', tab_id: tab ? tab.id : -1 });
+    const entries = inventory(stored, settings, site_url, reply && reply.ok ? reply.value : []);
+    const saved = (await chrome.storage.local.get('launcher')).launcher || {};
+    library = arrange(entries, { order: saved.order, pins: pins || saved.pins }, settings['popup.hide_disabled']);
+    const next = { pins: library.pins, order: library.order };
+    if (JSON.stringify(saved) !== JSON.stringify(next)) {
+        await chrome.storage.local.set({ launcher: next });
+    }
+}
+
+/*
+ * pin(entry) — offer a deliberate replacement when all three slots are taken
+ */
+async function pin(entry) {
+    const pins = library.pins.slice();
+    const index = pins.indexOf(entry.id);
+    if (index >= 0) {
+        pins.splice(index, 1);
+    } else if (pins.length < 3) {
+        pins.push(entry.id);
+    } else {
+        back(function () { detail(entry); });
+        screen_area.append(element('h1', '', 'Replace a favorite'), element('p', '', 'Choose a shortcut to replace. Both tools stay installed.'));
+        for (const id of pins) {
+            const old = library.lookup.get(id);
+            screen_area.append(line(old.name, old.symbol, '', async function () {
+                pins[pins.indexOf(id)] = entry.id;
+                await update_library(pins);
+                restore();
+            }));
         }
-        await patch_script(s.id, { enabled: toggle.checked });
-        after_toggle(mode_of(s) !== 'extension');
-    });
-
-    const name = el('span', 'name', s.meta.name || '(unnamed)');
-    name.addEventListener('click', function () {
-        open_dashboard(`?id=${s.id}`);
-    });
-    const li = el('li');
-    li.append(toggle, name, el('span', `chip ${mode_of(s)}`, mode_of(s)));
-    if (sync_errors[s.id]) {
-        const warn = el('span', 'error', '⚠');
-        warn.title = sync_errors[s.id];
-        li.append(warn);
+        return;
     }
+    await update_library(pins);
+    restore();
+}
 
-    const errors = runtime_errors[s.id];
-    if (!errors || errors.length === 0) {
-        return li;
+/*
+ * toggle(entry) — enable or disable a script, preserving per-user reload behavior
+ */
+async function toggle(entry) {
+    const on = !entry.script.enabled;
+    if (on && (await request_permissions_for(entry.script.code)).length) {
+        status('Access declined. This tool is still off.');
+        return;
     }
-    // Show the latest runtime error under the script; click to dismiss it.
-    const latest = errors[0];
-    const line = el('div', 'error-line', `⚠ ${latest.message.split('\n')[0]}`);
-    line.title = `${latest.message}\n\nClick to dismiss`;
-    line.addEventListener('click', async function () {
-        await chrome.runtime.sendMessage({ type: 'errors.clear', id: s.id });
-        line.remove();
+    const updated = await store.patch_script(entry.id, { enabled: on });
+    if (!updated) {
+        throw new Error('This tool was removed. Reopen Moss.');
+    }
+    if (entry.here && entry.mode !== 'extension' && settings['popup.on_toggle'] !== 'nothing') {
+        reload_needed = true;
+        if (settings['popup.on_toggle'] === 'reload') {
+            await reload();
+            return;
+        }
+    }
+    await update_library();
+    restore();
+}
+
+/*
+ * run_action(item) — route an explicit command to the original live connection
+ */
+async function run_action(item) {
+    const script = (await store.load_scripts())[item.script_id];
+    if (!script || !script.enabled || !(await store.load_moss_enabled())) {
+        throw new Error('This tool is off. Reopen Moss to check its status.');
+    }
+    await current_tab();
+    const result = await chrome.runtime.sendMessage({ type: 'menu.run', conn: item.conn, id: item.id });
+    if (!result || !result.ok || !result.value) {
+        throw new Error('This command is no longer available. Reopen Moss.');
+    }
+    window.close();
+}
+
+/*
+ * detail(entry) — inspection never enables a script or executes its commands
+ */
+function detail(entry) {
+    back();
+    const heading = element('div', 'heading');
+    const text = element('div', '');
+    const info = entry.here ? entry.folder : 'Unavailable on this page';
+    text.append(element('h1', '', entry.name), element('p', '', info));
+    heading.append(icon(entry), text);
+    screen_area.append(heading);
+    if (entry.meta.description) {
+        screen_area.append(element('p', '', entry.meta.description));
+    }
+    if (problem(entry)) {
+        screen_area.append(element('p', '', String(problem(entry)).split('\n')[0]));
+        if ((state.script_errors || {})[entry.id]) {
+            screen_area.append(control('Dismiss runtime error', '', async function () {
+                await chrome.runtime.sendMessage({ type: 'errors.clear', id: entry.id });
+                delete state.script_errors[entry.id];
+                detail(entry);
+            }));
+        }
+    }
+    if (entry.here && enabled && entry.script.enabled) {
+        for (const action of entry.actions) {
+            screen_area.append(control(action.caption, 'btn', function () { return run_action(action); }));
+        }
+    }
+    const on = entry.script.enabled;
+    if (entry.here && entry.mode !== 'extension' && settings['popup.on_toggle'] === 'reload') {
+        screen_area.append(element('p', '', 'Switching this tool reloads the tab.'));
+    }
+    screen_area.append(
+        control(on ? 'Turn off' : 'Turn on', 'btn' + (on ? '' : ' primary'), function () { return toggle(entry); }),
+        control(library.pins.includes(entry.id) ? 'Unpin' : 'Pin to bottom', 'btn', function () { return pin(entry); }),
+        control('Edit in Moss', 'btn ghost', function () { return open_page('dashboard/index.html?id=' + encodeURIComponent(entry.id)); }),
+    );
+}
+
+/*
+ * remember_page() — retain only the most recent position for this tab and host
+ */
+function remember_page() {
+    if (view === 'site' && tab && site_url) {
+        void chrome.storage.session.set({ [position_key]: { id: tab.id, host: new URL(site_url).host, page } });
+    }
+}
+
+/*
+ * pager(total, redraw) -> bounded position controls
+ */
+function pager(total, redraw) {
+    const area = element('div', 'pager');
+    /*
+     * jump(index) — restore focus on the active page
+     */
+    function jump(index) {
+        page = index;
+        redraw();
+        const target = screen_area.querySelector('[aria-current=true]') || screen_area.querySelector('.pager button:enabled');
+        target.focus();
+    }
+    const prev = control('', '', function () { jump(page - 1); });
+    prev.ariaLabel = 'Previous page';
+    prev.disabled = page === 0;
+    prev.append(glyph('previous'));
+    const next = control('', '', function () { jump(page + 1); });
+    next.ariaLabel = 'Next page';
+    next.disabled = page === total - 1;
+    next.append(glyph('next'));
+    area.append(prev);
+    if (total <= 5) {
+        for (let i = 0; i < total; i++) {
+            const dot = control('', 'dot', function () { jump(i); });
+            dot.ariaLabel = 'Page ' + (i + 1) + ' of ' + total;
+            dot.setAttribute('aria-current', String(page === i));
+            area.append(dot);
+        }
+    } else {
+        const label = element('span', '', (page + 1) + ' of ' + total);
+        label.setAttribute('role', 'status');
+        area.append(label);
+    }
+    area.append(next);
+    return area;
+}
+
+/*
+ * grid(ids, dock) -> up to six tools or three favorites
+ */
+function grid(ids, dock = false) {
+    const area = element('div', dock ? 'grid dock' : 'grid');
+    area.setAttribute('role', 'group');
+    area.ariaLabel = dock ? 'Favorites' : 'Extensions';
+    for (const id of ids) {
+        const entry = library.lookup.get(id);
+        const tile = control('', 'tile', function () {
+            prior = tile.id;
+            detail(entry);
+        });
+        tile.id = 'tool-' + id;
+        const label = element('span', 'caption', entry.name);
+        const suffix = !entry.script.enabled ? 'Off' : (!entry.here ? 'Unavailable here' : '');
+        if (suffix) {
+            label.append(element('small', '', ' · ' + suffix));
+        }
+        tile.title = entry.name + (entry.duplicate ? ' · ' + entry.folder + ' · ' + id : '');
+        tile.ariaLabel = tile.title + (suffix ? ', ' + suffix : '') + (problem(entry) ? ', needs attention' : '');
+        tile.append(icon(entry, true), label);
+        area.append(tile);
+    }
+    return area;
+}
+
+/*
+ * tools_page(area, ids) — clamp the page after every search or pin change
+ */
+function tools_page(area, ids) {
+    const total = Math.ceil(ids.length / 6);
+    page = Math.max(0, Math.min(page, total - 1));
+    area.replaceChildren(grid(ids.slice(page * 6, page * 6 + 6)));
+    if (total > 1) {
+        area.append(pager(total, function () { tools_page(area, ids); }));
+    }
+    if (view === 'site') {
+        remember_page();
+        if (library.pins.length) {
+            area.append(grid(library.pins, true));
+        }
+        if (!ids.length && !library.pins.length) {
+            area.append(element('h1', 'empty', site_url ? 'Nothing here yet' : 'Open a website'),
+                element('p', '', site_url ? 'Add a tool for this site or browse your library.' : 'Page tools need an ordinary web page. Your library is still available.'),
+                control(site_url ? 'Create for this site' : 'Browse extensions', 'btn primary', function () { navigate(site_url ? 'create' : 'all'); }));
+        }
+    } else if (!ids.length) {
+        area.append(element('p', 'empty', 'No matches. Try another name or folder.'));
+    }
+}
+
+/*
+ * library_view() — filter the full local inventory while retaining search focus
+ */
+function library_view() {
+    const results = element('div', '');
+    results.id = 'results';
+    if (folder) {
+        back(function () {
+            const index = [...library.folders.keys()].indexOf(folder);
+            page = Math.floor(index / 4);
+            folder = '';
+            render();
+            const card = screen_area.querySelectorAll('.folder')[index % 4];
+            if (card) {
+                card.focus();
+            }
+        });
+        screen_area.append(element('h1', '', folder), results);
+        tools_page(results, library.folders.get(folder) || []);
+        return;
+    }
+    const label = element('label', 'search');
+    const input = element('input', '');
+    input.type = 'search';
+    input.ariaLabel = input.placeholder = 'Search extensions';
+    input.value = query;
+    label.append(glyph('search'), input);
+    screen_area.append(results, label);
+
+    /*
+     * update() — search and page folders without losing the insertion point
+     */
+    function update() {
+        const term = query.trim().toLowerCase();
+        if (term) {
+            const matches = [];
+            for (const id of library.order) {
+                if (library.lookup.get(id).search.includes(term)) {
+                    matches.push(id);
+                }
+            }
+            tools_page(results, matches);
+            return;
+        }
+        const names = [...library.folders.keys()];
+        const folders = element('div', 'folders');
+        const total = Math.ceil(names.length / 4);
+        page = Math.max(0, Math.min(page, total - 1));
+        for (const name of names.slice(page * 4, page * 4 + 4)) {
+            const card = control('', 'folder', function () {
+                folder = name;
+                page = 0;
+                render();
+            });
+            card.title = name;
+            const preview = element('span', 'mini');
+            for (const id of library.folders.get(name).slice(0, 4)) {
+                preview.append(icon(library.lookup.get(id)));
+            }
+            card.append(preview, element('span', '', name));
+            folders.append(card);
+        }
+        results.replaceChildren(folders);
+        if (total > 1) {
+            results.append(pager(total, update));
+        }
+        if (!total) {
+            results.append(element('p', 'empty', 'Your library is empty.'), control('Open Moss', 'btn', function () { return open_page('dashboard/index.html'); }));
+        }
+    }
+    input.addEventListener('input', function () {
+        query = input.value;
+        page = 0;
+        update();
     });
-    const wrap = el('div');
-    wrap.append(li, line);
-    return wrap;
+    update();
 }
 
 /*
- * command_row(item, names) -> the row for one menu command
+ * create_view() — offer useful starting points and keep code one step further away
  */
-function command_row(item, names) {
-    const li = el('li', 'command');
-    li.append(el('span', 'name', item.caption), el('span', 'from', names[item.script_id] || ''));
-    li.addEventListener('click', async function () {
-        await chrome.runtime.sendMessage({ type: 'menu.run', conn: item.conn, id: item.id });
-        window.close();
-    });
-    return li;
+function create_view() {
+    screen_area.append(element('h1', '', 'Create your own'));
+    for (const [key, title, symbol, subtitle] of [
+        ['hide', 'Hide something', 'hide', 'Hide a comments section'],
+        ['text', 'Improve this page', 'text', 'Enlarge article text'],
+        ['collector', 'Save something', 'save', 'Collect selected quotes'],
+        ['recorder', 'Automate a task', 'record', 'Record a sequence of clicks'],
+    ]) {
+        const item = line(title, symbol, subtitle, async function () {
+            if (key === 'collector' || key === 'recorder') {
+                const scope = site_url && key === 'recorder' ? '&site=' + encodeURIComponent(new URL(site_url).origin) : '';
+                await open_page('studio/index.html?starter=' + key + scope);
+                return;
+            }
+            prior = key;
+            back();
+            screen_area.append(element('h1', '', subtitle));
+            if (!site_url) {
+                screen_area.append(element('p', '', 'Open a website to create this tool.'));
+                return;
+            }
+            screen_area.append(element('p', '', 'Create a tool for ' + new URL(site_url).host + '. It starts turned off. ' +
+                (key === 'hide' ? 'Works with sections marked as comments.' : 'Applies to paragraphs inside articles.')),
+            control('Add to Moss', 'btn primary', async function () {
+                await current_tab();
+                const id = store.new_id();
+                await store.put_script({ id, created_at: Date.now(), enabled: false, code: site_recipe(key, site_url) });
+                await update_library();
+                view = 'site';
+                page = Math.max(0, Math.floor(library.site.indexOf(id) / 6));
+                render();
+                prior = 'tool-' + id;
+                detail(library.lookup.get(id));
+            }));
+        });
+        item.id = key;
+        screen_area.append(item);
+    }
+    screen_area.append(control('New script for this site', 'btn ghost', function () {
+        return open_page('dashboard/index.html?new=' + encodeURIComponent(site_url ? new URL(site_url).origin : ''));
+    }));
 }
 
 /*
- * fill(list, rows, empty) — show rows in list, or the empty message
+ * render() — route one screen at a time
  */
-function fill(list, rows, empty) {
-    list.replaceChildren(...rows);
-    if (rows.length === 0 && empty) {
-        list.replaceChildren(el('div', 'empty', empty));
+function render() {
+    status();
+    pause.replaceChildren(glyph(enabled ? 'pause' : 'play'), enabled ? 'Pause all' : 'Resume all');
+    for (const item of document.querySelectorAll('nav button')) {
+        item.ariaPressed = String(item.dataset.view === view);
+    }
+    screen_area.replaceChildren();
+    if (view === 'site') {
+        tools_page(screen_area, library.site);
+    } else if (view === 'all') {
+        library_view();
+    } else {
+        create_view();
     }
 }
 
 /*
- * render_moss_enabled(on) — the global switch in the header and the "switched off" banner
+ * navigate(name) — start a new view with a blank search
  */
-function render_moss_enabled(on) {
-    $('moss-enabled').checked = on;
-    $('moss-enabled-label').textContent = on ? 'On' : 'Off';
-    $('off-banner').hidden = on;
+function navigate(name) {
+    query = '';
+    folder = '';
+    view = name;
+    page = 0;
+    render();
 }
 
 /*
- * runs_here(s, url) -> true if the script belongs in the popup for url. Page scripts need
- * a matching rule; background scripts show everywhere unless they declare their own sites.
+ * keyboard(event) — support direct library search and paging
  */
-function runs_here(s, url) {
-    const options = with_blocked_pages(s.options || {}, popup.settings);
-    if (mode_of(s) !== 'extension') {
-        return url !== '' && url_matches(s.meta, url, options);
+function keyboard(event) {
+    const input = screen_area.querySelector('input');
+    if (event.key === 'Escape' && (query || screen_area.querySelector('.back'))) {
+        event.preventDefault();
+        const previous = screen_area.querySelector('.back');
+        if (previous) {
+            previous.click();
+        } else {
+            input.value = '';
+            input.dispatchEvent(new Event('input'));
+            input.focus();
+        }
+    } else if (event.target !== input && event.key === '/' && !event.metaKey && !event.altKey && !event.ctrlKey) {
+        event.preventDefault();
+        if (!input) {
+            navigate('all');
+        }
+        screen_area.querySelector('input').focus();
+    } else if (event.target !== input && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+        const arrows = screen_area.querySelectorAll('.pager button:not(.dot)');
+        if (arrows.length) {
+            arrows[event.key === 'ArrowLeft' ? 0 : 1].click();
+        }
     }
-    const has_rules = s.meta.match.length > 0 || s.meta.include.length > 0 || (options.matches || []).length > 0;
-    return !has_rules || (url !== '' && url_matches(s.meta, url, options));
 }
 
 /*
- * main() — build the popup for the active tab
+ * main() — load the active site and the complete library before showing controls
  */
 async function main() {
-    const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
-    const tab = tabs.length > 0 ? tabs[0] : null;
-    const url = tab !== null && tab.url ? tab.url : '';
-    popup.tab = tab;
-    popup.settings = resolve_settings(await load_settings_raw());
-    popup.on_toggle = popup.settings['popup.on_toggle'];
-    const stored = await load_scripts();
+    document.getElementById('open-dashboard').onclick = function () { return open_page('dashboard/index.html'); };
+    [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    site_url = tab && /^https?:/.test(tab.url) ? tab.url : '';
+    const host = document.getElementById('host');
+    host.title = host.textContent = site_url ? new URL(site_url).host : '';
+    settings = resolve_settings(await store.load_settings_raw());
+    document.documentElement.dataset.theme = settings['editor.theme'];
+    enabled = await store.load_moss_enabled();
     const reply = await chrome.runtime.sendMessage({ type: 'status' });
-    const status = reply && reply.ok ? reply.value : {};
-
-    $('banner').hidden = status.user_scripts !== false;
-    render_moss_enabled(await load_moss_enabled());
-    $('reload').addEventListener('click', reload_tab);
-    $('fix').addEventListener('click', function () {
-        chrome.tabs.create({ url: `chrome://extensions/?id=${chrome.runtime.id}` });
-    });
-    $('open-dashboard').addEventListener('click', function () {
-        open_dashboard('');
-    });
-    $('new-here').addEventListener('click', function () {
-        open_dashboard(/^https?:/.test(url) ? `?new=${encodeURIComponent(new URL(url).origin)}` : '?new=');
-    });
-
-    const names = {};
-    const on_page = [];
-    const background = [];
-    for (const id of Object.keys(stored)) {
-        const s = Object.assign({}, stored[id], { meta: parse_meta(stored[id].code).meta });
-        names[s.id] = s.meta.name;
-        if (!runs_here(s, url) || (!s.enabled && popup.settings['popup.hide_disabled'])) {
-            continue;
-        }
-        if (mode_of(s) === 'extension') {
-            background.push(script_row(s, status));
-        } else {
-            on_page.push(script_row(s, status));
-        }
+    state = reply && reply.ok ? reply.value : {};
+    await update_library();
+    const recent = (await chrome.storage.session.get(position_key))[position_key];
+    if (recent && tab && tab.id === recent.id && host.title === recent.host) {
+        page = recent.page;
     }
-    fill($('page-scripts'), on_page, url === '' ? 'Moss cannot read this tab\'s address.' : 'No scripts match this page.');
-    $('moss-enabled').addEventListener('change', async function () {
-        const on = $('moss-enabled').checked;
-        render_moss_enabled(on);
-        await save_moss_enabled(on); // the service worker reloads the pages it affects
+    pause.hidden = false;
+    pause.addEventListener('click', function () {
+        back();
+        const label = enabled ? 'Pause all' : 'Resume all';
+        const mode = settings['general.on_switch'];
+        const message = mode === 'all' ? 'Chrome will reload all matching pages. Save your work first.' :
+            (mode === 'active' ? 'Chrome will reload this tab. Save your work first.' : 'Open pages keep their current state until you reload them.');
+        screen_area.append(element('h1', '', label + ' Moss scripts?'), element('p', '', message),
+            control(label + ' scripts', 'btn primary', async function () {
+                await store.save_moss_enabled(!enabled);
+                enabled = !enabled;
+                render();
+            }));
     });
-    $('bg-section').hidden = background.length === 0;
-    fill($('bg-scripts'), background);
-
-    const menu_reply = await chrome.runtime.sendMessage({ type: 'menu.list', tab_id: tab !== null ? tab.id : -1 });
-    const menus = menu_reply && menu_reply.ok ? menu_reply.value : [];
-    $('commands-section').hidden = menus.length === 0;
-    const rows = [];
-    for (const item of menus) {
-        rows.push(command_row(item, names));
+    for (const item of document.querySelectorAll('nav button')) {
+        item.addEventListener('click', function () { navigate(item.dataset.view); });
     }
-    fill($('commands'), rows);
+    document.addEventListener('keydown', keyboard);
+    render();
 }
 
-main();
+main().catch(function () {
+    screen_area.replaceChildren(element('p', 'empty', 'Couldn’t open your library. Your saved scripts are still available in Moss.'),
+        control('Retry', 'btn primary', function () { location.reload(); }));
+});
