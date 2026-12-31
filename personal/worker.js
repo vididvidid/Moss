@@ -1,9 +1,11 @@
 'use strict';
 
+import { read_recipe } from './recipe.js';
+
 /*
  * save(sender, kind) -> request access for the calling document and register its rule
  */
-async function save(sender, kind) {
+async function save(sender, kind, name = 'Hidden section') {
     const site = new URL(sender.url);
     if (sender.frameId !== 0 || site.protocol !== 'https:' || site.port ||
         !['stories', 'lessons'].includes(kind)) {
@@ -29,7 +31,7 @@ async function save(sender, kind) {
             return;
         }
     }
-    rules.push({ id: crypto.randomUUID(), kind, enabled: true, name: 'Hidden section' });
+    rules.push({ id: crypto.randomUUID(), kind, enabled: true, name });
     await chrome.storage.local.set({ [key]: rules });
 }
 
@@ -47,6 +49,33 @@ chrome.runtime.onMessage.addListener(function (message, sender, respond) {
         const key = 'pending:' + sender.tab.id;
         chrome.storage.session.set({ [key]: { origin: new URL(sender.url).origin, kind: message.kind, documentId: sender.documentId } }).then(function () {
             respond({ ok: true });
+        });
+        return true;
+    }
+    if (message.type === 'import' && sender.url === chrome.runtime.getURL('popup.html')) {
+        const recipe = read_recipe(message.recipe);
+        const request = chrome.permissions.request({ origins: [recipe.origin + '/*'] });
+        request.then(async function (allowed) {
+            if (!allowed) {
+                throw new Error('Site access declined.');
+            }
+            const tab = await chrome.tabs.get(message.tabId);
+            if (!tab.active || new URL(tab.url).origin !== recipe.origin) {
+                throw new Error('The page changed.');
+            }
+            await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['rules.js'] });
+            const [match] = await chrome.scripting.executeScript({
+                target: { tabId: tab.id },
+                func: function (kind) { return Boolean(globalThis.moss_target(kind)); },
+                args: [recipe.kind],
+            });
+            if (!match.result) {
+                throw new Error('This section is missing or ambiguous. Choose a section again.');
+            }
+            await save({ url: tab.url, frameId: 0 }, recipe.kind, recipe.name);
+            respond({ ok: true });
+        }).catch(function (error) {
+            respond({ ok: false, message: error.message });
         });
         return true;
     }

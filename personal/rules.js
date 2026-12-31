@@ -1,6 +1,9 @@
 'use strict';
 
 (function () {
+    if (globalThis.moss_target) {
+        return;
+    }
     const selectors = {
         stories: 'main > section[aria-label="Trending stories"]',
         lessons: 'main > section[aria-label="Recommended lessons"]',

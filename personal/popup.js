@@ -127,3 +127,35 @@ async function show_rules() {
 }
 
 show_rules();
+
+
+const file = document.getElementById('import-recipe');
+const review = document.getElementById('review');
+const apply = document.getElementById('apply-recipe');
+file.onchange = async function () {
+    apply.hidden = true;
+    try {
+        const input = file.files[0];
+        if (!input || input.size > 4096) {
+            throw new Error('Choose a Moss recipe under 4 KB.');
+        }
+        const recipe = read_recipe(JSON.parse(await input.text()));
+        const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+        if (!tab.url || new URL(tab.url).origin !== recipe.origin) {
+            throw new Error('Open ' + recipe.origin + ' and choose the recipe again.');
+        }
+        review.textContent = recipe.name + ' · ' + recipe.origin + ' · ' +
+            (recipe.kind === 'stories' ? 'Hide trending stories' : 'Hide recommended lessons');
+        apply.hidden = false;
+        apply.onclick = async function () {
+            const reply = await chrome.runtime.sendMessage({ type: 'import', tabId: tab.id, recipe });
+            review.textContent = reply.ok ? 'Saved for this site.' : reply.message;
+            if (reply.ok) {
+                apply.hidden = true;
+                await show_rules();
+            }
+        };
+    } catch (error) {
+        review.textContent = error.message;
+    }
+};

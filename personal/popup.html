@@ -10,5 +10,11 @@ p { font-size: 14px; }
 <button id="pick">Hide a section</button>
 <p role="status" id="status">Choose a section on this page.</p>
 <div id="rules"></div>
+<details>
+  <summary>Open a recipe</summary>
+  <input type="file" id="import-recipe" accept=".json" aria-label="Recipe file">
+  <p id="review"></p>
+  <button id="apply-recipe" hidden>Allow this site and save</button>
+</details>
 <script type="module" src="popup.js"></script>
 </html>
