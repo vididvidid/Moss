@@ -42,3 +42,11 @@ installation. Revisit the request only after the stated concern is resolved.
    the package and leaves local storage in place.
 
 [Chrome Web Store rollback](https://developer.chrome.com/docs/webstore/rollback)
+
+## Local rollback result
+
+On Chrome 159, the five-placement collector from commit `4192b79` opened a
+synthetic quote in a disposable profile. The build at `72bb544` read it and
+saved a second quote. The earlier build then displayed both quotations from the
+same profile. Each build used the same unpacked directory. The source archive
+and both builds were local. This tested collection compatibility for one project.
