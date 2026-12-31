@@ -2502,6 +2502,22 @@ function wire() {
     $('values-save').addEventListener('click', save_values);
     $('values-clear').addEventListener('click', clear_values);
     $('settings-reset').addEventListener('click', reset_settings);
+    $('diagnostics').addEventListener('click', async function () {
+        await load_status();
+        const sync = app.status.sync_status || {};
+        const report = {
+            version: 1,
+            moss: chrome.runtime.getManifest().version,
+            browser: (navigator.userAgent.match(/Chrome\/[0-9.]+/) || ['Unknown'])[0],
+            enabled: app.enabled,
+            user_scripts: app.status.user_scripts === true,
+            registered_errors: Object.keys(sync.errors || {}).length,
+            runtime_errors: Object.keys(app.status.script_errors || {}).length,
+            scripts: Object.keys(app.scripts).length,
+            worker_available: typeof app.status.user_scripts === 'boolean',
+        };
+        download(new Blob([JSON.stringify(report, null, 4)], { type: 'application/json' }), 'moss-diagnostics.json');
+    });
     $('backup-select').addEventListener('click', function () {
         const list = $('backup-items');
         list.replaceChildren();
