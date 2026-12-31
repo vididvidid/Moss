@@ -199,3 +199,16 @@ test('Studio selection collector uses the same required permissions as the devel
     assert.deepEqual([...starter.manifest.permissions].sort(), [...manual.manifest.permissions].sort());
     assert.equal(starter.manifest.optional_permissions, undefined);
 });
+
+test('Counter and collector fixtures preserve their files and grants', function () {
+    const data = JSON.parse(readFileSync(new URL('./fixtures/studio-collection.json', import.meta.url)));
+    for (const [name, spec] of Object.entries(data.fixtures)) {
+        const result = compile_studio(spec);
+        const files = [];
+        for (const file of result.files) {
+            files.push(file.path);
+            assert.equal(file.content.includes(data.trial), false);
+        }
+        assert.deepEqual({ permissions: result.manifest.permissions || [], files }, data.expected[name]);
+    }
+});

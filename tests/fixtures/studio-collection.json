@@ -1,0 +1,126 @@
+{
+    "fixtures": {
+        "counter": {
+            "version": 1,
+            "name": "Word counter",
+            "label": "Count words",
+            "places": [
+                "popup"
+            ],
+            "sample": "hello moss",
+            "scope": "http://localhost/*",
+            "theme": "system",
+            "code": "const text = input.text.trim();\nconst count = text === '' ? 0 : text.split(/\\s+/).length;\nreturn count === 1 ? '1 word' : count + ' words';"
+        },
+        "legacy": {
+            "version": 1,
+            "name": "Selection collector",
+            "label": "Show saved selections",
+            "places": [
+                "popup",
+                "panel",
+                "menu",
+                "shortcut",
+                "options"
+            ],
+            "sample": "hello moss",
+            "scope": "http://localhost/*",
+            "theme": "system",
+            "code": "return (await studio.entries()).join(\"\\n\") || \"No saved selections.\";",
+            "capabilities": [
+                "collection"
+            ],
+            "shortcut_key": "Ctrl+Shift+Y",
+            "actions": [
+                {
+                    "id": "save",
+                    "label": "Save selection",
+                    "code": "if (!input.text.trim()) { return \"Select some text first.\"; }\nawait studio.append(input.text);\nreturn \"Selection saved\";"
+                },
+                {
+                    "id": "clear",
+                    "label": "Clear saved selections",
+                    "code": "await studio.clear();\nreturn \"Selection list cleared\";"
+                }
+            ],
+            "bindings": {
+                "menu": "save",
+                "shortcut": "save",
+                "options": "clear"
+            }
+        },
+        "modern": {
+            "version": 1,
+            "name": "Selection collector",
+            "label": "Show saved selections",
+            "places": [
+                "menu",
+                "panel"
+            ],
+            "sample": "hello moss",
+            "scope": "http://localhost/*",
+            "theme": "system",
+            "code": "return (await studio.entries()).join(\"\\n\") || \"No saved selections.\";",
+            "capabilities": [
+                "collection"
+            ],
+            "shortcut_key": "Ctrl+Shift+Y",
+            "actions": [
+                {
+                    "id": "save",
+                    "label": "Save selection",
+                    "code": "if (!input.text.trim()) { return \"Select some text first.\"; }\nawait studio.append(input.text);\nreturn \"Selection saved\";"
+                }
+            ],
+            "bindings": {
+                "menu": "save"
+            }
+        }
+    },
+    "expected": {
+        "counter": {
+            "permissions": [],
+            "files": [
+                "manifest.json",
+                "popup.html",
+                "view.js",
+                "view.css"
+            ]
+        },
+        "legacy": {
+            "permissions": [
+                "storage",
+                "sidePanel",
+                "activeTab",
+                "scripting",
+                "contextMenus"
+            ],
+            "files": [
+                "manifest.json",
+                "popup.html",
+                "panel.html",
+                "options.html",
+                "view.js",
+                "view.css",
+                "worker.js"
+            ]
+        },
+        "modern": {
+            "permissions": [
+                "storage",
+                "sidePanel",
+                "activeTab",
+                "scripting",
+                "contextMenus"
+            ],
+            "files": [
+                "manifest.json",
+                "panel.html",
+                "view.js",
+                "view.css",
+                "worker.js"
+            ]
+        }
+    },
+    "trial": "temporary-input-32951"
+}
