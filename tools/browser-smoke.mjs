@@ -837,6 +837,7 @@ async function smoke_device_manager(temp, origin) {
         await settings.locator('#allow-user-scripts cr-toggle').click();
         const dashboard = await context.newPage();
         await dashboard.goto(new URL('dashboard/index.html', worker.url()).href);
+        await dashboard.locator('.folder').first().waitFor(); // Home is ready
         await dashboard.locator('#import-file').setInputFiles(join(ROOT, 'tests/fixtures/userscripts/device.user.js'));
         await dashboard.locator('#item').waitFor();
         await dashboard.waitForFunction(function () {

@@ -59,6 +59,8 @@ export MOSS_PLAYWRIGHT=$PWD/../moss-browser/node_modules/playwright
 npm run test:platform
 ```
 
+`npm run test:sites` tries the ready-made extensions on real websites such as YouTube. GitHub doesn't run it, because those sites can refuse its computers.
+
 ## Releases
 
 For maintainers: raising the version makes the release. See [Publishing](docs/publishing.md#every-update-after-that).

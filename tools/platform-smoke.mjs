@@ -24,7 +24,11 @@ const IN_PANEL = '// ==Moss==\n// name: Panel counter\n// match: http://127.0.0.
  */
 export async function put_scripts(page, list) {
     await page.evaluate(async function (items) {
-        const { scripts } = await chrome.storage.local.get('scripts');
+        let { scripts } = await chrome.storage.local.get('scripts');
+        while (!scripts) { // a new Moss is still adding its examples
+            await new Promise(function (resolve) { setTimeout(resolve, 50); });
+            scripts = (await chrome.storage.local.get('scripts')).scripts;
+        }
         for (const [id, code] of items) {
             scripts[id] = { id, code, enabled: true, options: {}, source: null };
         }

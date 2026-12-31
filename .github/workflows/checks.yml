@@ -51,11 +51,11 @@ jobs:
     timeout-minutes: 15
     strategy:
       fail-fast: false
+      # tools/sites-demo.mjs opens real websites, which can refuse GitHub's computers. Run it by hand.
       matrix:
         include:
           - { name: platform, script: platform-smoke }
           - { name: types, script: types-demo }
-          - { name: sites, script: sites-demo }
           - { name: builder, script: builder-smoke }
           - { name: library, script: library-smoke }
           - { name: home, script: home-smoke }

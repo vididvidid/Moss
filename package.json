@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "check": "for f in $(find src tools tests -name '*.js' -o -name '*.mjs'); do node --check \"$f\" || exit 1; done",
-    "test": "node --test tests/",
+    "test": "node --test tests/*.test.js",
     "icons": "node tools/make-icons.mjs",
     "test:browser": "xvfb-run -a node tools/browser-smoke.mjs",
     "test:types": "xvfb-run -a node tools/types-demo.mjs",
