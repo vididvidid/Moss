@@ -1,0 +1,149 @@
+{
+  "moss": 2,
+  "scripts": {
+    "study_00": {
+      "id": "study_00",
+      "code": "// ==Moss==\n// name: Word counter\n// folder: Reading\n// match: http://127.0.0.1/launcher-study.html\n// ==/Moss==\n\nGM_registerMenuCommand(\"Count article words\", function () {\n    const passage = document.querySelector(\"article\");\n    document.querySelector(\"#study-result\").textContent = passage.textContent.trim().split(/\\s+/).length + \" words\";\n});\n",
+      "enabled": true,
+      "created_at": 1,
+      "options": {}
+    },
+    "study_01": {
+      "id": "study_01",
+      "code": "// ==Moss==\n// name: Read aloud\n// folder: Writing\n// match: http://127.0.0.1/launcher-study.html\n// ==/Moss==\n",
+      "enabled": true,
+      "created_at": 2,
+      "options": {}
+    },
+    "study_02": {
+      "id": "study_02",
+      "code": "// ==Moss==\n// name: Quiet reading\n// folder: Utilities\n// match: http://127.0.0.1/launcher-study.html\n// ==/Moss==\n",
+      "enabled": true,
+      "created_at": 3,
+      "options": {}
+    },
+    "study_03": {
+      "id": "study_03",
+      "code": "// ==Moss==\n// name: Hide comments\n// folder: Saving\n// match: http://127.0.0.1/launcher-study.html\n// ==/Moss==\n",
+      "enabled": true,
+      "created_at": 4,
+      "options": {}
+    },
+    "study_04": {
+      "id": "study_04",
+      "code": "// ==Moss==\n// name: Save a quote\n// folder: Reading\n// match: http://127.0.0.1/launcher-study.html\n// ==/Moss==\n",
+      "enabled": true,
+      "created_at": 5,
+      "options": {}
+    },
+    "study_05": {
+      "id": "study_05",
+      "code": "// ==Moss==\n// name: Copy link\n// folder: Writing\n// match: http://127.0.0.1/launcher-study.html\n// ==/Moss==\n",
+      "enabled": true,
+      "created_at": 6,
+      "options": {}
+    },
+    "study_06": {
+      "id": "study_06",
+      "code": "// ==Moss==\n// name: Text cleaner\n// folder: Utilities\n// match: http://127.0.0.1/launcher-study.html\n// ==/Moss==\n\nGM_registerMenuCommand(\"Count passage words\", function () {\n    const passage = document.querySelector(\"article\");\n    document.querySelector(\"#study-result\").textContent = passage.textContent.trim().split(/\\s+/).length + \" words\";\n});\n",
+      "enabled": true,
+      "created_at": 7,
+      "options": {}
+    },
+    "study_07": {
+      "id": "study_07",
+      "code": "// ==Moss==\n// name: Join lines\n// folder: Saving\n// match: http://127.0.0.1/launcher-study.html\n// ==/Moss==\n",
+      "enabled": true,
+      "created_at": 8,
+      "options": {}
+    },
+    "study_08": {
+      "id": "study_08",
+      "code": "// ==Moss==\n// name: Larger text\n// folder: Reading\n// match: http://127.0.0.1/launcher-study.html\n// ==/Moss==\n",
+      "enabled": true,
+      "created_at": 9,
+      "options": {}
+    },
+    "study_09": {
+      "id": "study_09",
+      "code": "// ==Moss==\n// name: Focus view\n// folder: Writing\n// match: http://127.0.0.1/launcher-study.html\n// ==/Moss==\n",
+      "enabled": true,
+      "created_at": 10,
+      "options": {}
+    },
+    "study_10": {
+      "id": "study_10",
+      "code": "// ==Moss==\n// name: Page timer\n// folder: Utilities\n// match: http://127.0.0.1/launcher-study.html\n// ==/Moss==\n",
+      "enabled": true,
+      "created_at": 11,
+      "options": {}
+    },
+    "study_11": {
+      "id": "study_11",
+      "code": "// ==Moss==\n// name: Open notes\n// folder: Saving\n// match: http://127.0.0.1/launcher-study.html\n// ==/Moss==\n",
+      "enabled": true,
+      "created_at": 12,
+      "options": {}
+    },
+    "study_12": {
+      "id": "study_12",
+      "code": "// ==Moss==\n// name: Save article\n// folder: Reading\n// match: http://127.0.0.1/launcher-study.html\n// ==/Moss==\n",
+      "enabled": true,
+      "created_at": 13,
+      "options": {}
+    },
+    "study_13": {
+      "id": "study_13",
+      "code": "// ==Moss==\n// name: Print page\n// folder: Writing\n// match: http://127.0.0.1/launcher-study.html\n// ==/Moss==\n",
+      "enabled": true,
+      "created_at": 14,
+      "options": {}
+    },
+    "study_14": {
+      "id": "study_14",
+      "code": "// ==Moss==\n// name: Highlight text\n// folder: Utilities\n// match: http://127.0.0.1/launcher-study.html\n// ==/Moss==\n",
+      "enabled": true,
+      "created_at": 15,
+      "options": {}
+    },
+    "study_15": {
+      "id": "study_15",
+      "code": "// ==Moss==\n// name: Jump to summary\n// folder: Saving\n// match: http://127.0.0.1/launcher-study.html\n// ==/Moss==\n",
+      "enabled": true,
+      "created_at": 16,
+      "options": {}
+    },
+    "study_16": {
+      "id": "study_16",
+      "code": "// ==Moss==\n// name: Reading mode\n// folder: Reading\n// match: http://127.0.0.1/launcher-study.html\n// ==/Moss==\n",
+      "enabled": true,
+      "created_at": 17,
+      "options": {}
+    },
+    "study_17": {
+      "id": "study_17",
+      "code": "// ==Moss==\n// name: Hide recommendations\n// folder: Writing\n// match: http://127.0.0.1/launcher-study.html\n// ==/Moss==\n",
+      "enabled": true,
+      "created_at": 18,
+      "options": {}
+    },
+    "study_18": {
+      "id": "study_18",
+      "code": "// ==Moss==\n// name: Save a passage\n// folder: Utilities\n// match: http://127.0.0.1/launcher-study.html\n// ==/Moss==\n",
+      "enabled": true,
+      "created_at": 19,
+      "options": {}
+    },
+    "study_19": {
+      "id": "study_19",
+      "code": "// ==Moss==\n// name: Copy title\n// folder: Saving\n// match: http://127.0.0.1/launcher-study.html\n// ==/Moss==\n",
+      "enabled": true,
+      "created_at": 20,
+      "options": {}
+    }
+  },
+  "settings": {
+    "general.on_switch": "nothing",
+    "popup.on_toggle": "nothing"
+  }
+}

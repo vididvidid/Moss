@@ -104,3 +104,27 @@ Classic list, and verified that Chrome pointed the toolbar to the list. The
 list opened with Moss still paused and resumed it without reloading. Scripts,
 favorites and an unsaved fixture field survived. This rehearses the rollback
 for E05. The default switch remains gated on the independent comparison.
+
+## Set up the L10 sessions
+
+Create a fresh disposable Chrome profile for each layout trial. Load the same
+Moss revision, allow user scripts, and import [the study library](study-library.json)
+under Settings → Backup. The backup adds exactly 20 enabled tools that match
+only the local study path. Select Classic list or Grid and favorites under
+Settings → Popup → Toolbar layout according to the assigned order.
+
+From this directory, serve [the study page](launcher-study.html) with
+`python3 -m http.server 8765 --bind 127.0.0.1`. Visit
+`http://127.0.0.1:8765/launcher-study.html` and open Moss from the toolbar.
+Use Word counter and Text cleaner as the paired retrieval targets, swapping
+targets and layout order across participants. Both include a command that
+writes “12 words” to the page. The other items provide realistic navigation
+choices. Reload between command trials to clear the result.
+
+Record retrieval, command and pause timing in both layouts. Record pinning
+and reopening where those controls are available. Use the
+[pilot record](../pilot-record.md) and the allocation and gates in
+[Plan02](../../../plan02.md). Keep participant feedback out of the fixture.
+
+Chrome verified the normal backup import and ran the Word counter command
+successfully in both launcher layouts using separate disposable profiles.
