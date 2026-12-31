@@ -65,3 +65,8 @@ Wait for page, Move up, Remove, Undo step edit, Play and Wait for URL change.
 Enter activated each control and Escape stopped recording and playback.
 The fixture reads focus inside the closed shadow root to assert the focused
 label. The run verified Chrome keyboard navigation for these controls.
+
+The same Tab-based fixture passed with Orca enabled. The speech log included
+the panel toggle, playback instructions, the timed-out wait and “Playback
+stopped”. The rapid Tab sequence did not yield a separate speech sample for
+every control.
