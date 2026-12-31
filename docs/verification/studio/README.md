@@ -14,3 +14,15 @@ At 1440, 1024, 760 and 320 CSS pixels the document fit its viewport with a
 long project name. The [earlier design review](../../design/README.md) records
 the missing access and simulated loading failure checks. Human task times,
 assistance and abandonment remain open.
+
+## Offline follow-up
+
+With Chromium offline, the counter took 341 ms and the collector took 270 ms
+from navigation to the first successful output. The first action used Enter.
+The returning view preserved a long title after reload. Clearing the name
+disabled extension download and displayed the validation problem.
+
+| Project | First run | Returning draft | Blocked export |
+| --- | --- | --- | --- |
+| Counter | [Desktop](counter-first.png) | [Narrow](counter-return.png) | [Missing name](counter-blocked.png) |
+| Collector | [Desktop](collector-first.png) | [Narrow](collector-return.png) | [Missing name](collector-blocked.png) |
