@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>Moss · Launcher study</title>
+<style>
+:root {
+    color-scheme: light dark;
+    font: 16px/1.4 system-ui,sans-serif;
+    --ink: light-dark(#192921,#f4f7f5);
+    --muted: light-dark(#51655c,#b1c5b9);
+    --green: light-dark(#226044,#ace3b8);
+    --paper: light-dark(#fff,#222a26);
+    --wash: light-dark(#eff4f0,#313d36);
+    --hover: light-dark(#e4eee7,#3c5044);
+    --line: light-dark(#d9e3dc,#47594e);
+}
+* { box-sizing:border-box }
+[hidden] { display:none !important }
+body {
+    margin:0; min-height:100svh; display:grid; place-items:center;
+    background:radial-gradient(ellipse at 15% 10%,light-dark(#e5eee1,#24382e),transparent 65%),
+        light-dark(#f2f4f3,#131a17); color:var(--ink);
+}
+main { width:min(100%, 368px); padding:16px 0 }
+article {
+    padding:16px; background:var(--paper); border:1px solid var(--line); border-radius:26px;
+    box-shadow:0 24px 65px -19px #172e2433,0 3px 9px #142b2310;
+    min-height:536px; display:flex; flex-direction:column;
+}
+header, nav, .line, .pager, footer, .query { display:flex; align-items:center }
+header { gap:9px; margin-bottom:14px; padding:0 3px }
+header b { font-size:1.13rem; letter-spacing:-.04em }
+#brand { width:28px; height:28px; flex:none }
+#domain { color:var(--muted); font-size:.8rem; flex:1; overflow-wrap:anywhere }
+button, input { font:inherit; color:inherit; border:0; background:transparent; min-width:0 }
+button { cursor:pointer; padding:0; border-radius:12px; min-height:40px; font-size:.86rem; font-weight:500 }
+button:hover { background:var(--hover) }
+button:focus-visible, input:focus-visible { outline:3px solid var(--green); outline-offset:2px }
+button:disabled { cursor:default; opacity:.34; background:transparent }
+#pause { color:var(--green); padding:4px; font-size:.81rem }
+nav { background:var(--wash); padding:3px; border-radius:14px; gap:2px }
+nav button { flex:1; font-size:.81rem; min-height:36px; line-height:1.15; padding:4px }
+nav button:nth-child(2) { flex:1.35 }
+nav button[aria-pressed=true] { background:var(--paper); box-shadow:0 1px 4px #1f3a2828; color:var(--green); font-weight:650 }
+#screen, #results { flex:1; display:flex; flex-direction:column }
+.grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px 4px; padding:16px 0 0 }
+.tile { display:flex; flex-direction:column; align-items:center; gap:6px; padding:8px 1px; border-radius:16px; line-height:1.2; font-size:.805rem; overflow-wrap:anywhere }
+.icon { width:52px; height:52px; display:grid; place-items:center; border-radius:15px; background:linear-gradient(150deg,#ffffff35,transparent 72%),var(--paint); color:white; box-shadow:inset 0 1px 1px #ffffff55, inset 0 -2px 3px #0000000c, 0 3px 6px #152b1e14 }
+.icon svg { width:61%; height:61% }
+svg { width:20px; height:20px; vertical-align:middle }
+.pager { justify-content:center; gap:6px; margin:auto 0; padding:6px 0 }
+.pager button { width:40px; color:var(--muted) }
+.pager .dot { width:26px; border-radius:12px }
+.dot::before { content:""; display:inline-block; width:7px; height:7px; border-radius:99px; background:var(--muted); opacity:.55; vertical-align:middle }
+.dot[aria-current=true]::before { background:var(--green); width:16px; opacity:1 }
+.dock { padding:5px; background:var(--wash); border-radius:21px }
+.dock .icon { width:45px; height:45px; border-radius:13px }
+.folders { flex:1; padding:14px 0; display:grid; grid-template-columns:1fr 1fr; gap:10px }
+.folder { background:var(--wash); display:grid; justify-items:center; align-content:center; gap:7px; border-radius:18px; padding:9px }
+.mini { display:grid; grid-template-columns:auto auto; gap:5px }
+.mini .icon { width:32px; height:32px; border-radius:10px }
+.query { background:var(--wash); gap:8px; padding:3px 12px; border-radius:16px; color:var(--muted) }
+input { width:100%; height:40px; font-size:1rem; color:var(--ink) }
+.line { gap:10px; padding-top:10px }
+.line button { color:var(--green); padding:0 8px }
+h1 { font-size:1.2rem; letter-spacing:-.03em; margin:0; overflow-wrap:anywhere }
+p { font-size:.92rem; color:var(--muted); margin:10px 0 }
+.center { margin:auto; text-align:center; max-width:28ch; padding:15px 0 }
+.center .icon { margin:0 auto 14px; width:64px; height:64px; border-radius:19px }
+.action { padding:12px; color:var(--green); margin-top:6px; background:var(--wash) }
+.primary { color:var(--paper); background:var(--green) }
+.primary:hover { background:var(--green); filter:brightness(.93) }
+.row { width:100%; padding:12px 6px; display:flex; gap:13px; align-items:center; text-align:left; font-size:1rem }
+.row .icon { width:38px; height:38px; border-radius:12px; flex:none }
+.row>svg { margin-left:auto; color:var(--muted); flex:none }
+#notice { margin:8px 0 0; text-align:center; font-size:.83rem; color:var(--green) }
+footer { justify-content:center; gap:6px; color:var(--muted); font-size:.81rem; margin-top:12px }
+footer button { font-size:inherit; padding:0 5px; text-decoration:underline; text-underline-offset:3px }
+@media (max-width:360px) {
+    article { padding:12px 10px; border-radius:18px }
+    .tile { font-size:.78rem }
+    nav button { padding-inline:1px; font-size:.77rem }
+    header { gap:6px }
+}
+</style>
+</head>
+<body>
+<main>
+<article aria-label="Moss popup">
+    <header>
+        <svg id="brand" aria-hidden="true" viewBox="0 0 32 32"><rect width="32" height="32" rx="10" fill="#256445"/><path fill="#c0eda2" d="M7 7Q27 5 24 24Q5 27 7 7Z"/><path d="M13 13L26 26" stroke="#256445" stroke-width="2"/></svg>
+        <b>Moss</b><span id="domain">study.example</span>
+        <button id="pause">Pause all</button>
+    </header>
+    <nav aria-label="Moss views">
+        <button data-view="site">On this site</button>
+        <button data-view="all">All extensions</button>
+        <button data-view="create">Create</button>
+    </nav>
+    <div id="notice" role="status"></div>
+    <div id="screen"></div>
+</article>
+<footer>Offline demo · 20 sample tools <button id="reset">Reset</button></footer>
+</main>
+<script>
+'use strict';
+
+/* Each entry has a label, icon color, line drawing and an explanation for its card. */
+const tools = [
+    ['Focus', '#38785c', 'M4 9V5H9M15 5H20V9M20 15V19H15M9 19H4V15M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0', 'Hide recommendations while keeping the lesson and player visible.'],
+    ['Read aloud', '#5552b6', 'M3 10V14M7.5 6V18M12 3V21M16.5 8V16M21 10V14', 'Listen to the selected paragraph.'],
+    ['Notes', '#bc710d', 'M6 3H18Q20 3 20 5V19Q20 21 18 21H6Q4 21 4 19V5Q4 3 6 3M8 8H16M8 12H16M8 16H12', 'Keep a notebook beside the page.'],
+    ['Translate', '#256aca', 'M2 6H14M8 3V6M12 6Q11 13 3 17M5 10L10 15M12 21L17 9L22 21M14 17H20', 'Translate the text you select.'],
+    ['Highlight', '#c34761', 'M4 16L14 6L18 10L8 20H4ZM14 6L17 3L21 7L18 10M13 20H21', 'Mark a phrase so you can find it later.'],
+    ['Print', '#566576', 'M6 8V3H18V8M6 17H3V8H21V17H18M6 14H18V21H6ZM17 11H18', 'Preview a clean copy of the article before printing.'],
+    ['Hide section', '#3d628e', 'M3 3L21 21M9 5Q16 3 22 12L19 16M15 19Q8 21 2 12L5 8M9 10Q7 17 14 15', 'Choose a section to hide for one visit or remember on this site.'],
+    ['Bigger text', '#824baa', 'M3 6H15M9 6V19M6 19H12M18 10V18M14 14H22', 'Increase article text without enlarging the entire page.'],
+    ['Save page', '#067d80', 'M5 4Q5 3 7 3H17Q19 3 19 5V21L12 16L5 21Z', 'Save the page in your local reading list.'],
+    ['Clean text', '#2b7c66', 'M10 3Q10 11 3 12Q10 13 10 21Q11 13 18 12Q11 11 10 3M18 3V8M15.5 5.5H20.5', 'Join broken lines in pasted text while keeping paragraph breaks.'],
+    ['Word count', '#6c61b3', 'M8 3L5 21M18 3L15 21M3 9H21M2 15H20', 'Count words in a selection or a pasted passage.'],
+    ['Rotate', '#2677a4', 'M4 10A8 8 0 1 1 5 17M4 4V10H10', 'Turn an image a quarter turn.'],
+    ['Quiet mode', '#a45567', 'M3 10H7L12 5V19L7 14H3ZM16 10L21 15M21 10L16 15', 'Mute sound while reading.'],
+    ['Contrast', '#555a71', 'M12 3A9 9 0 1 0 12 21A9 9 0 1 0 12 3M12 3V21M15 6V18M18 8V16', 'Make text easier to distinguish from the background.'],
+    ['Page timer', '#b65d21', 'M12 5A8 8 0 1 0 12 21A8 8 0 1 0 12 5M12 9V13L15 15M9 2H15', 'Set a time to take a break.'],
+    ['Jump down', '#6562bc', 'M12 3V16M6 10L12 16L18 10M4 21H20', 'Go straight to the part you read most.'],
+    ['Save image', '#b9446a', 'M3 4H21V20H3ZM3 16L9 10L14 15L17 12L21 16M15 8H16', 'Choose an image and review it before saving.'],
+    ['Reader', '#177a73', 'M12 6Q8 3 2 5V19Q8 17 12 20Q16 17 22 19V5Q16 3 12 6V20', 'Read the article in a clean, spacious layout.'],
+    ['Save quote', '#9658b5', 'M4 13Q4 7 10 5M4 13H10V19H4ZM14 13Q14 7 20 5M14 13H20V19H14Z', 'Keep just the selected words in a local collection.'],
+    ['Copy link', '#326ab8', 'M9 15L15 9M10 7L13 4A5 5 0 0 1 20 11L17 14M14 17L11 20A5 5 0 0 1 4 13L7 10', 'Copy a link to the current page.'],
+];
+const groups = [
+    ['Focus', [0, 6, 12, 14, 15]],
+    ['Reading', [1, 3, 7, 13, 17]],
+    ['Saving', [2, 4, 8, 16, 18]],
+    ['Utilities', [5, 9, 10, 11, 19]],
+];
+const ideas = [
+    ['Hide something', 6, 'Try hiding the recommendations in a sample article.'],
+    ['Improve this page', 7, 'Try a larger text size on a sample paragraph.'],
+    ['Save something', 18, 'Try saving a selected sentence in a sample notebook.'],
+    ['Automate a task', 14, 'Try recording two clicks on a sample page.'],
+];
+const screen_area = document.getElementById('screen');
+const notice = document.getElementById('notice');
+const pause = document.getElementById('pause');
+const back_path = 'M15 6L9 12L15 18';
+const next_path = 'M9 6L15 12L9 18';
+let view = 'site';
+let page = 0;
+let pins = [17, 18, 19];
+let query = '';
+let group = -1;
+let paused = false;
+let return_id = '';
+
+/*
+ * node(tag, style, label) -> labelled element
+ */
+function node(tag, style, label = '') {
+    const item = document.createElement(tag);
+    item.className = style;
+    item.textContent = label;
+    return item;
+}
+
+/*
+ * button(label, style, run) -> mouse and keyboard control
+ */
+function button(label, style, run) {
+    const item = node('button', style, label);
+    item.addEventListener('click', run);
+    return item;
+}
+
+/*
+ * drawing(path) -> decorative line icon
+ */
+function drawing(path) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    const shape = document.createElementNS(svg.namespaceURI, 'path');
+    shape.setAttribute('d', path);
+    shape.setAttribute('fill', 'none');
+    shape.setAttribute('stroke', 'currentColor');
+    shape.setAttribute('stroke-width', '1.8');
+    shape.setAttribute('stroke-linecap', 'round');
+    shape.setAttribute('stroke-linejoin', 'round');
+    svg.append(shape);
+    return svg;
+}
+
+/*
+ * icon(id) -> colored square
+ */
+function icon(id) {
+    const box = node('span', 'icon');
+    box.style.setProperty('--paint', tools[id][1]);
+    box.append(drawing(tools[id][2]));
+    return box;
+}
+
+/*
+ * status(message) — show one status at a time
+ */
+function status(message = '') {
+    notice.textContent = (paused ? 'All tools paused. ' : '') + message;
+    notice.hidden = !notice.textContent;
+    pause.textContent = paused ? 'Resume all' : 'Pause all';
+}
+
+/*
+ * back(label, run) — move focus into the new view
+ */
+function back(label, run) {
+    const line = node('div', 'line');
+    const control = button('Back', '', run);
+    control.prepend(drawing(back_path));
+    line.append(control, node('h1', '', label));
+    screen_area.append(line);
+    control.focus();
+}
+
+/*
+ * return_to_grid() — restore the source page, search and keyboard position
+ */
+function return_to_grid() {
+    render();
+    const prior = document.getElementById(return_id);
+    if (prior) {
+        prior.focus();
+    } else {
+        document.querySelector('nav [aria-pressed=true]').focus();
+    }
+}
+
+/*
+ * detail(id) — open a tool without triggering a site action
+ */
+function detail(id) {
+    screen_area.replaceChildren();
+    back('Extension', return_to_grid);
+    const body = node('div', 'center');
+    body.append(icon(id), node('h1', '', tools[id][0]), node('p', '', tools[id][3]));
+    const pinned = pins.includes(id);
+    const change = button(pinned ? 'Unpin' : 'Pin to bottom', 'action primary', function () {
+        if (pinned) {
+            pins.splice(pins.indexOf(id), 1);
+        } else if (pins.length < 3) {
+            pins.push(id);
+        } else {
+            replace_pin(id);
+            return;
+        }
+        return_to_grid();
+        status(tools[id][0] + (pinned ? ' unpinned.' : ' pinned.'));
+    });
+    screen_area.append(body, change);
+}
+
+/*
+ * replace_pin(id) — let the user choose which shortcut to replace
+ */
+function replace_pin(id) {
+    screen_area.replaceChildren();
+    back('Replace a favorite', function () { detail(id); });
+    screen_area.append(node('p', '', 'Choose a shortcut to replace with ' + tools[id][0] + '. Both tools stay in your library.'));
+    for (let i = 0; i < pins.length; i++) {
+        const control = button(tools[pins[i]][0], 'row', function () {
+            pins[i] = id;
+            return_to_grid();
+            status(tools[id][0] + ' pinned.');
+        });
+        control.prepend(icon(pins[i]));
+        screen_area.append(control);
+    }
+}
+
+/*
+ * grid(ids, dock) -> six tools or a row of favorites
+ */
+function grid(ids, dock = false) {
+    const area = node('div', dock ? 'grid dock' : 'grid');
+    area.setAttribute('role', 'group');
+    area.setAttribute('aria-label', dock ? 'Favorites' : 'Extensions');
+    for (const id of ids) {
+        const tile = button(tools[id][0], 'tile', function () {
+            return_id = tile.id;
+            detail(id);
+        });
+        tile.id = 'tool-' + id;
+        tile.prepend(icon(id));
+        area.append(tile);
+    }
+    return area;
+}
+
+/*
+ * show_items(area, ids) — page through matching tools without moving the dock
+ */
+function show_items(area, ids) {
+    area.replaceChildren();
+    const count = Math.ceil(ids.length / 6);
+    page = Math.max(0, Math.min(page, count - 1));
+    if (!count) {
+        area.append(node('p', 'center', 'No matches. Try another name or category.'));
+        return;
+    }
+    area.append(grid(ids.slice(page * 6, page * 6 + 6)));
+    const pager = node('div', 'pager');
+    if (count > 1) {
+        /*
+         * move(index) — change only the grid and its position controls
+         */
+        function move(index) {
+            page = index;
+            show_items(area, ids);
+            area.querySelector('[aria-current=true]').focus();
+        }
+        const prev = button('', '', function () { move(page - 1); });
+        prev.append(drawing(back_path));
+        prev.setAttribute('aria-label', 'Previous page');
+        prev.disabled = page === 0;
+        pager.append(prev);
+        for (let i = 0; i < count; i++) {
+            const dot = button('', 'dot', function () { move(i); });
+            dot.setAttribute('aria-label', 'Page ' + (i + 1) + ' of ' + count);
+            dot.setAttribute('aria-current', String(i === page));
+            pager.append(dot);
+        }
+        const next = button('', '', function () { move(page + 1); });
+        next.append(drawing(next_path));
+        next.setAttribute('aria-label', 'Next page');
+        next.disabled = page === count - 1;
+        pager.append(next);
+    }
+    area.append(pager);
+    if (view === 'site' && pins.length) {
+        area.append(grid(pins, true));
+    }
+}
+
+/*
+ * library() — search by name or category, with one level of folders
+ */
+function library() {
+    if (group >= 0) {
+        back(groups[group][0], function () {
+            return_id = 'group-' + group;
+            group = -1;
+            return_to_grid();
+        });
+        screen_area.append(grid(groups[group][1]));
+        return;
+    }
+    const results = node('div', '');
+    results.id = 'results';
+    const label = node('label', 'query');
+    const input = node('input', '');
+    input.type = 'search';
+    input.id = 'search';
+    input.placeholder = 'Search extensions';
+    input.setAttribute('aria-label', 'Search extensions');
+    input.value = query;
+    input.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && input.value) {
+            event.preventDefault();
+        }
+    });
+    label.append(drawing('M10 3a7 7 0 1 0 .1 0M15 15L21 21'), input);
+    screen_area.append(results, label);
+    input.addEventListener('input', function () {
+        query = input.value;
+        page = 0;
+        update();
+    });
+
+    /*
+     * update() — keep the search input mounted during filtering
+     */
+    function update() {
+        const term = query.trim().toLowerCase();
+        if (term) {
+            const matches = [];
+            for (const category of groups) {
+                for (const id of category[1]) {
+                    if ((tools[id][0] + ' ' + category[0]).toLowerCase().includes(term)) {
+                        matches.push(id);
+                    }
+                }
+            }
+            show_items(results, matches);
+            return;
+        }
+        const folders = node('div', 'folders');
+        for (let i = 0; i < groups.length; i++) {
+            const folder = button(groups[i][0], 'folder', function () {
+                group = i;
+                render();
+            });
+            folder.id = 'group-' + i;
+            const preview = node('span', 'mini');
+            for (const id of groups[i][1].slice(0, 4)) {
+                preview.append(icon(id));
+            }
+            folder.prepend(preview);
+            folders.append(folder);
+        }
+        results.replaceChildren(folders);
+    }
+    update();
+}
+
+/*
+ * create_menu() — describe a job before asking about technical choices
+ */
+function create_menu() {
+    const title = node('h1', '', 'Create your own');
+    title.style.margin = '24px 6px 12px';
+    screen_area.append(title);
+    for (const idea of ideas) {
+        const row = button(idea[0], 'row', function () {
+            return_id = row.id;
+            screen_area.replaceChildren();
+            back(idea[0], return_to_grid);
+            const body = node('div', 'center');
+            body.append(icon(idea[1]), node('p', '', idea[2]), node('p', '', 'Design preview only. Your page stays unchanged.'));
+            screen_area.append(body);
+        });
+        row.id = 'idea-' + idea[1];
+        row.prepend(icon(idea[1]));
+        row.append(drawing(next_path));
+        screen_area.append(row);
+    }
+}
+
+/*
+ * render() — replace just the current screen
+ */
+function render() {
+    status();
+    screen_area.replaceChildren();
+    for (const tab of document.querySelectorAll('nav button')) {
+        tab.setAttribute('aria-pressed', String(tab.dataset.view === view));
+    }
+    if (view === 'all') {
+        library();
+    } else if (view === 'create') {
+        create_menu();
+    } else {
+        const ids = [];
+        for (let i = 0; i < tools.length; i++) {
+            if (!pins.includes(i)) {
+                ids.push(i);
+            }
+        }
+        show_items(screen_area, ids);
+    }
+}
+
+/*
+ * switch_view(name) — start a named view at the beginning
+ */
+function switch_view(name) {
+    view = name;
+    group = -1;
+    page = 0;
+    query = '';
+    render();
+}
+
+for (const tab of document.querySelectorAll('nav button')) {
+    tab.addEventListener('click', function () { switch_view(tab.dataset.view); });
+}
+pause.addEventListener('click', function () {
+    paused = !paused;
+    status();
+});
+document.getElementById('reset').addEventListener('click', function () {
+    paused = false;
+    pins = [17, 18, 19];
+    switch_view('site');
+});
+document.addEventListener('keydown', function (event) {
+    const input = document.getElementById('search');
+    if (input && event.target === input && event.key === 'Enter') {
+        const result = screen_area.querySelector('.tile');
+        if (result) {
+            result.focus();
+        }
+    } else if (event.key === 'Escape') {
+        const close = screen_area.querySelector('.line button');
+        if (close) {
+            close.click();
+        } else if (input && query) {
+            input.value = '';
+            input.dispatchEvent(new Event('input'));
+            input.focus();
+        }
+    } else if (event.key === '/' && event.target !== input && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        event.preventDefault();
+        if (!input) {
+            switch_view('all');
+        }
+        document.getElementById('search').focus();
+    } else if (event.target !== input && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+        const direction = event.key === 'ArrowLeft' ? 'Previous page' : 'Next page';
+        const target = screen_area.querySelector('[aria-label="' + direction + '"]');
+        if (target) {
+            target.click();
+        }
+    }
+});
+render();
+</script>
+</body>
+</html>
