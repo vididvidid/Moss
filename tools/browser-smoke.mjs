@@ -717,6 +717,22 @@ async function smoke_recorder(temp, origin) {
         assert.match(await recorder_eval(cdp, 'function () { return this.querySelector("output").textContent; }'), /Playback stopped/);
         await press('Play');
         await page.getByText('Click counted', { exact: true }).waitFor({ timeout: 5000 });
+        await page.locator('button').first().evaluate(function (button) {
+            const field = document.querySelector('input');
+            const bounds = button.getBoundingClientRect();
+            field.style.cssText = 'position:fixed;left:' + bounds.left + 'px;top:' + bounds.top + 'px;width:' +
+                bounds.width + 'px;height:' + bounds.height + 'px;z-index:1000';
+            button.remove();
+        });
+        await press('Play');
+        for (let i = 0; i < 50; i++) {
+            message = await recorder_eval(cdp, 'function () { return this.querySelector("output").textContent; }');
+            if (message.includes('unsupported target')) {
+                break;
+            }
+            await new Promise(function (resolve) { setTimeout(resolve, 100); });
+        }
+        assert.match(message, /unsupported target/);
     } finally {
         await context.close();
     }
