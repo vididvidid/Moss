@@ -62,7 +62,7 @@ export const VIEW_CSS = [
     'label{display:grid;gap:4px;font-size:14px} input,button,textarea,select{font:inherit;font-size:16px;letter-spacing:inherit;min-width:0;max-width:100%;min-height:44px;padding:8px 12px;border:1px solid light-dark(#b8b8c0,#606068);border-radius:var(--studio-radius,12px);color:inherit;background:light-dark(#f2f2f7,#0f0f11)}',
     'input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--studio-accent)} label:has(input[type=checkbox]){display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}',
     'textarea{resize:vertical;width:100%} button{background:var(--studio-accent,#0064d9);color:var(--studio-accent-text,white);font-weight:600;cursor:pointer;border-color:transparent;overflow-wrap:anywhere}',
-    'button:disabled{opacity:.5;cursor:default} button:hover:enabled{filter:brightness(.92)}',
+    'button:is(:disabled,[aria-disabled=true]){opacity:.5;cursor:default} button:hover:enabled:not([aria-disabled=true]){filter:brightness(.92)}',
     ':focus-visible{outline:3px solid var(--studio-accent,#0064d9);outline-offset:2px}',
     '.studio-form.row{grid-template-columns:repeat(auto-fit,minmax(min(100%,144px),1fr));align-items:end}',
     '.studio-form.row :is(h1,output,progress,.studio-section){grid-column:1/-1}',
@@ -160,7 +160,7 @@ export function render_view(root, spec, run, save, subscribe) {
         }
         confirmed = false;
         running = true;
-        submitter.disabled = true;
+        submitter.setAttribute('aria-disabled', 'true');
         for (const progress of form.querySelectorAll('progress')) {
             progress.hidden = false;
         }
@@ -188,7 +188,7 @@ export function render_view(root, spec, run, save, subscribe) {
             status.textContent = error.message || String(error);
         } finally {
             running = false;
-            submitter.disabled = false;
+            submitter.removeAttribute('aria-disabled');
             for (const progress of form.querySelectorAll('progress')) {
                 progress.hidden = true;
             }

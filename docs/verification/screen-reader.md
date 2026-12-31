@@ -80,3 +80,10 @@ selections”, “No saved selections”, the text result “Sample text”, “
 and “Scheduled check completed”. The fixture verified visible results for all
 nine actions. The log did not contain a distinct result announcement for
 every starter, so individual speech coverage remains open.
+
+A follow-up allowed half a second between Tab presses and 1.2 seconds after
+each activation. Orca logged all nine results in order. It read the blank
+starter's unique sample, the popup count, the empty collector, both text-tool
+samples, the selection-menu count, “Saved Compact”, the new-tab count and
+“Scheduled check completed”. The shared action control now keeps focus during
+execution, and the browser fixture asserts focus after the result appears.

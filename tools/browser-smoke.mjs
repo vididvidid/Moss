@@ -148,9 +148,15 @@ async function smoke_launcher(temp, origin) {
 
         const cdp = await context.newCDPSession(site);
         const targets = (await cdp.send('Target.getTargets')).targetInfos;
-        const native = targets.find(function (target) { return target.url.endsWith('/popup/popup.html'); });
+        let native;
+        for (const target of targets) {
+            if (target.url.endsWith('/popup/popup.html')) {
+                native = target;
+                break;
+            }
+        }
         assert.ok(native, 'Chrome should expose a native toolbar popup target');
-        const { sessionId } = await cdp.send('Target.attachToTarget', { targetId: native.targetId, flatten: false });
+        const { sessionId: popup_session } = await cdp.send('Target.attachToTarget', { targetId: native.targetId, flatten: false });
         let message_id = 0;
 
         /*
@@ -173,7 +179,7 @@ async function smoke_launcher(temp, origin) {
             const bounds = await point.jsonValue();
             await point.dispose();
             for (const type of ['mousePressed', 'mouseReleased']) {
-                await cdp.send('Target.sendMessageToTarget', { sessionId, message: JSON.stringify({
+                await cdp.send('Target.sendMessageToTarget', { sessionId: popup_session, message: JSON.stringify({
                     id: ++message_id,
                     method: 'Input.dispatchMouseEvent',
                     params: { ...bounds, type, button: 'left', clickCount: 1 },
@@ -328,12 +334,14 @@ async function smoke_launcher(temp, origin) {
         for (const destination of ['site', 'all', 'create']) {
             await switcher.locator('[data-view=' + destination + ']').click();
             const overflow = await switcher.evaluate(function () {
-                return [...document.querySelectorAll('header button, nav button, main button, main input')]
-                    .filter(function (control) {
-                        const rect = control.getBoundingClientRect();
-                        return rect.width && (rect.left < 0 || rect.right > innerWidth);
-                    })
-                    .map(function (control) { return control.textContent || control.getAttribute('aria-label'); });
+                const clipped = [];
+                for (const control of document.querySelectorAll('header button, nav button, main button, main input')) {
+                    const rect = control.getBoundingClientRect();
+                    if (rect.width && (rect.left < 0 || rect.right > innerWidth)) {
+                        clipped.push(control.textContent || control.getAttribute('aria-label'));
+                    }
+                }
+                return clipped;
             });
             assert.deepEqual(overflow, [], destination);
         }
@@ -408,6 +416,7 @@ async function smoke_catalog_layout(temp) {
             assert.equal(await action.evaluate(function (button) { return document.activeElement === button; }), true, id);
             await page.keyboard.press('Enter');
             await page.locator('#preview form output:not(:empty)').waitFor({ timeout: 5000 });
+            assert.equal(await action.evaluate(function (button) { return document.activeElement === button; }), true, id);
         }
     } finally {
         await context.close();
