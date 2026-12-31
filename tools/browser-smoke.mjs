@@ -26,12 +26,23 @@ function build(input, output) {
  * launch(profile, extension) -> fresh Chromium context with one unpacked extension
  */
 async function launch(profile, extension) {
-    return chromium.launchPersistentContext(profile, {
+    const context = await chromium.launchPersistentContext(profile, {
         executablePath: process.env.MOSS_CHROMIUM,
         channel: 'chromium',
         headless: false,
         args: ['--load-extension=' + extension, '--disable-extensions-except=' + extension],
     });
+    // These checks go through every control, so Studio shows all options.
+    await context.addInitScript(function () {
+        if (location.protocol === 'chrome-extension:' && location.origin !== 'null') {
+            try {
+                localStorage.setItem('moss.studio.detail', 'all');
+            } catch (error) {
+                // a sandboxed page has no storage
+            }
+        }
+    });
+    return context;
 }
 
 /*
@@ -124,7 +135,7 @@ async function smoke_launcher(temp, origin) {
         await dashboard.goto('chrome://extensions/?id=' + new URL(worker.url()).hostname);
         await dashboard.locator('#allow-user-scripts cr-toggle').click();
         await dashboard.goto(new URL('dashboard/index.html', worker.url()).href);
-        await dashboard.getByRole('link', { name: 'Open Studio' }).waitFor();
+        await dashboard.getByRole('link', { name: 'New extension' }).waitFor();
         assert.equal(await dashboard.evaluate(async function () {
             return (await chrome.action.getPopup({})).endsWith('/popup/list.html');
         }), true);
@@ -217,9 +228,9 @@ async function smoke_launcher(temp, origin) {
             return chrome.extension.getViews({ type: 'popup' })[0].document.activeElement.id;
         }), 'tool-tool19');
         await popup_click('#pause');
-        await popup_click('button', 'Pause all scripts');
+        await popup_click('button', 'Pause all extensions');
         await popup_click('#pause', 'Resume all');
-        await popup_click('button', 'Resume all scripts');
+        await popup_click('button', 'Resume all extensions');
         await popup_click('#pause', 'Pause all');
         await popup_click('.back');
         await popup_click('[data-view=create]');
@@ -275,7 +286,7 @@ async function smoke_launcher(temp, origin) {
         await switcher.locator('#tool-tool0').waitFor();
         await search.fill('Tool 19');
         const tile = switcher.locator('#tool-tool19');
-        assert.equal(await tile.locator('.icon img').count(), 0);
+        assert.match(await tile.locator('.icon img').getAttribute('src'), /^data:image\/svg/);
         assert.match(await tile.locator('.icon').textContent(), /^T/);
         await tile.click();
         await switcher.locator('.back').click();
@@ -312,7 +323,7 @@ async function smoke_launcher(temp, origin) {
         });
         const resume = switcher.getByRole('button', { name: 'Resume all', exact: true });
         await resume.click();
-        await switcher.getByRole('heading', { name: 'Resume all Moss scripts?' }).waitFor();
+        await switcher.getByRole('heading', { name: 'Resume all extensions?' }).waitFor();
         await switcher.locator('.back').click();
         assert.equal(await switcher.evaluate(function () { return document.activeElement.id; }), 'pause');
         assert.equal(await dashboard.evaluate(async function () {
@@ -392,6 +403,17 @@ async function smoke_launcher(temp, origin) {
 }
 
 /*
+ * choose_starter(page, id) -> replace the open design, under More options
+ */
+async function choose_starter(page, id) {
+    await page.evaluate(function () {
+        document.getElementById('more').open = true;
+        document.getElementById('restart').open = true;
+    });
+    await page.locator('#starter').selectOption(id);
+}
+
+/*
  * smoke_catalog_layout(temp) -> exercise the starter list offline in a narrow RTL viewport
  */
 async function smoke_catalog_layout(temp) {
@@ -411,17 +433,15 @@ async function smoke_catalog_layout(temp) {
                 matchMedia('(forced-colors: active)').matches;
         }), true);
         for (const id of Object.keys(TEMPLATES)) {
-            await page.locator('#starter').selectOption(id);
+            await choose_starter(page, id);
             await page.locator('#preview button').first().waitFor();
             assert.equal(await page.evaluate(function () {
                 return document.documentElement.scrollWidth <= innerWidth;
             }), true, id);
             assert.equal(await page.locator('#deliver').isEnabled(), true);
-            await page.locator('#starter-search').focus();
+            await page.locator('#name').focus();
             await page.keyboard.press('Tab');
-            assert.equal(await page.evaluate(function () { return document.activeElement.id; }), 'starter');
-            await page.keyboard.press('Tab');
-            assert.equal(await page.evaluate(function () { return document.activeElement.id; }), 'name');
+            assert.equal(await page.evaluate(function () { return document.activeElement.id; }) === 'label', id !== 'recorder');
             if (id === 'recorder') {
                 assert.equal(await page.getByRole('button', { name: 'Record', exact: true }).isDisabled(), true);
                 await page.getByText('Install the extension to record on your site.').waitFor();
@@ -442,7 +462,12 @@ async function smoke_catalog_layout(temp) {
             }
             assert.equal(await action.evaluate(function (button) { return document.activeElement === button; }), true, id);
             await page.keyboard.press('Enter');
-            await page.locator('#preview form output:not(:empty)').waitFor({ timeout: 5000 });
+            if ((TEMPLATES[id].capabilities || []).includes('web')) {
+                // This run is offline, so a web starter must say so instead of failing silently.
+                await page.locator('#preview').getByText(/^Could not reach/).waitFor({ timeout: 5000 });
+            } else {
+                await page.locator('#preview form output:not(:empty)').waitFor({ timeout: 5000 });
+            }
             assert.equal(await action.evaluate(function (button) { return document.activeElement === button; }), true, id);
         }
     } finally {
@@ -461,8 +486,9 @@ async function smoke_studio(temp, origin) {
         const dashboard = await context.newPage();
         await dashboard.goto(new URL('dashboard/index.html', worker.url()).href);
         const started = Date.now();
-        await dashboard.getByRole('link', { name: 'Open Studio' }).click();
-        await dashboard.getByRole('button', { name: 'Count words' }).click();
+        await dashboard.getByRole('link', { name: 'New extension' }).click();
+        await dashboard.locator('#new-extension').getByRole('button', { name: 'Cancel' }).click();
+        await dashboard.locator('#preview').getByRole('button', { name: 'Count words' }).click();
         await dashboard.getByText('2 words', { exact: true }).waitFor({ timeout: 5000 });
         console.log('First fresh Studio preview in automation: ' + (Date.now() - started) + ' ms.');
         const future_file = join(temp, 'future-source.json');
@@ -478,16 +504,16 @@ async function smoke_studio(temp, origin) {
         assert.equal(await dashboard.getByLabel('Name', { exact: true }).inputValue(), 'Word counter');
         const trial = dashboard.locator('#preview input');
         await trial.fill('temporary preview input');
-        await dashboard.getByRole('button', { name: 'Count words' }).click();
+        await dashboard.locator('#preview').getByRole('button', { name: 'Count words' }).click();
         await dashboard.getByText('3 words', { exact: true }).waitFor();
         await dashboard.reload();
         assert.equal(await trial.inputValue(), 'hello moss');
-        const label = dashboard.getByLabel('Action label', { exact: true });
+        const label = dashboard.getByLabel('Button text', { exact: true });
         await label.fill('Check phrase');
         await label.blur();
         await dashboard.getByRole('button', { name: 'Check phrase' }).waitFor();
         await dashboard.getByRole('button', { name: 'Undo', exact: true }).click();
-        await dashboard.getByRole('button', { name: 'Count words' }).waitFor();
+        await dashboard.locator('#preview').getByRole('button', { name: 'Count words' }).waitFor();
         await dashboard.getByRole('button', { name: 'Redo', exact: true }).click();
         await dashboard.getByRole('button', { name: 'Check phrase' }).waitFor();
         await dashboard.getByRole('button', { name: 'Undo', exact: true }).click();
@@ -512,23 +538,26 @@ async function smoke_studio(temp, origin) {
             });
         }), true);
 
-        await dashboard.getByRole('button', { name: 'New project' }).click();
+        await dashboard.getByRole('button', { name: 'New extension' }).click();
+        await dashboard.locator('[data-go=tool]').click();
+        await dashboard.locator('[data-starter=popup]').click();
         await dashboard.getByLabel('Name', { exact: true }).fill('Second draft');
         await dashboard.getByLabel('Name', { exact: true }).blur();
         await dashboard.reload();
         assert.equal(await dashboard.getByLabel('Name', { exact: true }).inputValue(), 'Second draft');
-        await dashboard.getByLabel('Project', { exact: true }).selectOption('original');
+        await dashboard.getByLabel('Extension', { exact: true }).selectOption('original');
         assert.equal(await dashboard.getByLabel('Name', { exact: true }).inputValue(), 'Word counter');
-        await dashboard.locator('#layout summary').click();
+        await dashboard.locator('#layout > summary').click();
         await dashboard.getByRole('button', { name: 'Add text' }).click();
+        await dashboard.locator('.saved-layouts > summary').click();
         await dashboard.getByRole('button', { name: 'Save current layout' }).click();
-        await dashboard.locator('#starter').selectOption('panel');
+        await choose_starter(dashboard, 'panel');
         await dashboard.getByRole('button', { name: 'Apply layout' }).click();
         assert.equal(await dashboard.locator('#preview h1').innerText(), 'Text cleaner');
         await dashboard.locator('#preview').getByText('Add a short instruction.', { exact: true }).waitFor();
         await dashboard.getByRole('button', { name: 'Undo', exact: true }).click();
         assert.equal(await dashboard.locator('#preview').getByText('Add a short instruction.', { exact: true }).count(), 0);
-        await dashboard.locator('#starter').selectOption('popup');
+        await choose_starter(dashboard, 'popup');
         await dashboard.getByLabel('Add a component or group').selectOption('instructions');
         await dashboard.getByRole('button', { name: 'Add part' }).click();
         await dashboard.locator('#preview').getByRole('button', { name: 'Help', exact: true }).click();
@@ -546,7 +575,7 @@ async function smoke_studio(temp, origin) {
         assert.equal(await dashboard.locator('#preview').getByRole('button', { name: 'Help', exact: true }).count(), 1);
         await dashboard.getByLabel('Add a component or group').selectOption('confirmation');
         await dashboard.getByRole('button', { name: 'Add part' }).click();
-        await dashboard.getByRole('button', { name: 'Count words' }).press('Enter');
+        await dashboard.locator('#preview').getByRole('button', { name: 'Count words' }).press('Enter');
         await dashboard.getByRole('dialog', { name: 'Run this action?' }).waitFor();
         await dashboard.getByRole('button', { name: 'Continue', exact: true }).press('Enter');
         await dashboard.getByText('2 words', { exact: true }).waitFor();
@@ -557,14 +586,14 @@ async function smoke_studio(temp, origin) {
         await dashboard.locator('#appearance > summary').click();
         await dashboard.getByLabel('Input control').selectOption('toggle');
         await dashboard.locator('#preview input[type="checkbox"]').check();
-        await dashboard.getByRole('button', { name: 'Count words' }).click();
+        await dashboard.locator('#preview').getByRole('button', { name: 'Count words' }).click();
         await dashboard.getByRole('button', { name: 'Continue', exact: true }).click();
         await dashboard.getByText('1 word', { exact: true }).waitFor();
         await dashboard.getByLabel('Add a component or group').selectOption('feedback');
         await dashboard.getByRole('button', { name: 'Add part' }).click();
         await dashboard.locator('#logic > summary').click();
         await dashboard.locator('#code').fill('await new Promise(function (resolve) { setTimeout(resolve, 650); }); return "Finished";');
-        await dashboard.getByRole('button', { name: 'Count words' }).click();
+        await dashboard.locator('#preview').getByRole('button', { name: 'Count words' }).click();
         await dashboard.getByRole('button', { name: 'Continue', exact: true }).click();
         await dashboard.getByRole('progressbar').waitFor({ state: 'visible' });
         await dashboard.getByText('Finished', { exact: true }).waitFor();
@@ -577,8 +606,8 @@ async function smoke_studio(temp, origin) {
         await dashboard.waitForFunction(function () { return devicePixelRatio >= 2; });
         assert.equal(await dashboard.evaluate(function () { return document.documentElement.scrollWidth <= innerWidth; }), true);
         const long_label = 'Read the selected text and open its extended summary directly from the popup';
-        await dashboard.getByLabel('Action label', { exact: true }).fill(long_label);
-        await dashboard.getByLabel('Action label', { exact: true }).blur();
+        await dashboard.getByLabel('Button text', { exact: true }).fill(long_label);
+        await dashboard.getByLabel('Button text', { exact: true }).blur();
         const narrow_button = dashboard.locator('#preview').getByRole('button', { name: long_label });
         await narrow_button.waitFor();
         assert.equal(await narrow_button.evaluate(function (button) { return button.scrollWidth <= button.clientWidth; }), true);
@@ -591,7 +620,7 @@ async function smoke_studio(temp, origin) {
         await dashboard.evaluate(function () { return chrome.tabs.setZoom(1); });
         await dashboard.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
         await dashboard.setViewportSize({ width: 1100, height: 850 });
-        await dashboard.locator('#starter').selectOption('popup');
+        await choose_starter(dashboard, 'popup');
 
         await dashboard.locator('#logic > summary').click();
         await dashboard.getByRole('button', { name: 'Add action' }).click();
@@ -606,7 +635,7 @@ async function smoke_studio(temp, origin) {
         await dashboard.getByRole('button', { name: 'Remove action', exact: true }).click();
         await dashboard.getByText(/Choose a different action for Run action/).waitFor();
 
-        await dashboard.locator('#starter').selectOption('popup');
+        await choose_starter(dashboard, 'popup');
         await dashboard.locator('#logic > summary').click();
 
         await dashboard.locator('#logic > summary').click();
@@ -617,19 +646,20 @@ async function smoke_studio(temp, origin) {
             ['return "<b>sample</b>";', '<b>sample</b>'],
         ]) {
             await dashboard.locator('#code').fill(code);
-            await dashboard.getByRole('button', { name: 'Count words' }).click();
+            await dashboard.locator('#preview').getByRole('button', { name: 'Count words' }).click();
             await dashboard.getByText(result, { exact: true }).waitFor({ timeout: 5000 });
         }
         assert.equal(await dashboard.locator('#preview output b').count(), 0);
         await dashboard.reload();
         assert.equal(await dashboard.locator('#code').inputValue(), 'return "<b>sample</b>";');
+        await dashboard.locator('#more > summary').click();
         await dashboard.locator('#logic > summary').click();
         await dashboard.getByLabel('Expected result for the sample').fill('<b>sample</b>');
         await dashboard.getByRole('button', { name: 'Copy action task' }).click();
         await dashboard.getByText('Action task copied.', { exact: true }).waitFor();
         const marker = 'private-trial-32951';
         await dashboard.locator('#preview input').fill(marker);
-        await dashboard.getByRole('button', { name: 'Count words' }).click();
+        await dashboard.locator('#preview').getByRole('button', { name: 'Count words' }).click();
         await dashboard.getByText('<b>sample</b>', { exact: true }).waitFor();
         assert.equal(await dashboard.evaluate(function (value) {
             return localStorage.getItem('moss-studio-draft').includes(value);
@@ -641,7 +671,7 @@ async function smoke_studio(temp, origin) {
         await (await saved_source).saveAs(saved_path);
         assert.equal((await readFile(saved_path, 'utf8')).includes(marker), false);
         await dashboard.locator('#file').setInputFiles(saved_path);
-        await dashboard.getByRole('button', { name: 'Count words' }).click();
+        await dashboard.locator('#preview').getByRole('button', { name: 'Count words' }).click();
         await dashboard.getByText('<b>sample</b>', { exact: true }).waitFor();
         const pending = dashboard.waitForEvent('download');
         await dashboard.locator('#deliver').click();
@@ -651,16 +681,22 @@ async function smoke_studio(temp, origin) {
         execFileSync('unzip', ['-q', archive, '-d', output]);
         const project_download = dashboard.waitForEvent('download');
         await dashboard.locator('#deliver').click();
-        await dashboard.getByRole('button', { name: 'Download developer project' }).click();
+        await dashboard.getByRole('button', { name: 'Download project for developers' }).click();
         const project_archive = join(temp, 'studio-project.zip');
         const project = join(temp, 'studio-project');
         await (await project_download).saveAs(project_archive);
         execFileSync('unzip', ['-q', project_archive, '-d', project]);
         const project_build = join(temp, 'studio-project-build');
         build(join(project, 'moss.json'), project_build);
-        for (const file of ['manifest.json', 'popup.html', 'view.js', 'view.css']) {
+        for (const file of ['popup.html', 'view.js', 'view.css']) {
             assert.deepEqual(await readFile(join(output, file)), await readFile(join(project_build, file)));
         }
+        // The ready-made download also carries the extension's icon; the rest is the same.
+        const exported = JSON.parse(await readFile(join(output, 'manifest.json'), 'utf8'));
+        assert.deepEqual((await readFile(join(output, exported.icons[128]))).subarray(1, 4).toString(), 'PNG');
+        delete exported.icons;
+        delete exported.action.default_icon;
+        assert.deepEqual(exported, JSON.parse(await readFile(join(project_build, 'manifest.json'), 'utf8')));
 
         await dashboard.locator('#placement > summary').click();
         await dashboard.locator('#places input[value="page"]').check();
@@ -681,7 +717,8 @@ async function smoke_studio(temp, origin) {
         await dashboard.goto(new URL('dashboard/index.html', worker.url()).href);
         await dashboard.locator('#import-file').setInputFiles(script_path);
         await dashboard.waitForFunction(function () {
-            return document.querySelector('#code').value.includes('moss-studio-view');
+            const code = document.querySelector('#code');
+            return code !== null && code.value.includes('moss-studio-view');
         });
         await dashboard.locator('#enabled').check();
         await dashboard.evaluate(function () { return chrome.runtime.sendMessage({ type: 'sync.wait' }); });
@@ -791,9 +828,7 @@ async function smoke_device(temp, origin) {
  * smoke_device_manager(temp, origin) -> check manager grants and release on disabling a script
  */
 async function smoke_device_manager(temp, origin) {
-    const output = join(temp, 'device-manager');
-    execFileSync(process.execPath, ['tools/moss.js', 'manager-with-device', '--out', output], { cwd: ROOT });
-    const context = await launch(join(temp, 'device-manager-profile'), output);
+    const context = await launch(join(temp, 'device-manager-profile'), ROOT);
     try {
         const worker = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
         const id = new URL(worker.url()).hostname;
@@ -803,9 +838,10 @@ async function smoke_device_manager(temp, origin) {
         const dashboard = await context.newPage();
         await dashboard.goto(new URL('dashboard/index.html', worker.url()).href);
         await dashboard.locator('#import-file').setInputFiles(join(ROOT, 'tests/fixtures/userscripts/device.user.js'));
-        await dashboard.locator('#code').waitFor();
+        await dashboard.locator('#item').waitFor();
         await dashboard.waitForFunction(function () {
-            return document.querySelector('#code').value.includes('Moss device smoke fixture');
+            const code = document.querySelector('#code');
+            return code !== null && code.value.includes('Moss device smoke fixture');
         });
         await dashboard.locator('#enabled').check();
         await dashboard.evaluate(function () { return chrome.runtime.sendMessage({ type: 'sync.wait' }); });
@@ -890,6 +926,7 @@ async function smoke_recorder(temp, origin) {
         }
         await page.reload();
         await page.locator('moss-studio-view').waitFor({ state: 'attached' });
+        await press('More steps');
         await press('Add pause');
         await press('Wait for page');
         await press('Move up');
@@ -1411,42 +1448,43 @@ async function serve() {
     return server;
 }
 
+const PARTS = [
+    [smoke_launcher, 'Native Moss launcher, pin replacement, search, pause and article styling passed.'],
+    [smoke_toast, 'B6: standalone toast and dashboard manifest parity passed.'],
+    [smoke_collector, 'E6: the first shortcut after stopping the worker saved exactly once.'],
+    [smoke_catalog_layout, 'Offline starter layouts at 200% zoom with RTL and forced colors passed.'],
+    [smoke_studio, 'Studio preview isolation and standalone export passed.'],
+    [smoke_companion, 'Companion handoff, origin isolation and close passed.'],
+    [smoke_device, 'Mobile and tablet emulation, tab isolation and restoration passed.'],
+    [smoke_device_manager, 'Moss restored normal view when the script was disabled.'],
+    [smoke_recorder, 'Studio recorder saved a click and replayed it after reload.'],
+    [smoke_recorder_navigation, 'Side-panel playback continued once after a configured full-page navigation.'],
+    [smoke_studio_preferences, 'Studio preferences synchronized across open views and persisted.'],
+    [smoke_modern_collector, 'Two-place collector, repeated selections, Undo and restart passed.'],
+    [smoke_studio_catalog, 'Studio collector, optional access, request rule, new tab and offscreen parser passed.'],
+    [smoke_studio_connections, 'Studio trusted site, malformed message rejection and missing native host passed.'],
+    [smoke_visual_automation, 'The visual recorder applied a mobile viewport and played its companion recording.'],
+    [smoke_studio_alarm, 'Studio scheduled action woke its worker and stored its result.'],
+];
+// MOSS_ONLY=launcher,toast runs only those parts, so separate parts can run side by side.
+const only = process.env.MOSS_ONLY ? process.env.MOSS_ONLY.split(',') : [];
+for (const name of only) {
+    let known = false;
+    for (const [part] of PARTS) {
+        known = known || part.name === 'smoke_' + name;
+    }
+    assert.ok(known, 'Unknown part in MOSS_ONLY: ' + name);
+}
 const temp = await mkdtemp(join(tmpdir(), 'moss-browser-'));
 const server = await serve();
 try {
     const origin = 'http://127.0.0.1:' + server.address().port;
-    await smoke_launcher(temp, origin);
-    console.log('Native Moss launcher, pin replacement, search, pause and article styling passed.');
-    await smoke_toast(temp, origin);
-    console.log('B6: standalone toast and dashboard manifest parity passed.');
-    await smoke_collector(temp, origin);
-    console.log('E6: the first shortcut after stopping the worker saved exactly once.');
-    await smoke_catalog_layout(temp);
-    console.log('Offline starter layouts at 200% zoom with RTL and forced colors passed.');
-    await smoke_studio(temp, origin);
-    console.log('Studio preview isolation and standalone export passed.');
-    await smoke_companion(temp, origin);
-    console.log('Companion handoff, origin isolation and close passed.');
-    await smoke_device(temp, origin);
-    console.log('Mobile and tablet emulation, tab isolation and restoration passed.');
-    await smoke_device_manager(temp, origin);
-    console.log('Device-enabled manager restored normal view when the script was disabled.');
-    await smoke_recorder(temp, origin);
-    console.log('Studio recorder saved a click and replayed it after reload.');
-    await smoke_recorder_navigation(temp, origin);
-    console.log('Side-panel playback continued once after a configured full-page navigation.');
-    await smoke_studio_preferences(temp);
-    console.log('Studio preferences synchronized across open views and persisted.');
-    await smoke_modern_collector(temp, origin);
-    console.log('Two-place collector, repeated selections, Undo and restart passed.');
-    await smoke_studio_catalog(temp, origin);
-    console.log('Studio collector, optional access, request rule, new tab and offscreen parser passed.');
-    await smoke_studio_connections(temp);
-    console.log('Studio trusted site, malformed message rejection and missing native host passed.');
-    await smoke_visual_automation(temp, origin);
-    console.log('The visual recorder applied a mobile viewport and played its companion recording.');
-    await smoke_studio_alarm(temp);
-    console.log('Studio scheduled action woke its worker and stored its result.');
+    for (const [part, message] of PARTS) {
+        if (!only.length || only.includes(part.name.replace('smoke_', ''))) {
+            await part(temp, origin);
+            console.log(message);
+        }
+    }
 } finally {
     server.close();
     await rm(temp, { recursive: true, force: true });

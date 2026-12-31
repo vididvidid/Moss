@@ -27,7 +27,7 @@
  */
 import { file_extension } from './formats.js';
 import { meta_block, parse_meta, parse_resources, targets } from './meta.js';
-import { ALL_API, CHROME_PERMISSION, FEATURES, RUNTIME_CORE, RUNTIME_RELAY, runtime_feature, runtime_transport } from '../shared/features.js';
+import { ALL_API, CHROME_PERMISSION, EXPORT_ONLY_CHROME, FEATURES, RUNTIME_CORE, RUNTIME_RELAY, runtime_feature, runtime_transport } from '../shared/features.js';
 
 const GM_GRANTS = new Set();
 for (const api_name of ALL_API) {
@@ -193,7 +193,7 @@ export async function plan(script, args) {
                     continue;
                 }
                 if (name === 'device' && target !== 'export' && !args.device_enabled) {
-                    warnings.push('GM_device requires the Moss device-enabled build or a standalone export.');
+                    warnings.push('GM_device needs a browser that allows device emulation.');
                     continue;
                 }
             }
@@ -241,7 +241,11 @@ export async function plan(script, args) {
         }
     }
     for (const ns of chrome_ns) {
-        if (allowed && !allowed.includes(ns)) {
+        if (Object.hasOwn(EXPORT_ONLY_CHROME, ns)) {
+            if (target !== 'export') {
+                errors.push('Chrome allows this only in an extension of its own. Choose 3 Export to use it.');
+            }
+        } else if (allowed && !allowed.includes(ns)) {
             errors.push(`chrome.${ns} is not enabled (Settings → Security).`);
         }
     }
@@ -256,8 +260,9 @@ export async function plan(script, args) {
     }
     if (feature_names.includes('chrome')) {
         for (const ns of chrome_ns) {
-            if (CHROME_PERMISSION[ns]) {
-                permissions.set(CHROME_PERMISSION[ns], `@grant chrome.${ns}`);
+            const permission = CHROME_PERMISSION[ns] || EXPORT_ONLY_CHROME[ns];
+            if (permission) {
+                permissions.set(permission, `@grant chrome.${ns}`);
             }
         }
     }

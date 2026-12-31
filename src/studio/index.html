@@ -4,13 +4,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Moss Studio</title>
 <link rel="icon" href="../../icons/moss.svg">
+<script src="../lib/theme_first.js"></script>
 <link rel="stylesheet" href="../ui-tokens.css">
+<link rel="stylesheet" href="../preview-shell.css">
+<link rel="stylesheet" href="header.css">
 <link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="ai.css">
+<link rel="stylesheet" href="detail.css">
+<link rel="stylesheet" href="../motion.css">
+<link rel="stylesheet" href="../ambient.css">
 <header>
-  <a class="brand" href="../dashboard/index.html" aria-label="Back to Moss dashboard"><img width="32" height="32" alt="" src="../../icons/moss.svg">Moss Studio</a>
+  <a class="brand" href="../dashboard/index.html" aria-label="Back to your extensions"><img width="32" height="32" alt="" src="../../icons/moss.svg"><span class="brand-wordmark" data-wordmark>Moss</span> <span class="brand-sub">Studio</span></a>
   <div class="projects">
-    <select id="project" aria-label="Project"></select>
-    <button id="new-project" aria-label="New project" title="New project" data-glyph="plus"></button>
+    <select id="project" aria-label="Extension"></select>
+    <button id="new-project" aria-label="New extension" title="New extension" data-glyph="plus"></button>
   </div>
   <div class="tools">
     <button id="undo" aria-label="Undo" title="Undo" disabled data-glyph="undo"></button>
@@ -23,7 +30,12 @@
         <button id="source">Download source</button>
       </div>
     </details>
-    <button id="deliver" class="btn primary">Export</button>
+    <button id="theme-toggle" class="theme-btn" type="button" aria-label="Switch theme"></button>
+    <nav class="steps" aria-label="Steps">
+      <span aria-current="step"><b>1</b> Make</span>
+      <button id="run-in-moss" type="button" title="Switch it on in Moss and open it"><b>2</b> Use</button>
+      <button id="deliver" type="button" title="Download it as its own extension"><b>3</b> Export</button>
+    </nav>
   </div>
 </header>
 <p id="save-state" role="status"></p>
@@ -32,13 +44,28 @@
 <section class="stage" aria-labelledby="preview-title">
   <div class="preview-heading">
     <h1 id="preview-title">Preview</h1>
+    <button id="arrange" class="btn" type="button" aria-pressed="false">Arrange parts</button>
     <select aria-label="Preview placement" id="preview-place"></select>
   </div>
   <label id="preview-site" hidden>Try a page address<input id="preview-url" type="url"><output id="site-result"></output></label>
-  <div class="canvas">
-    <div id="preview"></div>
+  <div class="canvas" id="preview-canvas">
+    <div class="browser-frame" id="browser-frame" data-place="popup">
+      <div class="frame-chrome" id="frame-chrome" aria-hidden="true"></div>
+      <div class="frame-viewport" id="frame-viewport">
+        <div class="frame-webpage" id="frame-webpage" aria-hidden="true"></div>
+        <div class="surface-shell" id="surface-shell">
+          <div class="surface-lead" id="surface-lead" aria-hidden="true"></div>
+          <div id="preview"></div>
+        </div>
+      </div>
+    </div>
     <button class="btn primary" id="reopen-popup" hidden>Open popup</button>
   </div>
+  <div class="preview-adopt" id="preview-adopt" hidden>
+    <span id="preview-adopt-text"></span>
+    <button class="btn primary" id="enable-preview-place" type="button"></button>
+  </div>
+  <div class="place-strip" id="place-strip" role="group" aria-label="Preview surfaces"></div>
   <div id="preview-collection" class="buttons" hidden>
     <details id="sample-article">
       <summary>Try a sample article</summary>
@@ -56,17 +83,54 @@
   <div class="permissions"><h2>Browser access</h2><ul id="access"></ul></div>
 </section>
 <section class="inspector" aria-label="Customize extension">
-<h2>Customize</h2>
-<div class="fields">
-<label>Search starters<input id="starter-search" type="search" placeholder="Count, save, clean…"></label>
-<label>Starter<select id="starter"><option value="">Choose a starter…</option></select></label>
-<p>A starter replaces this draft. Undo brings it back.</p>
-<label>Name<input id="name" maxlength="80"></label>
-<label>Action label<input id="label" maxlength="80"></label>
+<h2 id="customize">Customize</h2>
+<div class="ai-card" id="ai-card">
+  <div class="ai-head"><h3>Build with AI</h3><button id="ai-connection" type="button">Connect an AI</button></div>
+  <label class="sr-only" for="ai-request">Describe your extension</label>
+  <textarea id="ai-request" rows="3" maxlength="8000" placeholder="Dark mode for codeforces.com"></textarea>
+  <label class="capability" id="ai-fresh-row"><input id="ai-fresh" type="checkbox"> Start from scratch</label>
+  <label class="capability" id="ai-layout-row" hidden><input id="ai-layout" type="checkbox"> <span>Show the AI how <b id="ai-layout-site"></b> is built
+  <small>For better results. Sends the names of page parts and colours, never the words on the page.</small></span></label>
+  <div class="buttons">
+    <button id="ai-build" class="btn primary" type="button">Build</button>
+    <button id="ai-stop" type="button" hidden>Stop</button>
+  </div>
+  <div id="ai-paste" hidden>
+    <label>Paste the answer<textarea id="ai-reply" rows="4"></textarea></label>
+    <button id="ai-read-reply" type="button">Review answer</button>
+  </div>
+  <div id="ai-progress" hidden></div>
+  <output id="ai-status" aria-live="polite"></output>
+  <p id="ai-disclosure"></p>
 </div>
-<details id="release-settings">
-<summary>Release version</summary>
-<label>Extension version<input id="release" maxlength="23" placeholder="1.0.0"></label>
+<div class="fields">
+<div id="icon-field"></div>
+<label>Name<input id="name" maxlength="80"></label>
+<label>Button text<input id="label" maxlength="80"></label>
+</div>
+<details id="blocks" open>
+<summary>What it does</summary>
+<div class="segments" id="block-actions" role="group" aria-label="Action to edit" hidden></div>
+<div id="block-code-note" hidden>
+  <p>This action is written as code. Choose All options, then More options and Code to edit it, or build it from blocks instead.</p>
+  <button id="block-start" type="button">Start with blocks</button>
+  <button id="block-restore" type="button">Go back to its blocks</button>
+</div>
+<div id="block-builder">
+  <p class="block-edge">Starts with the text in the field or selection</p>
+  <ol id="block-stack"></ol>
+  <p id="block-empty">Add a block below, or drag one here.</p>
+  <p class="block-edge">Shows the result</p>
+  <details id="block-add">
+  <summary>Add a step</summary>
+  <label class="sr-only" for="block-stacks">Ready-made stack</label>
+  <select id="block-stacks"></select>
+  <label class="sr-only" for="block-search">Search blocks</label>
+  <input id="block-search" type="search" placeholder="Search blocks…">
+  <div id="block-palette"></div>
+  <button id="block-all" type="button">Show all steps</button>
+  </details>
+</div>
 </details>
 <details id="placement">
 <summary>Where it appears <small id="place-summary"></small></summary>
@@ -78,9 +142,15 @@
 </div>
 </details>
 <label id="shortcut-field" hidden>Suggested shortcut<input id="shortcut_key" placeholder="Ctrl+Shift+Y"></label>
-<label id="scope-field" hidden>Site match<input id="scope" placeholder="https://example.com/*"></label>
+<label id="scope-field" hidden>Websites<input id="scope" placeholder="https://example.com/*, https://docs.example.com/*">
+  <span class="lego-pills" id="scope-presets">
+    <button type="button" class="lego-chip" data-scope="http://localhost/*">Localhost</button>
+    <button type="button" class="lego-chip" data-scope="https://example.com/*">One site</button>
+    <button type="button" class="lego-chip" data-scope="https://*/*, http://*/*">Every website</button>
+  </span>
+</label>
 <details id="appearance">
-<summary>Fields and appearance</summary>
+<summary>How it looks</summary>
 <label>Field label<input id="field_label" maxlength="80"></label>
 <label>Input control<select id="field_type"><option value="text">Text field</option><option value="multiline">Text area</option><option value="toggle">Toggle</option><option value="choice">Picker</option></select></label>
 <label id="choices-field" hidden>Picker options, one per line<textarea id="choices" rows="3"></textarea></label>
@@ -89,15 +159,17 @@
 <label>Appearance<select id="theme"><option value="system">System</option><option value="compact">Compact</option><option value="spacious">Spacious</option></select></label>
 </details>
 <details id="layout">
-<summary>Components</summary>
+<summary>Parts on screen</summary>
 <label>Layout direction<select id="flow"><option value="stack">Stack</option><option value="row">Row</option></select></label>
 <ol id="components"></ol>
 <label>Search components<input id="part-search" type="search" placeholder="Button, list, confirmation…"></label>
 <label>Add a component or group<select id="catalog"><option value="">Choose a part…</option></select></label>
 <button id="insert-part" disabled>Add part</button>
+<div class="lego-pills" id="lego-bricks"></div>
 <button id="add-text">Add text</button>
 <button id="add-heading" hidden>Add heading</button>
-<div class="saved-layouts">
+<details class="saved-layouts">
+<summary>Saved parts</summary>
 <label for="saved-layout">Saved layouts</label>
 <select id="saved-layout"><option value="">Choose a layout…</option></select>
 <button id="apply-layout" disabled>Apply layout</button>
@@ -108,18 +180,26 @@
 <button id="insert-group" disabled>Insert saved group</button>
 <button id="download-group" disabled>Download group</button>
 <label>Import group<input id="import-group" type="file" accept=".json"></label>
-</div>
+</details>
+</details>
+<details id="more">
+<summary>More options</summary>
+<details id="restart">
+<summary>Start over from an example</summary>
+<label>Example<select id="starter"><option value="">Choose an example…</option></select></label>
+<p>It replaces this extension’s design. Undo brings it back.</p>
 </details>
 <details id="automation" hidden>
-<summary>Automation options</summary>
+<summary>Recorder options</summary>
 <label class="capability"><input id="automation-device" type="checkbox"> Device controls
 <small>Include mobile and tablet viewport and touch. Chrome requests debugger access when installing the export.</small></label>
 <label>Companion page URL<input id="automation-companion" type="url" placeholder="https://example.com/companion"></label>
 <label>Note shared with the companion action<input id="automation-note" maxlength="1000"></label>
 </details>
 <details id="capabilities">
-<summary>Browser capabilities</summary>
+<summary>Browser access</summary>
 <div id="capability-choices"></div>
+<label id="web-origins-field" hidden>Sites to fetch from<input id="web_origins" placeholder="https://api.example.com"></label>
 <label id="image-url-field" hidden>Exact image URL<input id="image_url" type="url"></label>
 <details id="advanced-capabilities">
 <summary>Advanced connections</summary>
@@ -129,7 +209,7 @@
 </details>
 </details>
 <details id="logic">
-<summary>Logic</summary>
+<summary>Code</summary>
 <button id="return-part" hidden>Return to component</button>
 <div class="buttons">
 <label>Action<select id="action"></select></label>
@@ -156,10 +236,15 @@
 <button id="accept-code" disabled>Use proposed code</button>
 </details>
 </details>
+<details id="release-settings">
+<summary>Version</summary>
+<label>Extension version<input id="release" maxlength="23" placeholder="1.0.0"></label>
+</details>
+</details>
 </section>
 </main>
 <dialog id="delivery">
-  <h2>Choose a destination</h2>
+  <h2>Export</h2>
   <div id="delivery-access"></div>
   <details id="manifest-review">
     <summary>Review manifest and changes</summary>
@@ -167,8 +252,8 @@
     <pre id="manifest-json"></pre>
   </details>
   <div class="destinations">
-    <button id="export" class="btn primary">Download extension ZIP</button>
-    <button id="export-project" class="btn">Download developer project</button>
+    <button id="export" class="btn primary">Download extension</button>
+    <button id="export-project" class="btn">Download project for developers</button>
     <button id="export-moss" class="btn" hidden>Download .moss</button>
     <button id="export-source" class="btn">Download editable source</button>
   </div>
@@ -204,6 +289,81 @@
   <button class="btn" id="recipe-build">Build site extension</button>
   <button class="btn" id="recipe-reading">Build reading aid</button>
   <form method="dialog"><button class="btn primary">Close</button></form>
+</dialog>
+<dialog id="new-extension" class="studio-dialog">
+  <h2 id="new-title">What do you want to make?</h2>
+  <div class="new-step" data-step="start">
+    <div class="new-kinds">
+      <button type="button" class="new-kind" data-go="site" data-glyph="globe"><strong>Change a website</strong><small>Dark mode, hide ads, bigger text</small></button>
+      <button type="button" class="new-kind" data-go="tool" data-glyph="blocks"><strong>Make a small tool</strong><small>A button that counts, cleans or saves</small></button>
+      <a class="new-kind" id="new-discover" href="../dashboard/index.html#discover" data-glyph="search"><strong>Find a ready-made one</strong><small>Search and add, nothing to build</small></a>
+      <button type="button" class="new-kind" data-go="describe" data-glyph="note"><strong>Describe it to an AI</strong><small>It builds what you write. Needs an AI</small></button>
+    </div>
+  </div>
+  <div class="new-step" data-step="site" hidden>
+    <label class="new-where" for="new-address">1. Which website?
+    <input id="new-address" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="codeforces.com"></label>
+    <p id="new-where-problem" class="error" role="alert"></p>
+    <h3>2. What should it do?</h3>
+    <div id="new-sites" class="new-cards"></div>
+    <details id="new-more-sites"><summary>More</summary><div id="new-sites-more" class="new-cards"></div></details>
+  </div>
+  <div class="new-step" data-step="tool" hidden>
+    <p>Pick the closest one. You can change everything after.</p>
+    <div id="new-choices" class="new-cards"></div>
+    <details id="new-more"><summary>More</summary><div id="new-tools-more" class="new-cards"></div><div id="new-others"></div></details>
+  </div>
+  <div class="new-step" data-step="describe" hidden>
+    <form id="new-describe">
+      <label for="new-request">What should it do, and on which website?</label>
+      <textarea id="new-request" rows="3" maxlength="8000" placeholder="Dark mode for codeforces.com"></textarea>
+      <button class="btn primary">Build with AI</button>
+    </form>
+  </div>
+  <p id="new-problem" class="error" role="alert"></p>
+  <div class="new-foot">
+    <button type="button" class="btn ghost" id="new-back" hidden>Back</button>
+    <div class="new-own" id="new-own">
+      <a class="btn ghost" href="../dashboard/index.html?import">Import</a>
+      <a class="btn ghost" id="new-code" href="script.html?new=">Write code</a>
+    </div>
+    <form method="dialog"><button class="btn ghost">Cancel</button></form>
+  </div>
+</dialog>
+<dialog id="ai-settings" class="studio-dialog">
+  <h2>AI connection</h2>
+  <label>Connect through<select id="ai-provider"></select></label>
+  <div id="ai-bridge-help">
+    <p>Uses the assistant already installed and signed in on this computer. In the Moss folder, run:</p>
+    <pre>node tools/moss.js bridge</pre>
+    <p>Then paste the pairing code it prints.</p>
+  </div>
+  <p id="ai-chat-help" hidden>Moss copies your request and opens the chat in your browser, where you are already signed in. You send it, then paste the answer back. Moss does not read or control the chat page.</p>
+  <label id="ai-key-field"><span id="ai-key-label">API key</span><input id="ai-key" type="password" autocomplete="off" spellcheck="false"></label>
+  <a id="ai-key-link" target="_blank" rel="noopener noreferrer">Get a key</a>
+  <label id="ai-url-field" hidden>Address<input id="ai-url" type="url" spellcheck="false"></label>
+  <label id="ai-model-field"><span id="ai-model-label">Model</span><input id="ai-model" list="ai-models" spellcheck="false"></label>
+  <datalist id="ai-models"></datalist>
+  <label class="capability" id="ai-remember-field"><input id="ai-remember" type="checkbox"> Remember on this device
+  <small>Kept unencrypted in this browser profile. Off: forgotten when the browser closes. Never added to exports or backups.</small></label>
+  <div class="buttons">
+    <button id="ai-save" class="btn primary" type="button">Save</button>
+    <button id="ai-test" class="btn" type="button">Test connection</button>
+  </div>
+  <output id="ai-test-result" aria-live="polite"></output>
+  <form method="dialog"><button class="btn ghost">Cancel</button></form>
+</dialog>
+<dialog id="ai-review" class="studio-dialog">
+  <h2 id="ai-review-name"></h2>
+  <p id="ai-review-summary"></p>
+  <h3>Where it appears</h3>
+  <p id="ai-review-places"></p>
+  <h3>What it can access</h3>
+  <ul id="ai-review-access"></ul>
+  <h3>What it does</h3>
+  <div id="ai-review-logic"></div>
+  <button id="ai-accept" class="btn primary" type="button">Use this</button>
+  <form method="dialog"><button class="btn ghost">Discard</button></form>
 </dialog>
 <iframe hidden title="Isolated action runner" sandbox="allow-scripts" src="sandbox.html"></iframe>
 <script type="module" src="studio.js"></script>

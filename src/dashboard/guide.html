@@ -1,0 +1,158 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Moss guide</title>
+<section data-title="Start here">
+<article id="steps" data-title="Three steps" data-icon="blocks" data-color="#298646">
+<p>Everything in Moss is an extension, and every extension follows the same three steps.</p>
+<ol class="big-steps">
+<li><b>Make.</b> Choose <a href="../studio/index.html?new=">New extension</a>. Change a website, make a small tool, or find a ready-made one. It opens in Studio.</li>
+<li><b>Use.</b> Choose <b>2 Use</b> at the top of Studio. Moss switches it on. You can switch it off again in Home or from the toolbar icon.</li>
+<li><b>Export.</b> Choose <b>3 Export</b> to download it as its own extension. It then works without Moss, and you can share it.</li>
+</ol>
+<p>To change an extension later, select it in Home and choose <b>Edit in Studio</b>.</p>
+</article>
+<article id="library" data-title="Find and organize" data-icon="search" data-color="#6b5fca">
+<p>Home sorts your extensions into folders. Press a folder to see everything in it. Press an extension to switch it on or off, change its folder, or give it a new icon. A green dot means it is on.</p>
+<ul><li><b>The toolbar icon</b> opens a small home screen. The first pages show what belongs to the website you are on. Swipe, scroll or press a dot for the last page, the App Library. Press an extension to see what it can do.</li>
+<li><b>Discover</b> searches Greasy Fork and GitHub for extensions with public code. Moss shows what one can access before you add it. It is written by other people, so add it only if you trust the author.</li>
+<li><b>Moss on a tab’s icon</b> means an extension runs on that website. A few websites do not allow it and keep their plain icon. Switch it off in Settings, under Toolbar and menus.</li></ul>
+</article>
+<article id="parts" data-title="Design it with parts" data-icon="panel" data-color="#2a75ba">
+<p>The preview in Studio is a working copy of your extension. Try it as you build.</p>
+<ul><li><b>What it does</b> holds blocks. Text goes in at the top, each block changes it, and the last one is the result. Click a block to add it, or drag it into place.</li>
+<li><b>Simple</b> shows the few things most people change. <b>All options</b> shows everything below and more.</li>
+<li><b>Arrange parts</b> lets you drag the visible parts in the preview.</li>
+<li><b>Where it appears</b> puts it in the toolbar, a side panel, the right-click menu, a website and more.</li>
+<li><b>Undo</b> takes back any change. <b>Earlier versions</b> is in the ••• menu.</li></ul>
+</article>
+<article id="websites" data-title="Change a website" data-icon="globe" data-color="#038187">
+<p>Dark mode, fewer ads, notes on a page, totals for a Google Sheet: choose <b>New extension</b>, then <b>Change a website</b>. Type the website and pick a card. Then choose <b>2 Use</b> and open the website.</p>
+<ul><li>For anything else, describe it to the AI, such as “make the text on example.com larger”.</li>
+<li>To change it later, open it and use <b>Change it with AI</b>, or choose <b>All options</b> and edit it under <b>Code</b>.</li>
+<li>Websites change. If an extension stops working on one, ask the AI to fix it.</li></ul>
+<p><b>VPN:</b> an extension cannot be a VPN on its own, because the traffic needs a server to go through. <b>VPN or proxy switch</b> connects Chrome to a server you already have. It starts working after <b>3 Export</b>.</p>
+</article>
+<article id="ai" data-title="Build with AI" data-icon="clean" data-color="#9e48ab">
+<p>Say what you want in your own words. You see where it appears, what it may access and what it does before you choose <b>Use this</b>.</p>
+<p>Choose <b>Connect an AI</b> in Studio once. You can use:</p>
+<ul><li><b>Claude Code, Codex or Gemini in your terminal.</b> Run <code>node tools/moss.js bridge</code> in the Moss folder and paste the code it prints.</li>
+<li><b>An API key</b> for Claude, OpenAI, Gemini or OpenRouter.</li><li><b>A model on this computer</b>, such as Ollama.</li>
+<li><b>A chat you are signed in to.</b> Moss copies your request. You paste it there and bring the answer back.</li></ul>
+<p>The AI you choose receives your request and the open project. Turn on <b>Start from scratch</b> to leave the project out.</p>
+<p>When the website is open in a tab, you can also show the AI how that page is built. This sends the names of its parts and its colors, never the words on it.</p>
+</article>
+<article id="import" data-title="Import a userscript" data-icon="import" data-color="#a0600b">
+<p>Userscripts from Tampermonkey, Violentmonkey or Greasy Fork are extensions too. Choose <b>Import</b> in Home and paste a link or pick a file.</p>
+<p>It opens in Studio, switched off. Check its name, websites and access under <b>Basics</b>, then choose <b>2 Use</b>. Its code is under <b>Code</b>.</p>
+<p>Only import code from people you trust. It can read and change the websites it runs on.</p>
+</article>
+</section>
+<section data-title="Every day">
+<article id="on-off" data-title="On, off and pause" data-icon="play" data-color="#298646">
+<p>Each extension has its own switch in Home. The switch at the top right pauses all of them and remembers which were on.</p>
+<p>Extensions for websites need <b>Allow User Scripts</b> turned on for Moss at <code>chrome://extensions</code>. Moss shows a reminder when it is off.</p>
+<p>If something looks unchanged, reload the website.</p>
+</article>
+<article id="export" data-title="Export and share" data-icon="share" data-color="#2a75ba">
+<p><b>3 Export</b> downloads a zip. It contains only what your extension uses.</p>
+<ol><li>Unzip it into its own folder.</li><li>Open <code>chrome://extensions</code> and turn on <b>Developer mode</b>.</li><li>Choose <b>Load unpacked</b> and pick that folder.</li></ol>
+<p>Give other people the same zip and steps. To put it in the Chrome Web Store you need a developer account with Google.</p>
+</article>
+<article id="updates" data-title="Updates" data-icon="rotate" data-color="#038187">
+<p><b>Import…</b> takes a GitHub file, folder or repository link (pick which scripts to bring in), a gist, or any URL.
+        An imported script keeps its source. Click <b>↻ Update</b> to pull the latest version, or turn on auto-update in its
+        <b>Options</b> tab and choose how often Moss checks. If you edited a script in Moss, auto-update leaves it alone unless
+        you allow overwriting in Settings. For private repos, add a GitHub token in Settings.</p>
+</article>
+</section>
+<section data-title="For people who write code">
+<article id="script" data-title="Write a script" data-icon="code" data-color="#5e6756">
+<pre>// ==Moss==
+// name:       Hide comments
+// match:      https://news.example.com/*
+// use:
+//   - moss/dom/wait as wait
+//   - moss/ui/toast as toast
+// ==/Moss==
+
+/*
+ * hide(el) — remove one comment section
+ */
+function hide(el) {
+    el.remove();
+}
+
+wait.observe('.comments', hide);
+toast('Comments hidden');</pre>
+      <p>Everything a script needs comes from the header. Moss works out which runtime features and modules to include,
+        and nothing else gets injected. The <b>Contents</b> tab in Studio shows what was included and why.</p>
+</article>
+<article id="formats" data-title="Two formats" data-icon="note" data-color="#5e6756">
+<p>Moss has its own format, <code>.moss</code>, and also takes Tampermonkey and Violentmonkey userscripts exactly as they are.
+        Both use the same keys and run the same way. New code you write in Moss uses <code>.moss</code>
+        (change it in Settings → New code).</p>
+      <table>
+        <tr><th>.moss</th><td><code>// ==Moss==</code> … <code>// ==/Moss==</code>, one <code>key: value</code> per line. A key with
+          several values can list them as <code>- item</code> lines under <code>key:</code>, and <code># …</code> lines are notes.
+          Runs in strict mode unless it says <code>strict: off</code>.</td></tr>
+        <tr><th>userscript</th><td><code>// ==UserScript==</code> … <code>// ==/UserScript==</code> with <code>// @key value</code> lines.
+          Install it from any <code>.user.js</code> link, a file or GitHub. Runs in sloppy mode unless it says <code>@strict</code>.</td></tr>
+      </table>
+      <p>The <b>⇄</b> action in Studio's ••• menu rewrites a header in the other format. It keeps every line, and the script behaves the same
+        (strict mode included). Use it before you share a script with someone on Tampermonkey or Violentmonkey.
+        <b>Download the code</b> saves it as <code>.moss</code> or <code>.user.js</code>, and Settings → Backup can download all code as a zip.</p>
+</article>
+<article id="sandboxes" data-title="Where code runs" data-icon="shield" data-color="#5e6756">
+<table>
+        <tr><th>isolated</th><td>The default. Runs in a private world on the page: it sees the DOM but not the page's JavaScript. All GM APIs are available, and <code>moss.chrome</code> if granted.</td></tr>
+        <tr><th>page</th><td>Runs as the page's own JavaScript (aliases: <code>none</code>, <code>raw</code>, or Tampermonkey's <code>@grant none</code>). Can patch <code>window.fetch</code> and read page globals through <code>unsafeWindow</code>, and still use every GM API: Moss runs a small relay beside it in the sandbox.</td></tr>
+        <tr><th>extension</th><td>No page at all: a background script with browser APIs (aliases: <code>native</code>, <code>background</code>). Use it for tools such as clearing history, managing tabs or bookmarks. Add <code>// @grant chrome.history</code> (or any namespace) and call <code>await moss.chrome.history.search({ text: '' })</code> or <code>moss.chrome.history.onVisited.addListener(fn)</code>.</td></tr>
+      </table>
+</article>
+<article id="header" data-title="Header keys" data-icon="text" data-color="#5e6756">
+<table>
+        <tr><th>@match / @exclude-match</th><td>Chrome match patterns: <code>https://*.site.com/*</code></td></tr>
+        <tr><th>@include / @exclude</th><td>Globs (<code>*</code>) or <code>/regex/</code></td></tr>
+        <tr><th>@run-at</th><td>document-start · document-end · document-idle · context-menu (runs when picked from the right-click menu; Chrome 135+)</td></tr>
+        <tr><th>@noframes</th><td>Top frame only</td></tr>
+        <tr><th>@inject-into</th><td>Violentmonkey's <code>page</code> / <code>content</code> / <code>auto</code>: the same as <code>@sandbox page</code> / <code>isolated</code></td></tr>
+        <tr><th>@updateURL / @downloadURL</th><td>A script that wasn't imported from a link updates from these when its <code>@version</code> goes up</td></tr>
+        <tr><th>@use path [as name]</th><td>Bundle a module; <code>as name</code> makes it a variable</td></tr>
+        <tr><th>@require url</th><td>Remote library, downloaded once and cached. Add <code>#sha256=…</code> to check its hash</td></tr>
+        <tr><th>@resource name url</th><td>A file for <code>GM_getResourceText(name)</code> / <code>GM_getResourceURL(name)</code>, downloaded once and bundled</td></tr>
+        <tr><th>@grant</th><td><code>GM_xmlhttpRequest</code>, <code>GM_download</code>, <code>GM_cookie</code>, <code>window.close</code>, <code>window.focus</code>, <code>window.onurlchange</code>, <code>chrome.&lt;namespace&gt;</code></td></tr>
+        <tr><th>@connect host</th><td>Hosts GM_xmlhttpRequest may reach (export → host permissions)</td></tr>
+        <tr><th>@folder a/b</th><td>The folder it is listed under in Home</td></tr>
+        <tr><th>@inject raw</th><td>No wrapper: your code exactly as written (Tampermonkey's <code>@unwrap</code> does the same)</td></tr>
+        <tr><th>@strict</th><td>Run the script in strict mode (recommended): silent mistakes, like assigning to a misspelled variable, become errors</td></tr>
+      </table>
+</article>
+<article id="apis" data-title="APIs" data-icon="link" data-color="#5e6756">
+<p><code>GM_getValue/setValue/deleteValue/listValues</code> · <code>GM_getValues/setValues/deleteValues</code> · <code>GM_addValueChangeListener</code> · <code>GM_addStyle</code> · <code>GM_addElement</code> ·
+        <code>GM_xmlhttpRequest</code> · <code>GM_notification</code> · <code>GM_registerMenuCommand</code> (in the toolbar popup and the right-click menu) ·
+        <code>GM_openInTab</code> · <code>GM_setClipboard</code> · <code>GM_download</code> · <code>GM_getResourceText/URL</code> · <code>GM_getTab/saveTab/getTabs</code> ·
+        <code>GM_cookie</code> · <code>GM_audio</code> (mute the tab, follow its sound) · <code>GM_sidePanel</code> (show part of the page in the side panel) · <code>GM_device</code> (show the tab as a phone or tablet) · <code>GM_split</code> (work with a second tab) · <code>window.onurlchange</code> · <code>GM_info</code> · <code>GM.*</code> promise versions ·
+        <code>moss.chrome</code> · <code>require()</code>. Top-level <code>await</code> works.</p>
+</article>
+<article id="modules" data-title="Shared modules" data-icon="folder" data-color="#5e6756">
+<p>Built-in: <code>moss/ui</code> (or its parts <code>moss/ui/toast</code>, <code>panel</code>, <code>modal</code>, <code>fab</code>,
+        <code>form</code>, <code>settings</code>, <code>button</code>, <code>core</code>) and <code>moss/dom</code>
+        (<code>query</code>, <code>wait</code>, <code>url</code>, <code>util</code>). Your own modules use folder paths such as
+        <code>utils/text</code> and CommonJS style (<code>exports.x = …</code>). They receive <code>api</code>, the calling
+        script's GM functions. Writing <code>api['GM_getValue']</code> in quotes means "use it only if the script already has it",
+        so the feature isn't pulled into the bundle. To change a built-in, open it and click <b>Make my own copy</b>.</p>
+</article>
+<article id="strict" data-title="Strict mode" data-icon="focus" data-color="#5e6756">
+<p>New code starts with <code>// @strict</code> in the header, which runs them in JavaScript's strict mode. You can
+        also turn it on per script (Advanced tab) or for everything (Settings → Running). Moss's own code always runs strict,
+        but it never forces strict mode on scripts that don't ask for it.</p>
+</article>
+<article id="editor" data-title="Editor and shortcuts" data-icon="text" data-color="#5e6756">
+<p>The code is coloured as you type (Settings → Code editor turns it off). <b>Tidy the code</b> (or Alt+Shift+F) re-indents the code and tidies
+        the spaces in each line. It never joins or splits lines, and leaves strings, regexes and comments as written.
+        <code>case</code> lines sit at the level of their <code>switch</code>, C style. Settings → Code editor can format on every save.</p>
+<p>Defaults follow Tampermonkey's key map. Change them in Settings → Code editor → Custom shortcuts with lines such as
+        <code>Ctrl-Shift-K = delete_line</code>, or <code>Ctrl-R = none</code> to give a key back to the browser.</p>
+      <div id="keys-doc"></div>
+</article>
+</section>

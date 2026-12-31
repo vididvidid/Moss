@@ -1,17 +1,43 @@
-body { width: 320px; }
-header { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+/* A small home screen: pages of icons side by side, the App Library last. */
+body { display: flex; flex-direction: column; width: 360px; max-height: 600px; margin: 0; background: var(--bg-2); }
+header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; margin-bottom: 4px; background: var(--bg); border-bottom: 1px solid var(--border); }
 header .spacer { flex: 1; }
-.moss-enabled { display: flex; align-items: center; gap: 6px; color: var(--muted); cursor: pointer; }
-h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 12px 12px 4px; }
-ul { list-style: none; margin: 0; padding: 0 4px; }
-li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; }
-li:hover { background: var(--hover); }
-li .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
-li.command { cursor: pointer; }
-li.command .from { color: var(--muted); font-size: 11px; }
-.empty { color: var(--muted); padding: 4px 12px 8px; }
-.error { color: var(--danger); font-size: 11px; }
-.banner { margin: 10px 12px 0; padding: 8px 10px; border-radius: var(--radius); background: #fdf0d8; color: #6b4600; display: grid; gap: 6px; }
-footer { padding: 10px 12px 12px; border-top: 1px solid var(--border); margin-top: 10px; }
+#open-home { min-height: 36px; display: flex; align-items: center; gap: 8px; border-radius: var(--r-full); }
+.brand-wordmark { display: inline-flex; align-items: center; }
+.brand-wordmark .moss-wordmark { height: 18px; }
+footer { padding: 16px; background: var(--bg); border-radius: var(--r-md) var(--r-md) 0 0; box-shadow: 0 -8px 24px -16px rgba(19, 32, 26, .3); }
 footer .btn { width: 100%; }
-.error-line { margin: -2px 8px 6px 46px; color: var(--danger); font-size: 11px; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.banner { margin: 0 16px 8px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--warn-bg); color: var(--warn); display: grid; gap: 8px; font-size: 13px; }
+
+#front { display: flex; flex-direction: column; min-height: 0; }
+#front[hidden] { display: none; }
+#pages { display: flex; height: 404px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; outline: none; }
+#pages::-webkit-scrollbar { display: none; }
+.page { flex: 0 0 100%; box-sizing: border-box; padding: 12px 20px; overflow: hidden auto; scroll-snap-align: start; scroll-snap-stop: always; scrollbar-width: none; }
+.page::-webkit-scrollbar { display: none; }
+.page[hidden] { display: none; }
+.app-grid { grid-template-columns: repeat(4, 1fr); gap: 16px 16px; }
+.app-problem { width: 18px; height: 18px; font-size: 11px; }
+.folders { grid-template-columns: 1fr 1fr; gap: 16px 24px; }
+.folder-name { margin-top: 4px; font-size: 13px; }
+.empty { margin: 120px 0 0; text-align: center; color: var(--muted); }
+#app-search { width: 100%; margin-bottom: 16px; padding: 9px 14px; font-size: 16px; text-align: center; background: var(--bg); border: 0; border-radius: var(--r-full); min-height: 44px; }
+#app-search:focus { text-align: start; }
+#dots { display: flex; justify-content: center; align-items: center; height: 32px; }
+#dots:empty { height: 8px; padding: 0; }
+.dot { display: grid; place-items: center; width: 24px; height: 28px; }
+.dot::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); opacity: .4; }
+.dot[aria-current]::before { background: var(--fg); opacity: 1; }
+
+#inside { min-height: 200px; max-height: 460px; padding: 0 16px 16px; overflow-y: auto; }
+.back { display: flex; align-items: center; gap: 4px; min-height: 40px; margin-left: -6px; padding: 4px 6px; color: var(--accent); font-weight: 600; border-radius: var(--r-full); }
+.back:hover { background: var(--hover); }
+#inside h2 { font-size: 20px; margin: 4px 0 14px; }
+.app-sheet { padding: 16px; background: var(--bg); border-radius: var(--r-md); }
+#inside .app-sheet h2 { margin: 0; }
+.app-commands { display: grid; gap: 8px; }
+@media (prefers-reduced-motion: no-preference) { #pages { scroll-behavior: smooth; } }
+/* The same honey as on Home: one colour that always means "make something new". */
+#new-here { --accent-fill: var(--spore); --accent-fg: #372103; }
+/* The moss bed grows on top of the footer. */
+.moss-air { bottom: 72px; }

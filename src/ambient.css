@@ -1,0 +1,31 @@
+/*
+ * The living background (src/lib/ambient.js). Everything here only moves or fades, which the
+ * graphics card does alone. Faint on purpose: text on top keeps its contrast.
+ * ui-tokens.css stops the movement for people who asked for less motion.
+ */
+:root { --air: #2f8f4e; --air-light: #cfe8a8; --air-bed: .075; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --air: #58c973; --air-light: #1f5a38; --air-bed: .09; } }
+:root[data-theme="dark"] { --air: #58c973; --air-light: #1f5a38; --air-bed: .09; }
+
+.moss-air { position: fixed; z-index: -1; inset: 0; overflow: clip; contain: strict; pointer-events: none; }
+.moss-air > * { position: absolute; }
+.air-light { top: 20%; left: -12%; width: 62vmax; height: 62vmax; border-radius: 50%; background: radial-gradient(closest-side, var(--air-light), transparent); opacity: .34; animation: air-roam 46s ease-in-out infinite alternate; }
+.air-light.late { top: -8%; left: 58%; opacity: .26; animation-duration: 61s; animation-delay: -24s; }
+.air-bed { left: 0; bottom: 0; width: 100%; height: 96px; fill: var(--air); }
+.air-bed .far { opacity: var(--air-bed); }
+.air-bed .near { opacity: calc(var(--air-bed) * 1.6); }
+.air-stalk { bottom: 16px; width: auto; transform-origin: 50% 100%; fill: var(--spore); stroke: var(--air); opacity: .34; animation: air-sway 6s ease-in-out infinite alternate; }
+.air-stalk ellipse { stroke: none; }
+.air-spore { bottom: 40px; width: 5px; height: 5px; border-radius: 50%; background: var(--spore); opacity: 0; animation: air-rise 28s linear infinite; }
+.air-spore.leaf { width: 4px; height: 4px; background: var(--air); }
+@keyframes air-roam { from { transform: translate(0, 0); } to { transform: translate(14vw, -12vh) scale(1.12); } }
+@keyframes air-sway { from { transform: rotate(-4deg); } to { transform: rotate(5deg); } }
+@keyframes air-rise {
+    0% { opacity: 0; transform: translate(0, 0); }
+    12% { opacity: .5; }
+    50% { transform: translate(var(--drift), -42vh); }
+    85% { opacity: .3; }
+    100% { opacity: 0; transform: translate(0, -84vh); }
+}
+@media (forced-colors: active) { .moss-air { display: none; } }
+@media print { .moss-air { display: none; } }

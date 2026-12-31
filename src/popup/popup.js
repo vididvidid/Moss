@@ -1,6 +1,9 @@
 'use strict';
 
-import { glyph } from '../lib/glyphs.js';
+import { install_ambient } from '../lib/ambient.js';
+import { app_icon, icon_url } from '../lib/app_icon.js';
+import { glyph, mount_wordmark } from '../lib/glyphs.js';
+import { init_theme } from '../lib/theme.js';
 import { request_permissions_for } from '../lib/permissions.js';
 import { resolve_settings } from '../lib/settings.js';
 import * as store from '../lib/store.js';
@@ -96,7 +99,7 @@ function status(message = '') {
     if (message) {
         notice.append(message);
     } else if (!enabled) {
-        notice.append('All Moss scripts are paused.');
+        notice.append('All extensions are paused.');
     } else if (reload_needed) {
         notice.append('Changes saved.', control('Reload this tab', '', reload));
     } else if (state.user_scripts === false && view === 'site' && library.order.length) {
@@ -128,11 +131,11 @@ function icon(entry, badge = false) {
     }
     box.dataset.tone = tone;
     box.append(entry.symbol ? glyph(entry.symbol) : Array.from(entry.name)[0].toUpperCase());
-    if (entry.meta && /^data:image\/(png|gif|webp|jpeg);base64,/i.test(entry.meta.icon)) {
+    if (entry.meta) {
         const image = element('img', '');
         image.alt = '';
         image.addEventListener('error', function () { image.remove(); });
-        image.src = entry.meta.icon;
+        image.src = /^data:image\/(png|gif|webp|jpeg);base64,/i.test(entry.meta.icon) ? entry.meta.icon : icon_url(app_icon(entry.id));
         box.append(image);
     }
     if (badge && problem(entry)) {
@@ -268,7 +271,7 @@ function detail(entry) {
     const text = element('div', '');
     let info = entry.here ? entry.folder : 'Unavailable on this page';
     if (entry.match === 'excluded') {
-        info = 'Excluded by a site rule. Review Options in Moss.';
+        info = 'Excluded by a site rule. Change it in Studio.';
     } else if (!entry.script.enabled) {
         info = 'This tool is off.';
     } else if (!enabled) {
@@ -304,10 +307,20 @@ function detail(entry) {
     if (entry.here && entry.mode !== 'extension' && settings['popup.on_toggle'] === 'reload') {
         screen_area.append(element('p', '', 'Switching this tool reloads the tab.'));
     }
+    const studio = entry.script.source && entry.script.source.kind === 'studio' ? entry.script.source : null;
+    if (studio) {
+        screen_area.append(
+            control('Open', 'btn primary', function () {
+                return open_page('studio/live.html?app=' + encodeURIComponent(studio.app_id) + (tab ? '&tab=' + tab.id : ''));
+            }),
+        );
+    }
     screen_area.append(
         control(on ? 'Turn off' : 'Turn on', 'btn' + (on ? '' : ' primary'), function () { return toggle(entry); }),
         control(library.pins.includes(entry.id) ? 'Unpin' : 'Pin to bottom', 'btn', function () { return pin(entry); }),
-        control('Edit in Moss', 'btn ghost', function () { return open_page('dashboard/index.html?id=' + encodeURIComponent(entry.id)); }),
+        control('Edit in Studio', 'btn ghost', function () {
+            return open_page(studio ? 'studio/index.html?project=' + encodeURIComponent(studio.studio_id) : 'studio/script.html?id=' + encodeURIComponent(entry.id));
+        }),
     );
 }
 
@@ -480,7 +493,7 @@ function library_view() {
             results.append(pager(total, update));
         }
         if (!total) {
-            results.append(element('p', 'empty', 'Your library is empty.'), control('Open Moss', 'btn', function () { return open_page('dashboard/index.html'); }));
+            results.append(element('p', 'empty', 'You have no extensions yet.'), control('Open Moss', 'btn', function () { return open_page('dashboard/index.html'); }));
         }
     }
     input.addEventListener('input', function () {
@@ -532,9 +545,11 @@ function create_view() {
         item.id = key;
         screen_area.append(item);
     }
-    screen_area.append(control('New script for this site', 'btn ghost', function () {
-        return open_page('dashboard/index.html?new=' + encodeURIComponent(site_url ? new URL(site_url).origin : ''));
-    }));
+    screen_area.append(
+        control(site_url ? 'New extension for this site' : 'New extension', 'btn primary', function () {
+            return open_page('studio/index.html?new=' + encodeURIComponent(site_url ? new URL(site_url).origin : ''));
+        }),
+    );
 }
 
 /*
@@ -601,13 +616,15 @@ function keyboard(event) {
  * main() — load the active site and the complete library before showing controls
  */
 async function main() {
+    mount_wordmark(document);
+    init_theme(document.getElementById('theme-toggle'));
+    void install_ambient();
     document.getElementById('open-dashboard').onclick = function () { return open_page('dashboard/index.html'); };
     [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     site_url = tab && /^https?:/.test(tab.url) ? tab.url : '';
     const host = document.getElementById('host');
     host.title = host.textContent = site_url ? new URL(site_url).host : '';
     settings = resolve_settings(await store.load_settings_raw());
-    document.documentElement.dataset.theme = settings['editor.theme'];
     enabled = await store.load_moss_enabled();
     const reply = await chrome.runtime.sendMessage({ type: 'status' });
     state = reply && reply.ok ? reply.value : {};
@@ -631,8 +648,8 @@ async function main() {
         const message = mode === 'all' ? 'Chrome will reload all matching pages. Save your work first.' :
             (mode === 'active' ? 'Chrome will reload this tab. Save your work first.' : 'Open pages keep their current state until you reload them.');
         const preview = element('p', '', message);
-        screen_area.append(element('h1', '', label + ' Moss scripts?'), preview,
-            control(label + ' scripts', 'btn primary', async function () {
+        screen_area.append(element('h1', '', label + ' extensions?'), preview,
+            control(label + ' extensions', 'btn primary', async function () {
                 await store.save_moss_enabled(!enabled);
                 enabled = !enabled;
                 return_to_pause();
@@ -662,6 +679,6 @@ async function main() {
 
 main().catch(function () {
     screen_area.ariaBusy = 'false';
-    screen_area.replaceChildren(element('p', 'empty', 'Couldn’t open your library. Try again or open the Moss dashboard.'),
+    screen_area.replaceChildren(element('p', 'empty', 'Couldn’t open your extensions. Try again or open Moss.'),
         control('Retry', 'btn primary', function () { location.reload(); }));
 });

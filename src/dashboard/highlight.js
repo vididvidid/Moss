@@ -1,7 +1,7 @@
 'use strict';
 /*
  * Syntax colouring for the dashboard: turns code into HTML spans (classes "t-…",
- * styled in dashboard.css). Header lines of both formats get their keys coloured:
+ * styled in workspace.css). Header lines of both formats get their keys coloured:
  * "// @match …" in a userscript header and "// match: …" in a .moss header.
  */
 import { KEYWORDS, LITERALS, is_significant, tokenize } from '../lib/js_tokens.js';

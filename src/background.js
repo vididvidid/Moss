@@ -25,19 +25,27 @@ import './shared/host/window.js';
 import './shared/host/tab.js';
 import './shared/host/cookie.js';
 import './shared/host/audio.js';
+import './shared/host/panel.js';
 import './lib/automation-install.js';
 import { build, build_relay, plan, with_blocked_pages } from './lib/bundler.js';
 import { parse_meta, url_matches } from './lib/meta.js';
 import { migrate_state, upgrade_examples, SCHEMA_VERSION } from './lib/migrate.js';
 import { missing_permissions } from './lib/permissions.js';
 import { host_policy, resolve_settings } from './lib/settings.js';
+import { update_site_icon } from './lib/site_icon.js';
 import { load_text, sources_create } from './lib/sources.js';
 import { load_modules, load_moss_enabled, load_scripts, load_settings_raw, load_updates, new_id, put_script, record_update, tokens_for } from './lib/store.js';
+import { load_studio_apps } from './lib/studio-moss.js';
+import { check_moss_update, restart_now, restart_when_quiet, update_done, update_waiting } from './lib/moss_update.js';
+import { load_news, refresh_news, start_news } from './lib/news.js';
 import { apply_update, check_for_update, effective_source } from './lib/updater.js';
+import { FEATURES } from './shared/features.js';
 
 const RUNNER = 'src/runner/offscreen.html';
 const DASHBOARD = 'src/dashboard/index.html';
 const OPEN_MOSS_ITEM = 'moss-open';
+const SIDE_PANEL_ITEM = 'moss-side-panel';
+const NEWS_NOTE = 'moss-news:';
 const EXAMPLES = ['page-tools.user.js', 'fetch-logger.user.js'];
 const EXAMPLE_MODULES = { 'utils/text': 'src/examples/utils-text.js' };
 const UPDATE_ALARM = 'moss-updates';
@@ -508,12 +516,27 @@ async function refresh_badge(tab_id) {
 }
 
 /*
+ * refresh_site_icon(tab) — moss on the tab's icon while an extension runs on that site
+ */
+async function refresh_site_icon(tab) {
+    const st = await get_state();
+    try {
+        await update_site_icon(tab, st.settings['popup.site_icon'] && running_count(st, tab.url) > 0);
+    } catch (e) {
+        // tab closed meanwhile, or a page Chrome keeps extensions out of
+    }
+}
+
+/*
  * refresh_all_badges() — recount every open tab
  */
 async function refresh_all_badges() {
     const tabs = await chrome.tabs.query({});
     for (const tab of tabs) {
         await refresh_badge(tab.id);
+        if (tab.status === 'complete') {
+            void refresh_site_icon(tab);
+        }
     }
 }
 
@@ -526,6 +549,9 @@ chrome.tabs.onUpdated.addListener(function (tab_id, change, tab) {
     }
     if (change.status === 'complete') {
         schedule_menus();
+    }
+    if (tab.status === 'complete' && (change.status !== undefined || change.url !== undefined || change.favIconUrl !== undefined)) {
+        void refresh_site_icon(tab);
     }
     if (change.url !== undefined) {
         offer_install(tab_id, change.url, tab);
@@ -558,6 +584,18 @@ function schedule_menus() {
 }
 
 /*
+ * uses_side_panel(st) -> true when an extension that is on can show itself in the side panel
+ */
+function uses_side_panel(st) {
+    for (const id of Object.keys(st.scripts)) {
+        if (st.scripts[id].enabled && FEATURES.panel.detect.test(st.scripts[id].code)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/*
  * rebuild_menus() — context-menu scripts (on their pages) plus the active tab's menu commands
  */
 async function rebuild_menus() {
@@ -574,11 +612,20 @@ async function rebuild_menus() {
     if (!st.enabled) {
         return;
     }
+    if (chrome.sidePanel && st.settings['menu.side_panel'] && uses_side_panel(st)) {
+        chrome.contextMenus.create({ id: SIDE_PANEL_ITEM, title: 'Moss side panel', contexts: ['all'] });
+    }
     if (context_scripts === null) {
         context_scripts = (await build_all()).context_menu;
     }
     for (const item of context_scripts) {
         chrome.contextMenus.create({ id: `moss-s:${item.id}`, title: item.name, contexts: ['all'], documentUrlPatterns: item.matches });
+    }
+    const studio_apps = await load_studio_apps();
+    for (const app of Object.values(studio_apps)) {
+        if (app && app.enabled !== false && app.spec && Array.isArray(app.spec.places) && app.spec.places.includes('menu')) {
+            chrome.contextMenus.create({ id: `moss-app:${app.id}`, title: app.spec.name, contexts: ['selection'] });
+        }
     }
     if (!st.settings['menu.context_menu']) {
         return;
@@ -657,9 +704,27 @@ if (chrome.contextMenus) {
             });
             return;
         }
+        if (id === SIDE_PANEL_ITEM && tab) {
+            // Called right away: Chrome allows it only during the click.
+            chrome.sidePanel.open({ windowId: tab.windowId }).catch(function (e) {
+                console.error('Moss: could not open the side panel', e);
+            });
+            return;
+        }
         if (id.startsWith('moss-s:')) {
             run_context_script(id.slice(7), tab, info.frameId).catch(function (e) {
                 console.error('Moss: context-menu script failed', e);
+            });
+            return;
+        }
+        if (id.startsWith('moss-app:')) {
+            const app_id = id.slice(9);
+            const url = chrome.runtime.getURL('src/studio/live.html?run&app=' + encodeURIComponent(app_id));
+            // Kept in session storage, so the selected words never appear in an address or the history.
+            chrome.storage.session.set({ studio_run: { app_id, text: info.selectionText || '', tab_id: tab ? tab.id : 0 } }).then(function () {
+                return chrome.tabs.create({ url: url, openerTabId: tab ? tab.id : undefined });
+            }).catch(function (e) {
+                console.error('Moss: could not open live Studio app', e);
             });
             return;
         }
@@ -738,6 +803,62 @@ ensure_update_alarm();
 chrome.alarms.onAlarm.addListener(function (alarm) {
     if (alarm.name === UPDATE_ALARM) {
         run_updates({ all: false });
+        void tend_moss();
+    }
+});
+
+// ---------- Moss itself: its updates and news ----------
+
+/*
+ * in_use() -> true while extensions on open websites are connected to Moss
+ */
+function in_use() {
+    for (const conn of host.conns.values()) {
+        if (conn.tab_id !== null && conn.tab_id !== undefined) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/*
+ * read_feed(force) — read the news and notify about what the maker marked as important
+ */
+async function read_feed(force) {
+    const settings = resolve_settings(await load_settings_raw());
+    if (!settings['news.on']) {
+        return;
+    }
+    const tell = await refresh_news({ force });
+    for (const item of settings['news.notify'] ? tell : []) {
+        await chrome.notifications.create(NEWS_NOTE + item.id, {
+            type: 'basic', iconUrl: chrome.runtime.getURL('icons/icon128.png'), title: item.title, message: item.text,
+        });
+    }
+}
+
+/*
+ * tend_moss() — now and then: read the news, and move to a waiting version when nobody is busy
+ */
+async function tend_moss() {
+    try {
+        await read_feed(false);
+        if (resolve_settings(await load_settings_raw())['moss.auto_update']) {
+            await restart_when_quiet(in_use());
+        }
+    } catch (e) {
+        console.error('Moss: could not look for news or updates', e);
+    }
+}
+
+chrome.runtime.onUpdateAvailable.addListener(async function (details) {
+    await update_waiting(details.version);
+    await tend_moss();
+});
+chrome.notifications.onClicked.addListener(function (id) {
+    if (id.startsWith(NEWS_NOTE)) {
+        chrome.notifications.clear(id);
+        void chrome.tabs.create({ url: chrome.runtime.getURL(DASHBOARD + '?news') });
     }
 });
 
@@ -902,7 +1023,17 @@ const HANDLERS = {
     'updates.run': function () {
         return run_updates({ all: true });
     },
+    'moss.check': async function () {
+        await read_feed(true);
+        return check_moss_update((await load_news()).items);
+    },
+    'moss.restart': restart_now,
     'runner.scripts': runner_scripts,
+    'studio.open': async function (msg) {
+        const url = chrome.runtime.getURL('src/studio/live.html?app=' + encodeURIComponent(msg.app_id || ''));
+        await chrome.tabs.create({ url: url });
+        return true;
+    },
 };
 
 chrome.runtime.onMessage.addListener(function (msg, sender, respond) {
@@ -941,9 +1072,13 @@ async function seed_examples() {
 }
 
 boot();
-chrome.runtime.onInstalled.addListener(async function () {
+chrome.runtime.onInstalled.addListener(async function (details) {
     await boot();
     schedule_sync();
+    await start_news(details.reason);
+    if (details.reason === 'update' && details.previousVersion !== chrome.runtime.getManifest().version && await update_done(details.previousVersion)) {
+        await chrome.tabs.create({ url: chrome.runtime.getURL(DASHBOARD + '?news') });
+    }
 });
 /*
  * update_popup() -> select the requested toolbar layout without reloading the editor

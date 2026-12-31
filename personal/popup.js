@@ -2,6 +2,66 @@
 
 import { read_recipe } from './recipe.js';
 
+const THEME_KEY = 'moss_theme';
+
+/*
+ * apply_personal_theme(pref) -> 'light' | 'dark'
+ */
+function apply_personal_theme(pref) {
+    const mode = pref === 'light' || pref === 'dark' ? pref : 'auto';
+    document.documentElement.dataset.theme = mode;
+    try {
+        localStorage.setItem(THEME_KEY, mode);
+    } catch (error) {
+        // Ignore storage restrictions.
+    }
+    const resolved = mode === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : (mode === 'auto' ? 'light' : mode);
+    const toggle = document.getElementById('theme-toggle');
+    if (toggle) {
+        toggle.textContent = resolved === 'dark' ? '☀' : '☾';
+        toggle.setAttribute('aria-label', resolved === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+    }
+    return resolved;
+}
+
+/*
+ * init_personal_theme() — sync light/dark mode with localStorage and chrome.storage.local
+ */
+async function init_personal_theme() {
+    let current = 'auto';
+    try {
+        current = localStorage.getItem(THEME_KEY) || 'auto';
+    } catch (error) {
+        current = 'auto';
+    }
+    apply_personal_theme(current);
+    const got = await chrome.storage.local.get('settings');
+    const raw = got && got.settings ? got.settings : {};
+    if (raw['editor.theme']) {
+        current = raw['editor.theme'];
+        apply_personal_theme(current);
+    }
+    const toggle = document.getElementById('theme-toggle');
+    if (toggle) {
+        toggle.onclick = async function () {
+            const resolved = apply_personal_theme(current);
+            current = resolved === 'dark' ? 'light' : 'dark';
+            apply_personal_theme(current);
+            const latest = await chrome.storage.local.get('settings');
+            const base = latest && latest.settings ? latest.settings : {};
+            await chrome.storage.local.set({ settings: Object.assign({}, base, { 'editor.theme': current }) });
+        };
+    }
+    chrome.storage.onChanged.addListener(function (changes, area) {
+        if (area === 'local' && changes.settings && changes.settings.newValue && changes.settings.newValue['editor.theme']) {
+            current = changes.settings.newValue['editor.theme'];
+            apply_personal_theme(current);
+        }
+    });
+}
+
+init_personal_theme();
+
 document.getElementById('pick').onclick = async function () {
     try {
         const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });

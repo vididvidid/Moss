@@ -132,6 +132,28 @@ All ten recipes now have local examples and recorded Chromium checks in the [bro
 - [x] **H5** Give H1 to a contributor or assistant with files and terminal access. Review the resulting diff with G4. Record Node results separately from the manual F2 browser check.
 - [x] **H6** Add an optional browser CI job for B6 and E6. Run the ordinary offline suite with automation absent, then run the browser job and confirm both flows execute.
 
+## I · Build like Lego, with AI
+
+- [x] **I1** Logic blocks compile to readable code. Handwritten code always wins over older blocks.
+- [x] **I2** Drag blocks and visible parts, with button equivalents for keyboard and touch.
+- [x] **I3** Read the current page and fetch from listed sites, packaged only when used.
+- [x] **I4** Build with AI through an API, the terminal bridge or a signed-in chat, always reviewed first. Verified with Claude Code and Codex. The Gemini CLI on the test machine was refused by Google's service. API keys were tested against a local stand-in, not the paid services.
+- [x] **I12** One kind of thing, an extension, with one New button, one editor and the same three steps. Settings and Guide use grouped categories. Check with `npm run test:home`.
+- [x] **I13** Use works for every kind that Chrome lets Moss run. `npm run test:types` makes, uses and exports ten kinds. Set `MOSS_VIDEO` to record them.
+- [x] **I14** Build with AI for extensions that change a website, and for changing any extension written in code. Check with `npm run test:ai-code`.
+- [x] **I15** Ready-made website extensions for the main Chrome Web Store categories, checked on real websites with `npm run test:sites`.
+- [ ] **I5** An **Ask AI** block for exported extensions, where each recipient supplies their own key.
+- [ ] **I6** Import and share block packs. Blocks from others must be data, never code that runs unreviewed.
+- [ ] **I7** Branches and repeats: blocks that hold other blocks.
+- [ ] **I8** More than one input field, with each value usable in a block.
+- [x] **I12** App Library in Home and the popup, an icon for every extension, Discover, moss on website icons, and a Simple view in Studio. Checked by `npm run test:library`.
+- [ ] **I13** Include the icon in **Download project for developers**. `moss.json` has no field for it yet.
+- [ ] **I9** Chrome Web Store checklist: privacy answers and a permission explanation from the access list.
+- [ ] **I10** Firefox export.
+- [ ] **I11** Watch three first-time users build something without help. Fix the first place each one stops.
+
+**To last ten years:** keep `studio.json` additive and readable by old versions, keep blocks and AI connections as table rows, take model names from each service's own list, and keep every exported extension working without Moss.
+
 ## Iteration record
 
 Copy this line into the change description for each completed item.

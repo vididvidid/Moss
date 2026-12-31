@@ -1,0 +1,36 @@
+/* The Simple view of both editors. A section that is open stays: something led there. */
+[data-detail=simple] :is(#arrange, #preview-place, #place-strip, #layout:not([open]), #placement:not([open]), #more:not([open]), #ai-fresh-row, #basic-version-row, #item-chip, #item-format),
+[data-detail=simple] .tabs:has([data-tab=basics].active) { display: none; }
+.inspector > h2 { justify-content: space-between; gap: 12px; }
+.inspector .detail-switch button { min-height: 36px; margin: 0; padding: 2px 12px; font-size: 13px; background: transparent; color: var(--muted); }
+.inspector .detail-switch button[aria-pressed=true] { background: var(--bg); color: var(--fg); }
+
+/* Without an AI, its card is one line. */
+.ai-card.is-folded:has(#ai-request:placeholder-shown) > :not(.ai-head) { display: none; }
+.ai-card.is-folded:has(#ai-request:placeholder-shown) .ai-head { margin: 0; }
+
+/* The extension's face, with a button to draw another. */
+.icon-field { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+.icon-field img { width: 56px; height: 56px; border-radius: 24%; }
+.icon-field button { margin: 0; }
+#block-add { border: 0; }
+#block-add > :is(select, input) { margin-top: 12px; }
+[data-detail=simple] #block-palette.few :is(.rare, small),
+#block-palette:not(.few) + #block-all, [data-detail=all] #block-all { display: none; }
+.inspector #block-add > summary { min-height: 44px; margin-top: 8px; color: var(--accent); font-size: 16px; }
+.inspector #block-add[open] { padding-bottom: 0; }
+
+/* New extension: one question at a time. */
+.new-step { display: grid; gap: 12px; }
+.new-step[hidden] { display: none; }
+.new-step > h3 { margin: 4px 0 0; font-size: 16px; }
+.new-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.new-kind { display: grid; justify-items: start; align-content: start; gap: 4px; padding: 20px; text-align: start; text-decoration: none; color: inherit; background: var(--bg-2); border-radius: var(--r-md); }
+.new-kind:hover { background: var(--accent-soft); }
+.new-kind .glyph { width: 28px; height: 28px; margin-bottom: 8px; color: var(--accent); }
+.new-kind strong { font-size: 16px; }
+.new-kind small { font-size: 14px; color: var(--muted); }
+.new-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 20px; }
+.new-foot form { margin: 0; }
+@media (max-width: 480px) { .new-kinds { grid-template-columns: 1fr; } .new-kind { padding: 14px 16px; } }
+#new-address { margin-top: 6px; }

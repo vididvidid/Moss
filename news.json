@@ -1,0 +1,10 @@
+{
+  "news": [
+    {
+      "id": "2026-12-moss-news",
+      "date": "2026-12-31",
+      "title": "News, right here",
+      "text": "Press the Moss mark in the dashboard to see what is new. Extensions can now also sit in Chrome's side panel."
+    }
+  ]
+}

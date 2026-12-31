@@ -23,12 +23,15 @@
   "options_page": "src/dashboard/index.html",
   "permissions": [
     "userScripts",
+    "scripting",
     "storage",
     "unlimitedStorage",
     "offscreen",
     "alarms",
     "notifications",
-    "contextMenus"
+    "contextMenus",
+    "sidePanel",
+    "debugger"
   ],
   "optional_permissions": [
     "history",
@@ -46,10 +49,14 @@
   "sandbox": {
     "pages": [
       "src/runner/sandbox.html",
-      "src/studio/sandbox.html"
+      "src/studio/sandbox.html",
+      "src/sidepanel/frame.html"
     ]
   },
   "content_security_policy": {
     "sandbox": "sandbox allow-scripts allow-forms allow-popups allow-modals; script-src 'self' 'unsafe-inline' 'unsafe-eval'; child-src 'self'; worker-src 'self' blob:;"
+  },
+  "side_panel": {
+    "default_path": "src/sidepanel/sidepanel.html"
   }
 }

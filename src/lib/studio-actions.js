@@ -1,5 +1,7 @@
 'use strict';
 
+import { validate_blocks } from './studio-blocks.js';
+
 export const PRIMARY_ACTION = 'primary';
 export const MAX_ACTIONS = 12;
 
@@ -23,6 +25,12 @@ export function validate_actions(spec, places) {
                 throw new Error('actions[' + i + '].' + field + ': enter text up to ' + max + ' characters.');
             }
         }
+        if (action.blocks !== undefined) {
+            validate_blocks(action.blocks, 'actions[' + i + '].blocks');
+        }
+    }
+    if (spec.blocks !== undefined) {
+        validate_blocks(spec.blocks);
     }
     const bindings = spec.bindings === undefined ? {} : spec.bindings;
     if (!bindings || typeof bindings !== 'object' || Array.isArray(bindings)) {
@@ -46,7 +54,7 @@ export function validate_actions(spec, places) {
  * actions_for(spec) -> primary and additional actions with stable IDs
  */
 export function actions_for(spec) {
-    return [{ id: PRIMARY_ACTION, label: spec.label, code: spec.code }, ...(spec.actions || [])];
+    return [{ id: PRIMARY_ACTION, label: spec.label, code: spec.code, blocks: spec.blocks }, ...(spec.actions || [])];
 }
 
 /*

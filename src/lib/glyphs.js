@@ -32,7 +32,16 @@ const PATHS = {
     audio: 'M3 10v4M7.5 6v12M12 3v18M16.5 8v8M21 10v4',
     photo: 'M3 4h18v16H3ZM3 16l6-6 5 5 3-3 4 4M15 8h1',
     import: 'M12 3v12M7 10l5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4',
+    gear: 'M4 7h9M17 7h3M15 5v4M4 17h3M11 17h9M9 15v4',
+    shield: 'M12 3l8 3v6q0 6-8 9-8-3-8-9V6Z',
+    trash: 'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6',
+    info: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 11v6M12 7.5v.1',
+    globe: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M3 12h18M12 3q5 9 0 18M12 3q-5 9 0 18',
+    share: 'M12 15V3M7 8l5-5 5 5M5 12v7q0 2 2 2h10q2 0 2-2v-7',
+    blocks: 'M4 4h7v7H4ZM13 13h7v7h-7ZM13 4h7v5h-7ZM4 15h7v5H4Z',
     more: 'M5 12h.1M12 12h.1M19 12h.1',
+    sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
+    moon: 'M20.4 14.8A8.5 8.5 0 0 1 9.2 3.6a8.5 8.5 0 1 0 11.2 11.2Z',
 };
 
 /*
@@ -52,4 +61,103 @@ export function glyph(name) {
     path.setAttribute('stroke-linejoin', 'round');
     svg.append(path);
     return svg;
+}
+
+const WORDMARK_STROKES = [
+    'M28 400 V280 A60 60 0 0 1 148 280 V424 M148 280 A60 60 0 0 1 268 280 V410',
+    'M146 252 C128 228 96 226 76 228 C44 232 30 254 34 274 C38 296 62 304 90 310 C120 316 148 324 150 350 C152 374 128 374 96 374 C70 374 44 366 30 346',
+];
+
+const WORDMARK_BUMPS = [
+    [28, 244, 24], [62, 208, 26], [108, 198, 24], [148, 224, 17],
+    [188, 198, 26], [234, 208, 24], [268, 244, 24], [364, 258, 22],
+    [402, 216, 25], [456, 202, 27], [510, 216, 25], [548, 258, 22],
+    [676, 214, 21], [714, 206, 23], [752, 226, 18], [894, 214, 21],
+    [932, 206, 23], [970, 226, 18],
+];
+
+const WORDMARK_DRIPS = [
+    [440, 396, 32, 56, 16],
+    [696, 380, 28, 60, 14],
+    [914, 380, 28, 44, 14],
+];
+
+/*
+ * moss_wordmark() -> decorative SVG of the custom Moss Type wordmark
+ */
+export function moss_wordmark() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '-12 90 1040 380');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.classList.add('moss-wordmark');
+
+    const strokes = document.createElementNS(ns, 'g');
+    strokes.setAttribute('stroke', 'currentColor');
+    strokes.setAttribute('stroke-width', '56');
+    strokes.setAttribute('stroke-linecap', 'round');
+    strokes.setAttribute('stroke-linejoin', 'round');
+    strokes.setAttribute('fill', 'none');
+
+    const m_path = document.createElementNS(ns, 'path');
+    m_path.setAttribute('d', WORDMARK_STROKES[0]);
+    const o_circle = document.createElementNS(ns, 'circle');
+    o_circle.setAttribute('cx', '456');
+    o_circle.setAttribute('cy', '312');
+    o_circle.setAttribute('r', '88');
+    const s1 = document.createElementNS(ns, 'path');
+    s1.setAttribute('d', WORDMARK_STROKES[1]);
+    s1.setAttribute('transform', 'translate(612 0)');
+    const s2 = document.createElementNS(ns, 'path');
+    s2.setAttribute('d', WORDMARK_STROKES[1]);
+    s2.setAttribute('transform', 'translate(830 0)');
+    const stalk = document.createElementNS(ns, 'path');
+    stalk.setAttribute('d', 'M716 196 C718 170 722 150 728 132');
+    stalk.setAttribute('stroke-width', '9');
+    strokes.append(m_path, o_circle, s1, s2, stalk);
+
+    const fills = document.createElementNS(ns, 'g');
+    fills.setAttribute('fill', 'currentColor');
+    for (let i = 0; i < WORDMARK_BUMPS.length; i++) {
+        const b = WORDMARK_BUMPS[i];
+        const c = document.createElementNS(ns, 'circle');
+        c.setAttribute('cx', String(b[0]));
+        c.setAttribute('cy', String(b[1]));
+        c.setAttribute('r', String(b[2]));
+        fills.append(c);
+    }
+    for (let i = 0; i < WORDMARK_DRIPS.length; i++) {
+        const d = WORDMARK_DRIPS[i];
+        const r = document.createElementNS(ns, 'rect');
+        r.setAttribute('x', String(d[0]));
+        r.setAttribute('y', String(d[1]));
+        r.setAttribute('width', String(d[2]));
+        r.setAttribute('height', String(d[3]));
+        r.setAttribute('rx', String(d[4]));
+        fills.append(r);
+    }
+
+    const spore = document.createElementNS(ns, 'ellipse');
+    spore.setAttribute('cx', '730');
+    spore.setAttribute('cy', '120');
+    spore.setAttribute('rx', '11');
+    spore.setAttribute('ry', '15');
+    spore.setAttribute('transform', 'rotate(14 730 120)');
+    spore.setAttribute('fill', 'var(--spore, #F2B544)');
+
+    svg.append(strokes, fills, spore);
+    return svg;
+}
+
+/*
+ * mount_wordmark(root) -> replace [data-wordmark] placeholders with the Moss Type SVG
+ */
+export function mount_wordmark(root) {
+    const scope = root || document;
+    for (const el of scope.querySelectorAll('[data-wordmark]')) {
+        const sr = document.createElement('span');
+        sr.className = 'sr-only';
+        sr.textContent = el.textContent || 'Moss';
+        el.replaceChildren(moss_wordmark(), sr);
+    }
 }

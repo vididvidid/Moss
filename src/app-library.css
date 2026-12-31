@@ -1,0 +1,40 @@
+/* App Library: folders of icons, an open folder, and the sheet for one extension. */
+.folders { display: grid; grid-template-columns: repeat(auto-fill, minmax(152px, 1fr)); gap: 24px; }
+.folder { min-width: 0; text-align: center; }
+/* Always square. The icons take what the one-line names leave over. */
+.folder-box { display: grid; grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); gap: 8px; aspect-ratio: 1; padding: 8%; border-radius: 28%; background: color-mix(in srgb, var(--fg) 9%, transparent); }
+.folder-box .app-cell { display: flex; flex-direction: column; align-items: center; min-height: 0; }
+.folder-box :is(.app, .app-cluster) { flex: 1; width: auto; min-height: 0; }
+.folder-box .app-name { display: block; width: 100%; margin-top: 4px; font-size: 11px; color: var(--muted); white-space: nowrap; text-overflow: ellipsis; }
+.folder-name { width: 100%; min-height: 32px; margin-top: 8px; padding: 2px 4px; font-size: 14px; font-weight: 600; border-radius: var(--r-full); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.folder-name:hover { background: var(--hover); }
+.app { position: relative; display: block; width: 100%; aspect-ratio: 1; border-radius: 28%; transition: transform 120ms; }
+.app:hover { transform: scale(1.05); }
+.app:active { transform: scale(.94); }
+.app-icon { display: block; width: 100%; height: 100%; border-radius: 28%; object-fit: cover; box-shadow: 0 1px 4px #0002; }
+.app-letter { display: grid; place-items: center; background: var(--accent-fill); color: var(--accent-fg); font-size: 20px; font-weight: 700; }
+.app:not(.is-off)::after { content: ""; position: absolute; right: -4px; bottom: -4px; width: 14px; height: 14px; border: 2px solid var(--bg); border-radius: 50%; background: #3fa34d; }
+.app.is-off .app-icon { opacity: .72; }
+.app-problem { position: absolute; top: -6px; right: -6px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--danger); color: var(--bg); font-style: normal; font-weight: 700; font-size: 14px; }
+.app-cluster { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 10%; aspect-ratio: 1; width: 100%; border-radius: 20%; transition: transform 120ms; }
+.app-cluster .app-icon { min-height: 0; box-shadow: none; }
+.app-cluster .app-letter { font-size: 11px; }
+.app-cluster:hover { transform: scale(1.05); }
+
+.app-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 24px 16px; }
+.app-cell { min-width: 0; text-align: center; }
+.app-name { display: -webkit-box; margin-top: 6px; font-size: 13px; line-height: 1.25; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+
+.app-sheet { display: grid; gap: 12px; }
+.app-sheet p { margin: 0; }
+.sheet-head { display: flex; align-items: flex-start; gap: 16px; }
+.sheet-head .app-icon { width: 72px; height: 72px; flex: none; }
+.sheet-text { align-self: center; min-width: 0; overflow-wrap: anywhere; }
+.sheet-text h2 { margin: 0; font-size: 20px; text-transform: none; letter-spacing: -.02em; color: inherit; }
+.sheet-text p { color: var(--muted); font-size: 14px; }
+.sheet-about { font-size: 16px; }
+.sheet-problem { color: var(--danger); font-size: 14px; overflow-wrap: anywhere; }
+.sheet-switch { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 4px 16px; border-radius: var(--r-full); background: var(--bg-2); font-weight: 600; }
+.sheet-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.sheet-actions .btn { flex: 1 1 auto; }
+@media (prefers-reduced-motion: reduce) { .app, .app-cluster { transition: none; } .app:hover, .app:active, .app-cluster:hover { transform: none; } }

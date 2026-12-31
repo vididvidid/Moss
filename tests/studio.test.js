@@ -9,7 +9,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { append_entry, collection_items } from '../src/lib/studio-collection.js';
 import { template_source } from '../src/lib/studio-templates.js';
-import { RECORDER_STARTER, STARTER, compile_studio, studio_action, validate_studio } from '../src/lib/studio.js';
+import { RECORDER_STARTER, STARTER, compile_studio, recorder_scope_test, studio_action, studio_userscript, validate_studio } from '../src/lib/studio.js';
+import { PLACEMENT_META, render_preview_shell } from '../src/lib/preview-shell.js';
+import { studio_live_script } from '../src/lib/studio-moss.js';
+import { parse_meta } from '../src/lib/meta.js';
 
 /*
  * run(text) -> starter result
@@ -303,4 +306,113 @@ test('Rollback readers retain plain text and stale metadata cannot replace edite
     assert.equal(collection_items(['old'], items)[0].id, 'first');
     assert.equal(collection_items(['new'], items)[0].text, 'new');
     assert.deepEqual(collection_items([], items), []);
+});
+
+test('Multi-page and all-sites scope patterns compile and match', function () {
+    const multi = compile_studio({ ...STARTER, places: ['page'], scope: 'https://a.example/*, https://b.example/docs/*' });
+    assert.deepEqual(multi.manifest.content_scripts[0].matches, ['https://a.example/*', 'https://b.example/docs/*']);
+    assert.equal(recorder_scope_test('https://a.example/*, https://b.example/docs/*', new URL('https://b.example/docs/intro')), true);
+    assert.equal(recorder_scope_test('https://*/*, http://*/*', new URL('https://any.site.test/page')), true);
+    const script = studio_userscript({ ...STARTER, places: ['page'], scope: 'https://a.example/*, https://b.example/docs/*' });
+    assert.deepEqual(parse_meta(script).meta.match, ['https://a.example/*', 'https://b.example/docs/*']);
+});
+
+test('studio_live_script generates valid Moss scripts for every Studio extension type', function () {
+    for (const spec of [
+        STARTER,
+        template_source('collector', STARTER),
+        template_source('page_helper', STARTER),
+        RECORDER_STARTER,
+    ]) {
+        const code = studio_live_script('app_test', spec);
+        const parsed = parse_meta(code);
+        assert.deepEqual(parsed.errors, [], spec.name);
+        assert.equal(parsed.meta.folder, 'Studio extensions');
+    }
+});
+
+test('render_preview_shell renders all 9 placements without injecting focusable chrome', function () {
+    const prev_doc = globalThis.document;
+    const FOCUSABLE = new Set(['button', 'input', 'select', 'textarea', 'a']);
+    /*
+     * make_node(tag) -> minimal DOM node mock
+     */
+    function make_node(tag) {
+        return {
+            tagName: tag,
+            className: '',
+            textContent: '',
+            hidden: false,
+            dataset: {},
+            children: [],
+            append: function () {
+                for (let i = 0; i < arguments.length; i++) {
+                    const arg = arguments[i];
+                    if (arg && typeof arg === 'object') {
+                        this.children.push(arg);
+                    }
+                }
+            },
+            replaceChildren: function () {
+                this.children = [];
+                this.append.apply(this, arguments);
+            },
+        };
+    }
+    /*
+     * has_focusable(node) -> true if any descendant is a focusable tag
+     */
+    function has_focusable(node) {
+        if (FOCUSABLE.has(node.tagName)) {
+            return true;
+        }
+        for (const child of node.children) {
+            if (has_focusable(child)) {
+                return true;
+            }
+        }
+        return false;
+    }
+    globalThis.document = { createElement: make_node };
+    try {
+        for (const place of Object.keys(PLACEMENT_META)) {
+            const nodes = {
+                frame: make_node('div'),
+                chrome: make_node('div'),
+                webpage: make_node('div'),
+                lead: make_node('div'),
+            };
+            render_preview_shell(nodes, {
+                place,
+                name: 'Test Extension',
+                sample: 'hello moss',
+                scope: 'https://example.com/*',
+                shortcut_key: 'Ctrl+Shift+Y',
+            });
+            assert.equal(nodes.frame.dataset.place, place);
+            assert.equal(has_focusable(nodes.chrome), false, place + ' chrome');
+            assert.equal(has_focusable(nodes.webpage), false, place + ' webpage');
+            assert.equal(has_focusable(nodes.lead), false, place + ' lead');
+        }
+    } finally {
+        globalThis.document = prev_doc;
+    }
+});
+
+test('A recorder with a companion packages everything its site check needs', function () {
+    const built = compile_studio({ ...RECORDER_STARTER, automation: { device: false, companion: 'https://second.example.test/path', note: '' } });
+    for (const file of built.files) {
+        if (file.path === 'page.js') {
+            assert.match(file.content, /function parse_scope_patterns/);
+        }
+    }
+});
+
+test('A recorder with a companion packages everything its site check needs', function () {
+    const built = compile_studio({ ...RECORDER_STARTER, automation: { device: false, companion: 'https://second.example.test/path', note: '' } });
+    for (const file of built.files) {
+        if (file.path === 'page.js') {
+            assert.match(file.content, /function parse_scope_patterns/);
+        }
+    }
 });

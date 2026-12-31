@@ -1,6 +1,6 @@
 'use strict';
 
-import { copyFile, cp, lstat, mkdir, mkdtemp, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { copyFile, cp, lstat, mkdir, mkdtemp, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
@@ -16,6 +16,7 @@ import { compile_studio, studio_action } from '../src/lib/studio.js';
 import { zip } from '../src/lib/zip.js';
 import { BUILTIN_MODULES } from '../src/shared/features.js';
 
+import { start_bridge } from './moss-bridge.js';
 import { capability_index } from './moss-capabilities.js';
 import { export_project, project_contains, read_project, validate_references } from './moss-project.js';
 import { review_package } from './moss-review.js';
@@ -34,6 +35,34 @@ const SOURCES = {
         return readFile(new URL('../' + path, import.meta.url));
     },
 };
+
+/*
+ * store_files(root) -> the files of Moss itself for the Chrome Web Store, manifest.json first
+ */
+async function store_files(root) {
+    const files = [];
+    for (const path of ['manifest.json', 'news.json', 'LICENSE']) {
+        const content = await readFile(join(root, path), 'utf8').catch(function (error) {
+            if (path === 'LICENSE' && error.code === 'ENOENT') {
+                return null;
+            }
+            throw error;
+        });
+        if (content !== null) {
+            files.push({ path, content });
+        }
+    }
+    for (const folder of ['icons', 'src']) {
+        const entries = await readdir(join(root, folder), { recursive: true, withFileTypes: true });
+        for (const entry of entries) {
+            if (entry.isFile() && !entry.name.startsWith('.')) {
+                const path = join(entry.parentPath, entry.name);
+                files.push({ path: path.slice(root.length + 1).replaceAll('\\', '/'), content: await readFile(path) });
+            }
+        }
+    }
+    return files;
+}
 
 /*
  * file_stamp(path) -> a change detector for edits, replacement and removal
@@ -423,28 +452,28 @@ async function watch_script(path, output) {
  * main() -> run the selected command
  */
 async function main() {
-    const args = parseArgs({ allowPositionals: true, options: { evidence: { type: 'string' }, previous: { type: 'string' }, out: { type: 'string' }, json: { type: 'boolean' } } });
+    const args = parseArgs({ allowPositionals: true, options: { evidence: { type: 'string' }, previous: { type: 'string' }, out: { type: 'string' }, json: { type: 'boolean' }, port: { type: 'string' }, 'new-code': { type: 'boolean' } } });
     const [command, path] = args.positionals;
     const output = args.values.out;
     const json = args.values.json;
     if (json && command !== 'check') {
         throw new Error('--json is available for check.');
     }
-    if (command === 'manager-with-device' && args.positionals.length === 1 && output) {
-        const root = resolve(import.meta.dirname, '..');
-        const destination = resolve(output);
-        if (destination === root || project_contains(join(root, 'src'), destination) ||
-            project_contains(join(root, 'icons'), destination) || destination === join(root, 'src') ||
-            destination === join(root, 'icons')) {
-            throw new Error('Choose a new directory outside the packaged source and icons.');
+    if ((args.values.port !== undefined || args.values['new-code']) && command !== 'bridge') {
+        throw new Error('--port and --new-code are available for bridge.');
+    }
+    if (command === 'bridge' && args.positionals.length === 1 && output === undefined) {
+        const port = args.values.port === undefined ? undefined : Number(args.values.port);
+        if (port !== undefined && (!Number.isInteger(port) || port < 1024 || port > 65535)) {
+            throw new Error('Choose a port from 1024 to 65535.');
         }
-        const manifest = JSON.parse(await readFile(join(root, 'manifest.json'), 'utf8'));
-        manifest.permissions.push('debugger');
-        await mkdir(destination);
-        await cp(join(root, 'src'), join(destination, 'src'), { recursive: true });
-        await cp(join(root, 'icons'), join(destination, 'icons'), { recursive: true });
-        await writeFile(join(destination, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
-        console.log(destination);
+        await start_bridge({ port, renew: args.values['new-code'] });
+        return;
+    }
+    if (command === 'store' && args.positionals.length === 1 && output) {
+        const files = await store_files(resolve(import.meta.dirname, '..'));
+        await writeFile(output, zip(files), { flag: 'wx' });
+        console.log(output + ': Moss ' + JSON.parse(files[0].content).version + ', ' + files.length + ' files. Upload it at https://chrome.google.com/webstore/devconsole');
         return;
     }
     if (command === 'capabilities' && args.positionals.length <= 2 && output === undefined) {
@@ -465,7 +494,7 @@ async function main() {
     if (!path || args.positionals.length !== 2 || !(
         (command === 'check' && output === undefined) || command === 'report' || (['build', 'dev', 'pack', 'review'].includes(command) && output)
     )) {
-        throw new Error('Usage: node tools/moss.js init <page-toast|selection-collector> <dir> | check <file> | report <file> [--out <json>] | review <file> --out <dir> [--previous <report>] [--evidence <json>] | capabilities [query] | diff <before.json> <after.json> | <build|dev|pack> <file> --out <path>');
+        throw new Error('Usage: node tools/moss.js init <page-toast|selection-collector> <dir> | check <file> | report <file> [--out <json>] | review <file> --out <dir> [--previous <report>] [--evidence <json>] | bridge [--port <number>] [--new-code] | capabilities [query] | diff <before.json> <after.json> | <build|dev|pack> <file> --out <path> | store --out <new zip>');
     }
     try {
         if (command === 'review') {

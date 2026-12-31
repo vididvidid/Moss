@@ -1,0 +1,344 @@
+/* Shared realistic browser-surface preview frames for Studio and Live View */
+.browser-frame {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+.frame-chrome {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--bg-2);
+    border-bottom: 1px solid var(--border);
+    min-width: 0;
+    user-select: none;
+}
+.frame-dots {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex: none;
+}
+.frame-dots span {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--border);
+}
+.frame-url {
+    flex: 1;
+    min-width: 0;
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 999px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.frame-ext-pill {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 999px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--fg);
+}
+.frame-ext-pill.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+}
+.frame-ext-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--brand-moss, var(--positive));
+    flex: none;
+}
+.frame-viewport {
+    position: relative;
+    min-height: 280px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    background: var(--bg-2);
+    min-width: 0;
+}
+.frame-webpage {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    border-radius: 14px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    min-width: 0;
+    user-select: none;
+}
+.frame-webpage[hidden] { display: none; }
+.mock-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--fg);
+}
+.mock-line {
+    height: 9px;
+    border-radius: 999px;
+    background: var(--bg-2);
+    width: 100%;
+}
+.mock-line.short { width: 64%; }
+.mock-line.mid { width: 84%; }
+.mock-selection {
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--accent-soft);
+    border: 1px dashed var(--accent);
+    font-size: 13px;
+    color: var(--fg);
+    overflow-wrap: anywhere;
+}
+.mock-selection mark {
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+    color: var(--fg);
+    padding: 1px 4px;
+    border-radius: 4px;
+}
+.surface-shell {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+.surface-lead {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    user-select: none;
+}
+.surface-lead:empty { display: none; }
+.surface-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 14px;
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-bottom: 0;
+    border-radius: 16px 16px 0 0;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+}
+.surface-bar + #preview,
+.surface-bar + #live-view {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+}
+.kbd-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 8px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    font: 600 12px var(--mono);
+    color: var(--fg);
+}
+.ctx-menu-head {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-bottom: 0;
+    border-radius: 14px 14px 0 0;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 12px;
+    color: var(--muted);
+}
+.ctx-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 10px;
+    border-radius: 8px;
+}
+.ctx-sep {
+    height: 1px;
+    background: var(--border);
+    margin: 2px 6px;
+}
+.ctx-menu-head + #preview,
+.ctx-menu-head + #live-view {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+}
+
+/* Placement-specific realistic layouts */
+.browser-frame[data-place=popup] .frame-viewport {
+    align-items: flex-end;
+}
+.browser-frame[data-place=popup] .frame-webpage {
+    position: absolute;
+    inset: 16px;
+    opacity: .65;
+}
+.browser-frame[data-place=popup] .surface-shell {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 320px;
+    margin-top: 4px;
+}
+
+.browser-frame[data-place=panel] .frame-viewport {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 320px);
+    align-items: stretch;
+    gap: 12px;
+}
+.browser-frame[data-place=panel] .surface-shell {
+    height: 100%;
+}
+
+.browser-frame[data-place=menu] .surface-shell {
+    align-self: center;
+    width: 100%;
+    max-width: 312px;
+}
+
+.browser-frame[data-place=page] .frame-viewport {
+    min-height: 320px;
+    justify-content: flex-end;
+    align-items: flex-end;
+}
+.browser-frame[data-place=page] .frame-webpage {
+    position: absolute;
+    inset: 16px;
+}
+.browser-frame[data-place=page] .surface-shell {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 336px;
+}
+
+.browser-frame[data-place=options] .surface-shell,
+.browser-frame[data-place=newtab] .surface-shell {
+    width: 100%;
+    max-width: 540px;
+    margin: 0 auto;
+}
+
+.browser-frame[data-place=shortcut] .surface-shell,
+.browser-frame[data-place=toolbar] .surface-shell,
+.browser-frame[data-place=alarm] .surface-shell {
+    width: 100%;
+    max-width: 360px;
+    margin: 0 auto;
+}
+
+/* Preview switcher pills & adopt bar */
+.place-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+}
+.place-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+}
+.place-pill:hover {
+    background: var(--hover);
+    color: var(--fg);
+}
+.place-pill[aria-pressed=true] {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+    font-weight: 700;
+}
+.place-pill .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--positive);
+}
+.preview-adopt {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--muted);
+}
+.preview-adopt .btn {
+    min-height: 34px;
+    padding: 4px 12px;
+    font-size: 13px;
+}
+
+@media (max-width: 560px) {
+    .frame-chrome { padding: 8px 10px; gap: 8px; }
+    .frame-viewport { padding: 10px; min-height: 0; }
+    .browser-frame[data-place=panel] .frame-viewport {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .browser-frame[data-place=panel] .frame-webpage,
+    .browser-frame[data-place=popup] .frame-webpage,
+    .browser-frame[data-place=page] .frame-webpage {
+        position: static;
+        padding: 10px;
+    }
+}
+
+@media (forced-colors: active) {
+    .browser-frame, .surface-bar, .ctx-menu-head, .place-pill, .preview-adopt {
+        border: 1px solid CanvasText;
+    }
+}
+
+/* What is shown inside the preview and its frame always share one colour scheme. */
+:is(#preview, #live-view):not(:has(.studio-form:is([data-colors=light], [data-colors=dark]))) { color-scheme: inherit; }
+:is(#preview, #live-view):has(.studio-form[data-colors=light]) { color-scheme: light; background: #ffffff; }
+:is(#preview, #live-view):has(.studio-form[data-colors=dark]) { color-scheme: dark; background: #1a211d; }
+:is(#preview, #live-view) :is(form, main) { background: transparent; }

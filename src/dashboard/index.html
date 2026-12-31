@@ -3,288 +3,93 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Moss Dashboard</title>
+  <title>Moss</title>
   <link rel="icon" href="../../icons/moss.svg">
+  <script src="../lib/theme_first.js"></script>
   <link rel="stylesheet" href="../ui-tokens.css">
-  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="../workspace/workspace.css">
+  <link rel="stylesheet" href="../app-library.css">
+  <link rel="stylesheet" href="home.css">
+  <link rel="stylesheet" href="../motion.css">
+  <link rel="stylesheet" href="../ambient.css">
+  <link rel="stylesheet" href="../news.css">
 </head>
 <body>
   <header class="top">
-    <button class="brand" id="home" aria-label="Moss home"><img src="../../icons/moss.svg" alt="" width="32" height="32">Moss</button>
-    <nav class="views segments" aria-label="Dashboard">
-      <button data-view="editor" class="active" aria-pressed="true">Library</button>
-      <button data-view="settings" aria-pressed="false">Settings</button>
-      <button data-view="docs" aria-pressed="false">Guide</button>
+    <button class="brand" id="moss-mark" type="button" aria-label="News about Moss" title="News"><img src="../../icons/moss.svg" alt="" width="32" height="32"><span class="brand-wordmark" data-wordmark>Moss</span></button>
+    <nav class="views segments" aria-label="Moss">
+      <a data-view="library" href="#">Extensions</a>
+      <a data-view="discover" href="#discover">Discover</a>
+      <a data-view="settings" href="#settings">Settings</a>
+      <a data-view="guide" href="#guide">Guide</a>
     </nav>
-    <label class="enabled" title="Switch all scripts on or off. Individual settings are preserved.">
-      <span id="moss-switch-label">Moss is on</span> <input type="checkbox" class="switch" id="moss-switch"></label>
-    <input type="file" id="import-file" accept=".js,.user.js,.moss,text/javascript" multiple hidden>
+    <div class="top-end">
+      <button class="theme-btn" id="theme-toggle" type="button" aria-label="Switch theme"></button>
+      <label class="enabled" title="Pause or resume every extension. Each keeps its own switch.">
+        <span id="moss-switch-label">Moss is on</span> <input type="checkbox" class="switch" id="moss-switch"></label>
+    </div>
   </header>
-
-  <div id="off-banner" class="banner" hidden>
-    <strong>All scripts are paused.</strong> Their individual settings are saved.
-  </div>
+  <div id="off-banner" class="banner" hidden><strong>All extensions are paused.</strong> Each one keeps its own switch.</div>
   <div id="banner" class="banner" hidden>
-    <span>To run scripts on pages, turn on <strong>Allow User Scripts</strong> in Chrome. You can still build extensions.</span>
+    <span>To run extensions on websites, turn on <strong>Allow User Scripts</strong> in Chrome. You can build without it.</span>
     <button class="btn ghost" id="fix">Open extension details</button>
   </div>
 
-  <main id="view-editor" class="view">
-    <button class="btn" id="browse" aria-expanded="false" aria-controls="library" data-glyph="folder">Scripts and modules</button>
-    <aside class="tree" id="library">
-      <div class="side-actions">
-        <button class="btn" id="new-script" data-glyph="plus">New script</button>
+  <main id="view-library" class="view scroll">
+    <div class="home">
+      <div class="home-head">
+        <h1>Extensions</h1>
+        <div class="peek" id="peek" aria-hidden="true"></div>
         <button class="btn" id="import" data-glyph="import">Import</button>
+        <a class="btn primary" id="new" href="../studio/index.html?new=" data-glyph="plus">New extension</a>
       </div>
-      <input type="search" id="tree-search" class="tree-search" placeholder="Search library" spellcheck="false" aria-label="Search">
-      <div id="tree"></div>
-      <button class="btn ghost" id="new-module" data-glyph="plus">New module</button>
-    </aside>
-    <section class="work" id="work">
-      <div class="empty-state" id="empty">
-        <h1>Build an extension</h1>
-        <p>Start with a working example. Change what it does in Studio.</p>
-        <div class="starters">
-          <a href="../studio/index.html?starter=popup">
-            <span class="sample counter" aria-hidden="true"><span><b>Word counter</b><i></i><em>Count words</em></span></span>
-            <b>Count words</b><small>Toolbar popup</small>
-          </a>
-          <a href="../studio/index.html?starter=collector">
-            <span class="sample collector" aria-hidden="true"><span><i></i><i></i><i></i><i></i></span><em data-glyph="save">Save selection</em></span>
-            <b>Save a quote</b><small>Right-click menu</small>
-          </a>
-          <a href="../studio/index.html?starter=panel">
-            <span class="sample counter" aria-hidden="true"><span><b>Text cleaner</b><i></i><em>Clean text</em></span></span>
-            <b>Clean up text</b><small>Side panel</small>
-          </a>
-        </div>
-        <a class="btn primary" id="open-studio" href="../studio/index.html">Open Studio</a>
-        <a id="resume" href="../studio/index.html" hidden></a>
-      </div>
-      <div id="item" hidden>
-        <div class="toolbar">
-          <input id="item-name" class="name-input" spellcheck="false" aria-label="Name">
-          <span id="item-chip" class="chip"></span>
-          <span id="item-format" class="chip format" hidden></span>
-          <label class="enabled" id="enabled-wrap"><input type="checkbox" class="switch" id="enabled"> Enabled</label>
-          <span class="spacer"></span>
-          <span id="dirty" class="dirty" hidden>Unsaved</span>
-          <button class="btn" id="override" hidden>Override built-in</button>
-          <details class="actions" id="editor-menu">
-            <summary aria-label="More actions" title="More actions" data-glyph="more"></summary>
-            <div><button class="btn" id="update" hidden title="Fetch the latest version from where this script was imported">↻ Update</button>
-          <button class="btn" id="format" title="Auto-format the code (Alt+Shift+F)">Format</button>
-          <button class="btn" id="convert" hidden></button>
-          <button class="btn" id="download-file" hidden title="Save this script as a file">Download</button>
-          <button class="btn danger" id="delete">Delete</button>
-            </div>
-          </details>
-          <button class="btn" id="export" title="Build a standalone extension from this script">Export…</button>
-          <button class="btn primary" id="save" title="Ctrl+S">Save</button>
-        </div>
-        <nav class="tabs" id="tabs">
-          <button data-tab="code" class="active">Code</button>
-          <button data-tab="options" data-for="script">Options</button>
-          <button data-tab="bundle">Bundle</button>
-          <button data-tab="values" data-for="script">Values</button>
-        </nav>
-        <div class="pane" data-pane="code">
-          <div class="editor">
-            <pre class="gutter" id="gutter" aria-hidden="true"></pre>
-            <div class="code-area">
-              <pre class="code-hl" aria-hidden="true"><code id="code-hl"></code></pre>
-              <textarea aria-label="Script editor" id="code" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
-            </div>
-          </div>
-          <div class="problems" id="problems"></div>
-        </div>
-        <div class="pane scroll" data-pane="options" hidden><div id="options-source"></div><div id="options" class="form-grid"></div></div>
-        <div class="pane scroll" data-pane="bundle" hidden><div id="bundle"></div></div>
-        <div class="pane scroll" data-pane="values" hidden>
-          <p class="hint">Stored GM values for this script, as JSON. Edit and save, or clear them.</p>
-          <textarea id="values" class="json" spellcheck="false"></textarea>
-          <div class="row"><button class="btn primary" id="values-save">Save values</button>
-            <button class="btn danger" id="values-clear">Clear all</button></div>
+      <div class="home-find">
+        <input type="search" id="library-search" placeholder="Search your extensions" spellcheck="false" aria-label="Search your extensions">
+        <div class="segments" role="group" aria-label="Show as">
+          <button type="button" id="layout-library">Folders</button>
+          <button type="button" id="layout-list">List</button>
         </div>
       </div>
-    </section>
-  </main>
-
-  <main id="view-settings" class="view scroll" hidden>
-    <div class="doc-page">
-      <h1>Settings</h1>
-      <p class="hint">Changes are saved automatically.</p>
-      <div class="row"><button class="btn" id="check-all">Check for updates</button>
-        <span id="check-all-result" class="hint"></span></div>
-      <input type="search" id="find-setting" placeholder="Search settings" aria-label="Search settings">
-      <div id="settings"></div>
-      <p class="hint" id="no-settings" hidden>No matching settings. Try a different term.</p>
-      <section class="settings-section">
-      <h2>Backup</h2>
-      <p class="hint">Everything (scripts, modules, settings and stored values) as one JSON file.</p>
-      <div class="row">
-        <button class="btn" id="backup-select">Choose scripts to back up</button>
-        <button class="btn" id="backup-export">Download backup</button>
-        <button class="btn" id="scripts-zip" title="Each script as a .moss or .user.js file, plus your modules">Download scripts as .zip</button>
-        <button class="btn" id="backup-import">Restore from backup…</button>
-        <input type="file" id="backup-file" accept=".json,application/json" hidden>
-        <button class="btn danger" id="settings-reset">Reset settings to defaults</button>
-      </div>
-      <h2>Diagnostics</h2>
-      <p class="hint">Download browser and Moss status with counts only. Script contents, names, URLs and error messages are excluded.</p>
-      <button class="btn" id="diagnostics">Download diagnostics</button>
-      <h2>Trash</h2>
-      <div id="trash"></div>
-      </section>
+      <div id="extensions"></div>
+      <details id="shared-code">
+        <summary>Shared code</summary>
+        <p class="hint">Pieces of code that several extensions can use.</p>
+        <div class="list-card" id="shared-list"></div>
+        <button class="btn" id="new-module" data-glyph="plus">New shared code</button>
+      </details>
     </div>
   </main>
-
-  <main id="view-docs" class="view scroll" hidden>
-    <article class="doc-page docs">
-      <h1>Using Moss</h1>
-      <p>Open Moss on any website to find its tools. Choose a tool to see its commands or pin it to the bottom. Use <strong>All extensions</strong> to search your Moss library.</p>
-      <p>Use <a href="../studio/index.html">Studio</a> to try an example, customize its controls and export a standalone extension. You can also import a script or write your own in the library.</p>
-
-      <h2>A script</h2>
-      <pre>// ==Moss==
-// name:       Hide comments
-// match:      https://news.example.com/*
-// use:
-//   - moss/dom/wait as wait
-//   - moss/ui/toast as toast
-// ==/Moss==
-
-/*
- * hide(el) — remove one comment section
- */
-function hide(el) {
-    el.remove();
-}
-
-wait.observe('.comments', hide);
-toast('Comments hidden');</pre>
-      <p>Everything a script needs comes from the header. Moss works out which runtime features and modules to include,
-        and nothing else gets injected. The <b>Bundle</b> tab shows what was included and why.</p>
-
-      <h2>Two formats: <code>.moss</code> and userscripts</h2>
-      <p>Moss has its own format, <code>.moss</code>, and also takes Tampermonkey and Violentmonkey userscripts exactly as they are.
-        Both use the same keys and run the same way. New scripts you make in Moss use <code>.moss</code>
-        (change it in Settings → New scripts).</p>
-      <table>
-        <tr><th>.moss</th><td><code>// ==Moss==</code> … <code>// ==/Moss==</code>, one <code>key: value</code> per line. A key with
-          several values can list them as <code>- item</code> lines under <code>key:</code>, and <code># …</code> lines are notes.
-          Runs in strict mode unless it says <code>strict: off</code>.</td></tr>
-        <tr><th>userscript</th><td><code>// ==UserScript==</code> … <code>// ==/UserScript==</code> with <code>// @key value</code> lines.
-          Install it from any <code>.user.js</code> link, a file or GitHub. Runs in sloppy mode unless it says <code>@strict</code>.</td></tr>
-      </table>
-      <p>The <b>⇄</b> button in the editor rewrites a header in the other format. It keeps every line, and the script behaves the same
-        (strict mode included). Use it before you share a script with someone on Tampermonkey or Violentmonkey.
-        <b>Download</b> saves a script as <code>.moss</code> or <code>.user.js</code>, and Settings → Backup can download every script as a zip.</p>
-
-      <h2>Three sandboxes: <code>@sandbox</code></h2>
-      <table>
-        <tr><th>isolated</th><td>The default. Runs in a private world on the page: it sees the DOM but not the page's JavaScript. All GM APIs are available, and <code>moss.chrome</code> if granted.</td></tr>
-        <tr><th>page</th><td>Runs as the page's own JavaScript (aliases: <code>none</code>, <code>raw</code>, or Tampermonkey's <code>@grant none</code>). Can patch <code>window.fetch</code> and read page globals through <code>unsafeWindow</code>, and still use every GM API: Moss runs a small relay beside it in the sandbox.</td></tr>
-        <tr><th>extension</th><td>No page at all: a background script with browser APIs (aliases: <code>native</code>, <code>background</code>). Use it for tools such as clearing history, managing tabs or bookmarks. Add <code>// @grant chrome.history</code> (or any namespace) and call <code>await moss.chrome.history.search({ text: '' })</code> or <code>moss.chrome.history.onVisited.addListener(fn)</code>.</td></tr>
-      </table>
-
-      <h2>Header keys</h2>
-      <table>
-        <tr><th>@match / @exclude-match</th><td>Chrome match patterns: <code>https://*.site.com/*</code></td></tr>
-        <tr><th>@include / @exclude</th><td>Globs (<code>*</code>) or <code>/regex/</code></td></tr>
-        <tr><th>@run-at</th><td>document-start · document-end · document-idle · context-menu (runs when picked from the right-click menu; Chrome 135+)</td></tr>
-        <tr><th>@noframes</th><td>Top frame only</td></tr>
-        <tr><th>@inject-into</th><td>Violentmonkey's <code>page</code> / <code>content</code> / <code>auto</code>: the same as <code>@sandbox page</code> / <code>isolated</code></td></tr>
-        <tr><th>@updateURL / @downloadURL</th><td>A script that wasn't imported from a link updates from these when its <code>@version</code> goes up</td></tr>
-        <tr><th>@use path [as name]</th><td>Bundle a module; <code>as name</code> makes it a variable</td></tr>
-        <tr><th>@require url</th><td>Remote library, downloaded once and cached. Add <code>#sha256=…</code> to check its hash</td></tr>
-        <tr><th>@resource name url</th><td>A file for <code>GM_getResourceText(name)</code> / <code>GM_getResourceURL(name)</code>, downloaded once and bundled</td></tr>
-        <tr><th>@grant</th><td><code>GM_xmlhttpRequest</code>, <code>GM_download</code>, <code>GM_cookie</code>, <code>window.close</code>, <code>window.focus</code>, <code>window.onurlchange</code>, <code>chrome.&lt;namespace&gt;</code></td></tr>
-        <tr><th>@connect host</th><td>Hosts GM_xmlhttpRequest may reach (export → host permissions)</td></tr>
-        <tr><th>@folder a/b</th><td>Where the script sits in the sidebar</td></tr>
-        <tr><th>@inject raw</th><td>No wrapper: your code exactly as written (Tampermonkey's <code>@unwrap</code> does the same)</td></tr>
-        <tr><th>@strict</th><td>Run the script in strict mode (recommended): silent mistakes, like assigning to a misspelled variable, become errors</td></tr>
-      </table>
-
-      <h2>APIs</h2>
-      <p><code>GM_getValue/setValue/deleteValue/listValues</code> · <code>GM_getValues/setValues/deleteValues</code> · <code>GM_addValueChangeListener</code> · <code>GM_addStyle</code> · <code>GM_addElement</code> ·
-        <code>GM_xmlhttpRequest</code> · <code>GM_notification</code> · <code>GM_registerMenuCommand</code> (in the toolbar popup and the right-click menu) ·
-        <code>GM_openInTab</code> · <code>GM_setClipboard</code> · <code>GM_download</code> · <code>GM_getResourceText/URL</code> · <code>GM_getTab/saveTab/getTabs</code> ·
-        <code>GM_cookie</code> · <code>GM_audio</code> (mute the tab, follow its sound) · <code>window.onurlchange</code> · <code>GM_info</code> · <code>GM.*</code> promise versions ·
-        <code>moss.chrome</code> · <code>require()</code>. Top-level <code>await</code> works.</p>
-
-      <h2>Modules</h2>
-      <p>Built-in: <code>moss/ui</code> (or its parts <code>moss/ui/toast</code>, <code>panel</code>, <code>modal</code>, <code>fab</code>,
-        <code>form</code>, <code>settings</code>, <code>button</code>, <code>core</code>) and <code>moss/dom</code>
-        (<code>query</code>, <code>wait</code>, <code>url</code>, <code>util</code>). Your own modules use folder paths such as
-        <code>utils/text</code> and CommonJS style (<code>exports.x = …</code>). They receive <code>api</code>, the calling
-        script's GM functions. Writing <code>api['GM_getValue']</code> in quotes means "use it only if the script already has it",
-        so the feature isn't pulled into the bundle. To change a built-in, open it and click <b>Override built-in</b>.</p>
-
-      <h2>Strict mode</h2>
-      <p>New scripts start with <code>// @strict</code> in the header, which runs them in JavaScript's strict mode. You can
-        also turn it on per script (Options tab) or for everything (Settings → Runtime). Moss's own code always runs strict,
-        but it never forces strict mode on scripts that don't ask for it.</p>
-
-      <h2>Import &amp; updates</h2>
-      <p><b>Import…</b> takes a GitHub file, folder or repository link (pick which scripts to bring in), a gist, or any URL.
-        An imported script keeps its source. Click <b>↻ Update</b> to pull the latest version, or turn on auto-update in its
-        <b>Options</b> tab and choose how often Moss checks. If you edited a script in Moss, auto-update leaves it alone unless
-        you allow overwriting in Settings. For private repos, add a GitHub token in Settings.</p>
-
-      <h2>Export</h2>
-      <p><b>Export as extension</b> builds a Manifest V3 extension from one script and downloads it as a zip. It contains only the
-        runtime pieces, background code, permissions and popup the script actually uses. You can review and edit every one
-        of them before downloading.</p>
-
-      <h2>Editor</h2>
-      <p>The code is coloured as you type (Settings → Editor turns it off). <b>Format</b> (or Alt+Shift+F) re-indents the code and tidies
-        the spaces in each line. It never joins or splits lines, and leaves strings, regexes and comments as written.
-        <code>case</code> lines sit at the level of their <code>switch</code>, C style. Settings → Editor can format on every save.</p>
-
-      <h2>Editor shortcuts</h2>
-      <p>Defaults follow Tampermonkey's key map. Change them in Settings → Editor → Custom shortcuts with lines such as
-        <code>Ctrl-Shift-K = delete_line</code>, or <code>Ctrl-R = none</code> to give a key back to the browser.</p>
-      <div id="keys-doc"></div>
-    </article>
+  <main id="view-discover" class="view scroll" hidden>
+    <div class="home">
+      <h1>Discover</h1>
+      <form id="market-form" class="home-find">
+        <input type="search" id="market-search" placeholder="Search extensions, such as dark mode" spellcheck="false" aria-label="Search extensions to add">
+        <select id="market-place" aria-label="Search in">
+          <option value="fork">Greasy Fork</option>
+          <option value="github">GitHub</option>
+        </select>
+        <button class="btn primary">Search</button>
+      </form>
+      <div id="topics" class="topics" role="group" aria-label="Popular searches"></div>
+      <section id="offers-area" hidden>
+        <h2 id="offers-title"></h2>
+        <p id="offers-state" class="hint" role="status"></p>
+        <div id="offers" class="offers"></div>
+        <button class="btn" id="offers-more" type="button" hidden>Show more</button>
+      </section>
+      <div id="collections"></div>
+      <p class="hint">Your search words go to the catalog you choose. The code of everything here is public.</p>
+    </div>
   </main>
+  <main id="view-settings" class="view" hidden></main>
+  <main id="view-guide" class="view" hidden></main>
 
-  <dialog id="export-dialog">
-    <form method="dialog" class="export">
-      <h2>Export as extension</h2>
-      <div class="export-grid">
-        <div class="col">
-          <label>Name <input id="ex-name"></label>
-          <label>Version <input id="ex-version"></label>
-          <label>Description <textarea id="ex-description" rows="2"></textarea></label>
-          <details><summary>Customize features</summary><div id="ex-features"></div></details>
-          <h3>Extras</h3>
-          <label class="check"><input type="checkbox" id="ex-source"> Include the original script file and module sources</label>
-          <label class="check"><input type="checkbox" id="ex-readme"> Include a README</label>
-        </div>
-        <div class="col">
-          <h3>Permissions</h3>
-          <ul id="ex-permissions" class="reasons"></ul>
-          <h3>Files <span id="ex-size" class="hint"></span></h3>
-          <ul id="ex-files" class="reasons"></ul>
-          <div id="ex-manifest-wrap">
-            <h3>Manifest</h3>
-            <textarea id="ex-manifest" class="json" rows="10" spellcheck="false"></textarea>
-          </div>
-        </div>
-      </div>
-      <p id="ex-error" class="error"></p>
-      <div class="row end">
-        <button class="btn" value="cancel">Cancel</button>
-        <button class="btn primary" id="ex-download" value="download">Download .zip</button>
-      </div>
-    </form>
-  </dialog>
-
+  <input type="file" id="import-file" accept=".js,.user.js,.moss,text/javascript" multiple hidden>
+  <input type="file" id="backup-file" accept=".json,application/json" hidden>
   <dialog id="import-dialog">
     <form method="dialog" class="export import">
-      <h2>Import scripts</h2>
-      <p class="hint">Paste a GitHub, gist or script link, or choose files from your computer.</p>
+      <h2>Import an extension</h2>
+      <p class="hint">Paste a link to a userscript, gist or GitHub folder, or choose files from your computer.</p>
       <div class="row nowrap">
         <input id="im-url" aria-label="Script link" placeholder="https://github.com/…" spellcheck="false" autocomplete="off">
         <button class="btn primary" id="im-lookup" value="lookup">Look up</button>
@@ -304,9 +109,12 @@ toast('Comments hidden');</pre>
     </form>
   </dialog>
 
+  <dialog id="app-dialog" class="sheet-dialog"></dialog>
+  <dialog id="news-dialog" class="sheet-dialog" aria-label="News about Moss"></dialog>
+  <dialog id="offer-dialog" class="sheet-dialog"></dialog>
   <dialog id="select-backup">
-    <h2>Choose scripts</h2>
-    <p>Includes selected scripts and their stored values. Review shared modules separately.</p>
+    <h2>Choose extensions</h2>
+    <p>Includes their code and saved data. Shared code is not included.</p>
     <div class="pick-list" id="backup-items"></div>
     <form class="row end" method="dialog"><button class="btn">Cancel</button><button class="btn primary" id="save-selection">Download selection</button></form>
   </dialog>

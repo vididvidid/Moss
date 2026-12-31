@@ -19,6 +19,21 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/moss-browser" playwright@1.58.2
           "$RUNNER_TEMP/moss-browser/node_modules/.bin/playwright" install --with-deps chromium
           sudo apt-get install -y xvfb libxtst6
+      - run: npm run test:types
+        env:
+          MOSS_PLAYWRIGHT: ${{ runner.temp }}/moss-browser/node_modules/playwright
+      - run: npm run test:home
+        env:
+          MOSS_PLAYWRIGHT: ${{ runner.temp }}/moss-browser/node_modules/playwright
+      - run: npm run test:library
+        env:
+          MOSS_PLAYWRIGHT: ${{ runner.temp }}/moss-browser/node_modules/playwright
+      - run: npm run test:ai-code
+        env:
+          MOSS_PLAYWRIGHT: ${{ runner.temp }}/moss-browser/node_modules/playwright
+      - run: npm run test:builder
+        env:
+          MOSS_PLAYWRIGHT: ${{ runner.temp }}/moss-browser/node_modules/playwright
       - run: npm run test:browser
         env:
           MOSS_PLAYWRIGHT: ${{ runner.temp }}/moss-browser/node_modules/playwright

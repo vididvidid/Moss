@@ -156,6 +156,15 @@ export const FEATURES = {
         host: true,
         permissions: ['storage'],
     },
+    panel: {
+        label: 'Side panel',
+        summary: 'GM_sidePanel.mirror shows part of the script\'s page in Chrome\'s side panel, next to the page instead of over it',
+        api: ['GM_sidePanel'],
+        detect: uses_any(['GM[_.]sidePanel']),
+        grants: ['GM_sidePanel', 'GM.sidePanel'],
+        host: true,
+        permissions: ['sidePanel'],
+    },
     chrome: {
         label: 'Browser APIs',
         summary: 'moss.chrome.<namespace> — granted with @grant chrome.<namespace>',
@@ -196,6 +205,11 @@ export const CHROME_PERMISSION = {
     windows: null,
     notifications: 'notifications',
 };
+
+// Namespaces that change the whole browser and stay changed. Chrome undoes them when the
+// extension that made the change is switched off, so they work only in an export: inside
+// Moss, switching one extension off would leave the change behind.
+export const EXPORT_ONLY_CHROME = { proxy: 'proxy' };
 
 // Built-in modules: name → file inside the extension.
 export const BUILTIN_MODULES = {

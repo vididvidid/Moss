@@ -1,46 +1,44 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <title>Moss</title>
+  <script src="../lib/theme_first.js"></script>
   <link rel="stylesheet" href="../ui-tokens.css">
+  <link rel="stylesheet" href="../app-library.css">
   <link rel="stylesheet" href="list.css">
+  <link rel="stylesheet" href="../motion.css">
+  <link rel="stylesheet" href="../ambient.css">
 </head>
 <body>
   <header>
-    <img src="../../icons/icon48.png" alt="" width="20" height="20">
-    <strong>Moss</strong>
+    <button id="open-home" type="button" aria-label="Open Moss" title="Open Moss"><img src="../../icons/moss.svg" alt="" width="28" height="28"><span class="brand-wordmark" data-wordmark>Moss</span></button>
     <span class="spacer"></span>
-    <label class="moss-enabled" title="Switch every script on or off at once. Each script keeps its own toggle.">
-      <input type="checkbox" class="switch" id="moss-enabled"> <span id="moss-enabled-label">On</span></label>
-    <button class="btn ghost" id="open-dashboard" title="Open the dashboard">Dashboard</button>
+    <input type="checkbox" class="switch" id="moss-enabled" aria-label="Moss is on" title="Pause or resume every extension">
   </header>
-  <div id="off-banner" class="banner" hidden>
-    Moss is switched off: no scripts run anywhere.
-  </div>
+  <div id="off-banner" class="banner" hidden>Moss is off. No extensions run.</div>
   <div id="reload-bar" class="banner" hidden>
     Reload the page for the change to take effect.
     <button class="btn primary" id="reload">Reload page</button>
   </div>
   <div id="banner" class="banner" hidden>
-    User scripts are switched off for Moss.
+    Extensions cannot run on websites yet.
     <button class="btn" id="fix">Turn on "Allow User Scripts"</button>
   </div>
-  <section>
-    <h2>On this page</h2>
-    <ul id="page-scripts"></ul>
-  </section>
-  <section id="commands-section" hidden>
-    <h2>Commands</h2>
-    <ul id="commands"></ul>
-  </section>
-  <section id="bg-section" hidden>
-    <h2>Background scripts</h2>
-    <ul id="bg-scripts"></ul>
-  </section>
-  <footer>
-    <button class="btn" id="new-here">+ New script for this site</button>
-  </footer>
+  <main id="front">
+    <div id="pages" tabindex="-1">
+      <section id="library-page" class="page" aria-label="App Library">
+        <input type="search" id="app-search" placeholder="App Library" spellcheck="false" aria-label="Search your extensions">
+        <div id="library"></div>
+      </section>
+    </div>
+    <nav id="dots" aria-label="Pages"></nav>
+  </main>
+  <main id="inside" hidden>
+    <button class="back" id="back" type="button" data-glyph="previous">Back</button>
+    <div id="inside-body"></div>
+  </main>
+  <footer><button class="btn primary" id="new-here" type="button" data-glyph="plus">New extension</button></footer>
   <script type="module" src="list.js"></script>
 </body>
 </html>

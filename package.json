@@ -9,6 +9,13 @@
     "test": "node --test tests/",
     "icons": "node tools/make-icons.mjs",
     "test:browser": "xvfb-run -a node tools/browser-smoke.mjs",
+    "test:types": "xvfb-run -a node tools/types-demo.mjs",
+    "test:ai-code": "xvfb-run -a node tools/ai-code-smoke.mjs",
+    "test:sites": "xvfb-run -a node tools/sites-demo.mjs",
+    "test:library": "xvfb-run -a node tools/library-smoke.mjs",
+    "test:home": "xvfb-run -a node tools/home-smoke.mjs",
+    "test:platform": "xvfb-run -a node tools/platform-smoke.mjs",
+    "test:builder": "xvfb-run -a node tools/builder-smoke.mjs",
     "test:userscripts": "xvfb-run -a node tools/userscript-smoke.mjs"
   }
 }

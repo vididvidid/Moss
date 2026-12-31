@@ -20,13 +20,18 @@
  *     created_at, updated_at: number;
  * }
  */
-const AREA = chrome.storage.local;
+/*
+ * area() -> chrome.storage.local
+ */
+function area() {
+    return chrome.storage.local;
+}
 
 /*
  * read(key, fallback) -> the stored value of key, or fallback when missing
  */
 async function read(key, fallback) {
-    const got = await AREA.get(key);
+    const got = await area().get(key);
     if (got[key] === undefined || got[key] === null) {
         return fallback;
     }
@@ -65,7 +70,7 @@ export async function load_moss_enabled() {
  * save_moss_enabled(on) — switch every script on or off at once, keeping each one's own toggle
  */
 export async function save_moss_enabled(on) {
-    await AREA.set({ moss_enabled: on });
+    await area().set({ moss_enabled: on });
 }
 
 /*
@@ -88,7 +93,7 @@ export function new_id() {
 export async function put_script(script) {
     const scripts = await load_scripts();
     scripts[script.id] = Object.assign({ options: {}, source: null }, script, { updated_at: Date.now() });
-    await AREA.set({ scripts: scripts });
+    await area().set({ scripts: scripts });
     return scripts[script.id];
 }
 
@@ -101,7 +106,7 @@ export async function patch_script(id, patch) {
         return null;
     }
     scripts[id] = Object.assign({}, scripts[id], patch, { updated_at: Date.now() });
-    await AREA.set({ scripts: scripts });
+    await area().set({ scripts: scripts });
     return scripts[id];
 }
 
@@ -111,8 +116,8 @@ export async function patch_script(id, patch) {
 export async function remove_script(id) {
     const scripts = await load_scripts();
     delete scripts[id];
-    await AREA.set({ scripts: scripts });
-    await AREA.remove(`values:${id}`);
+    await area().set({ scripts: scripts });
+    await area().remove(`values:${id}`);
 }
 
 /*
@@ -133,8 +138,8 @@ export async function trash_script(id) {
     const trash = await load_trash();
     trash[id] = { script: scripts[id], values: await load_values(id), deleted_at: Date.now() };
     delete scripts[id];
-    await AREA.set({ scripts: scripts, trash: trash });
-    await AREA.remove(`values:${id}`);
+    await area().set({ scripts: scripts, trash: trash });
+    await area().remove(`values:${id}`);
 }
 
 /*
@@ -151,7 +156,7 @@ export async function restore_script(id) {
     delete trash[id];
     const patch = { scripts: scripts, trash: trash };
     patch[`values:${id}`] = item.values || {};
-    await AREA.set(patch);
+    await area().set(patch);
     return item.script;
 }
 
@@ -161,11 +166,11 @@ export async function restore_script(id) {
 export async function purge_trash(id) {
     const trash = await load_trash();
     if (id === null) {
-        await AREA.set({ trash: {} });
+        await area().set({ trash: {} });
         return;
     }
     delete trash[id];
-    await AREA.set({ trash: trash });
+    await area().set({ trash: trash });
 }
 
 /*
@@ -174,7 +179,7 @@ export async function purge_trash(id) {
 export async function put_module(name, code) {
     const modules = await load_modules();
     modules[name] = { name: name, code: code, updated_at: Date.now() };
-    await AREA.set({ modules: modules });
+    await area().set({ modules: modules });
 }
 
 /*
@@ -183,14 +188,14 @@ export async function put_module(name, code) {
 export async function remove_module(name) {
     const modules = await load_modules();
     delete modules[name];
-    await AREA.set({ modules: modules });
+    await area().set({ modules: modules });
 }
 
 /*
  * save_settings(settings) — store the settings object
  */
 export async function save_settings(settings) {
-    await AREA.set({ settings: settings });
+    await area().set({ settings: settings });
 }
 
 /*
@@ -206,7 +211,7 @@ export async function tokens_for(ids) {
         }
     }
     if (changed) {
-        await AREA.set({ tokens: tokens });
+        await area().set({ tokens: tokens });
     }
     return tokens;
 }
@@ -224,7 +229,7 @@ export function load_values(id) {
 export async function save_values(id, values) {
     const patch = {};
     patch[`values:${id}`] = values;
-    await AREA.set(patch);
+    await area().set(patch);
 }
 
 /*
@@ -234,5 +239,5 @@ export async function save_values(id, values) {
 export async function record_update(id, info) {
     const updates = await load_updates();
     updates[id] = Object.assign({}, updates[id], info, { checked_at: Date.now() });
-    await AREA.set({ updates: updates });
+    await area().set({ updates: updates });
 }

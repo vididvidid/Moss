@@ -1,0 +1,55 @@
+/* Build with AI and the dialogs, in both of Studio's editors. */
+.ai-card { background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-md); padding: 16px 24px; }
+.ai-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.ai-head h3 { margin: 0; font-size: 16px; }
+.ai-card.ai-card .ai-head button { margin: 0; min-height: 36px; padding: 4px 12px; }
+.ai-card .capability { min-height: 40px; padding: 8px 0; }
+.ai-card.ai-card .capability:is(:hover, :has(:checked)) { background: transparent; }
+.ai-card.ai-card .buttons button { margin-top: 0; }
+.ai-card.ai-card .btn.primary, .ai-card.ai-card .btn.primary:enabled:hover { background: var(--accent-fill); color: var(--accent-fg); }
+#ai-status:not(:empty) { display: block; margin-top: 12px; overflow-wrap: anywhere; }
+.studio-dialog { width: min(480px, 92vw); max-height: 88vh; overflow: auto; padding: 24px; color: var(--fg); background: var(--bg); border: 0; border-radius: var(--r-lg); font-size: 14px; overflow-wrap: anywhere; }
+.studio-dialog::backdrop { background: #10101866; }
+.studio-dialog h2 { margin: 0 0 16px; font-size: 20px; }
+.studio-dialog h3 { margin: 16px 0 4px; font-size: 14px; }
+.studio-dialog > label:not(.capability) { display: grid; gap: 4px; margin-top: 12px; }
+.studio-dialog :is(input:not([type=checkbox]), select) { width: 100%; min-height: 44px; padding: 8px 16px; font-size: 16px; background: var(--bg-2); border: 1px solid var(--border); border-radius: var(--r-full); }
+.studio-dialog pre { margin: 8px 0; padding: 12px; white-space: pre-wrap; font: 13px/1.5 var(--mono); background: var(--bg-2); border-radius: var(--r-lg); }
+.studio-dialog output { display: block; margin-top: 12px; }
+.studio-dialog .buttons { margin-top: 16px; }
+.studio-dialog form { margin-top: 8px; }
+.studio-dialog :is(ul, ol) { margin: 4px 0; padding-left: 20px; }
+#ai-accept { margin-top: 16px; }
+.ai-card [hidden], .studio-dialog [hidden] { display: none !important; }
+.ai-card .capability { display: flex; align-items: flex-start; gap: 8px; }
+.ai-card .capability input { flex: none; }
+.ai-card small { display: block; color: var(--muted); font-size: 13px; }
+#ai-review-logic summary { padding: 8px 0; color: var(--accent); font-weight: 600; cursor: pointer; }
+
+/* While an AI works: Moss stacks blocks, the steps tick off, the clock runs (ai_progress.js). */
+#ai-progress { margin-top: 14px; }
+.ai-card.is-building #ai-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.ai-card.is-building :is(#ai-disclosure, #ai-build, .capability) { display: none; }
+.ai-card.is-building #ai-request { opacity: .65; }
+.build-scene { position: relative; height: 176px; overflow: hidden; border-radius: var(--r-sm); background: radial-gradient(70% 90% at 34% 100%, #418e47, transparent), #07452b; }
+.build-scene::after { content: ""; position: absolute; inset: auto 0 0; height: 22px; background: #1a653b; }
+.build-scene .moss-face { position: absolute; z-index: 1; left: 12%; bottom: 8px; width: 124px; transform-origin: 50% 100%; animation: build-bounce 1.25s infinite; }
+.build-tower { position: absolute; right: 14%; bottom: 22px; width: 92px; height: 150px; }
+.build-block { --colour: #3db46d; position: absolute; left: 0; bottom: calc(var(--at) * 25px); width: 100%; height: 24px; border-radius: 6px; background: var(--colour); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .32), inset 0 -4px 0 rgba(0, 0, 0, .16); transition: bottom 300ms cubic-bezier(.3, 0, .2, 1); animation: build-drop 460ms cubic-bezier(.4, 0, .9, .6); }
+.build-block::before { content: ""; position: absolute; top: -6px; left: 14px; width: 16px; height: 6px; border-radius: 3px 3px 0 0; background: var(--colour); box-shadow: 24px 0 var(--colour), 48px 0 var(--colour); }
+.build-block[data-colour="1"] { --colour: #f2b544; }
+.build-block[data-colour="2"] { --colour: #5b9df0; }
+.build-block[data-colour="3"] { --colour: #ff8fa8; }
+.build-block[data-colour="4"] { --colour: #b592ff; }
+@keyframes build-drop { from { transform: translateY(-170px) rotate(-7deg); } }
+@keyframes build-bounce { 0%, 30%, 100% { transform: none; } 38% { transform: scale(1.06, .92); } 50% { transform: translateY(-7px) scale(.98, 1.03); } 62% { transform: none; } }
+.is-finished .moss-face { animation: build-cheer 620ms cubic-bezier(.3, 0, .3, 1); }
+@keyframes build-cheer { 0% { transform: scale(1.1, .84); } 45% { transform: translateY(-34px) scale(.95, 1.06); } 80% { transform: scale(1.07, .92); } }
+.build-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 14px; font-size: 16px; }
+.build-clock { color: var(--muted); font-variant-numeric: tabular-nums; }
+.build-steps.build-steps { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 14px; color: var(--muted); }
+.build-steps li { display: flex; align-items: center; gap: 12px; }
+.build-steps li::before { content: ""; box-sizing: border-box; flex: none; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--accent); border-right-color: transparent; animation: turn 800ms linear infinite; }
+.build-steps .is-done::before { content: "✓"; display: grid; place-items: center; border: 0; font-size: 11px; font-weight: 700; color: var(--accent-fg); background: var(--accent-fill); animation: none; }
+.build-steps .is-now { color: var(--fg); }
+.build-note.build-note { margin: 10px 0 0; font-size: 13px; color: var(--muted); }

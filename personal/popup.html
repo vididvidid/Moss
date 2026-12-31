@@ -3,10 +3,61 @@
 <meta charset="utf-8">
 <title>Moss Personal</title>
 <style>
-body { color-scheme: light dark; margin: 16px; width: 260px; font: 16px system-ui; }
-button { width: 100%; min-height: 44px; background: #0064d9; color: white; border: none; border-radius: 12px; font: inherit; cursor: pointer; }
-p { font-size: 14px; }
+:root, :root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --bg-2: #f3f5f1;
+  --fg: #15211a;
+  --muted: #55635a;
+  --border: #dde3dc;
+  --accent: #1e7a4c;
+  --accent-fg: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #1a211d;
+    --bg-2: #111614;
+    --fg: #ecf2ee;
+    --muted: #9fb0a5;
+    --border: #2b3630;
+    --accent: #46bd76;
+    --accent-fg: #0b1f14;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1a211d;
+  --bg-2: #111614;
+  --fg: #ecf2ee;
+  --muted: #9fb0a5;
+  --border: #2b3630;
+  --accent: #46bd76;
+  --accent-fg: #0b1f14;
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 14px; width: 292px; background: var(--bg-2); color: var(--fg); font: 400 15px/1.45 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
+header { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+header strong { flex: 1; font-size: 17px; letter-spacing: -.02em; }
+.theme-btn { width: 34px; height: 34px; min-height: 34px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg); color: var(--muted); display: grid; place-items: center; padding: 0; cursor: pointer; }
+button { width: 100%; min-height: 44px; background: var(--accent); color: var(--accent-fg); border: none; border-radius: 12px; font: 600 15px/1.2 inherit; cursor: pointer; margin-top: 8px; }
+p { font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+details { margin-top: 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; }
+summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+input[type="file"] { margin-top: 8px; width: 100%; font-size: 13px; }
 </style>
+<header>
+  <svg width="24" height="24" viewBox="0 0 512 512" aria-hidden="true">
+    <rect width="512" height="512" rx="116" fill="#0E3B2C"/>
+    <path transform="translate(0 16)" d="M90 388 L90 238 C90 172 138 124 198 124 C228 124 248 136 256 152 C264 136 284 124 314 124 C374 124 422 172 422 238 L422 362 A33 33 0 0 1 356 362 L356 258 C356 234 340 220 318 220 C296 220 290 236 290 258 L290 414 A34 34 0 0 1 222 414 L222 258 C222 236 216 220 194 220 C172 220 156 234 156 258 L156 388 A33 33 0 0 1 90 388 Z" fill="#3DB46D"/>
+    <ellipse cx="200" cy="186" rx="29" ry="34" fill="#FFFFFF"/>
+    <ellipse cx="312" cy="186" rx="29" ry="34" fill="#FFFFFF"/>
+    <circle cx="208" cy="182" r="19" fill="#13201A"/>
+    <circle cx="320" cy="182" r="19" fill="#13201A"/>
+  </svg>
+  <strong>Moss</strong>
+  <button id="theme-toggle" class="theme-btn" type="button" aria-label="Switch theme">◐</button>
+</header>
 <button id="pick">Hide a section</button>
 <p role="status" id="status">Choose a section on this page.</p>
 <div id="rules"></div>

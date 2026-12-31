@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Moss side panel</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <header id="bar" hidden>
+    <select id="pick" title="Scripts on this tab with a side panel"></select>
+  </header>
+  <div id="empty" class="empty">
+    <p><strong>Nothing to show on this tab.</strong></p>
+    <p>An extension appears here when you send it here, such as Follow Me after you press its Pin button.</p>
+  </div>
+  <iframe id="frame" src="frame.html" title="Script panel" hidden></iframe>
+  <script type="module" src="sidepanel.js"></script>
+</body>
+</html>

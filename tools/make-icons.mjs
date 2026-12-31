@@ -1,7 +1,7 @@
 'use strict';
 /*
  * Generates the Moss icons (no dependencies): node tools/make-icons.mjs
- * Writes RGBA PNGs by hand: signature, IHDR, one zlib-compressed IDAT, IEND.
+ * Rasterizes the Forest Calm "Moss M refined" mark into RGBA PNGs at 16, 48, 128.
  */
 import { writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
@@ -45,55 +45,174 @@ function chunk(type, data) {
     return Buffer.concat([length, body, crc]);
 }
 
-// The same four cubic curves as icons/moss.svg, in its 48-unit drawing space.
-const EDGE = [
-    [10, 32, 6, 14, 22, 13, 37, 8],
-    [37, 8, 37, 29, 28, 40, 15, 35],
-    [15, 35, 19, 27, 27, 22, 30, 17],
-    [30, 17, 22, 23, 16, 25, 10, 32],
+const BUMPS = [
+    [98, 214, 24],
+    [114, 174, 27],
+    [146, 142, 29],
+    [190, 124, 31],
+    [232, 132, 22],
+    [256, 148, 14],
+    [280, 132, 22],
+    [322, 124, 31],
+    [366, 142, 29],
+    [398, 174, 27],
+    [414, 214, 24],
+    [106, 392, 22],
+    [256, 420, 23],
+    [390, 366, 22],
 ];
 
+const C_BG = [14, 59, 44];
+const C_MOSS = [61, 180, 109];
+const C_SHADE = [30, 122, 76];
+const C_SPORE = [242, 181, 68];
+const C_WHITE = [255, 255, 255];
+const C_INK = [19, 32, 26];
+
 /*
- * curve(a, b, c, d, t) -> one coordinate on a cubic Bezier
+ * dist2(x0, y0, x1, y1) -> squared Euclidean distance
  */
-function curve(a, b, c, d, t) {
-    const s = 1 - t;
-    return s * s * s * a + 3 * s * s * t * b + 3 * s * t * t * c + t * t * t * d;
+function dist2(x0, y0, x1, y1) {
+    const dx = x0 - x1;
+    const dy = y0 - y1;
+    return dx * dx + dy * dy;
 }
 
 /*
- * scan(y) -> horizontal intersections with the leaf and its round stem
+ * in_ellipse(u, v, cx, cy, rx, ry) -> true if (u, v) is inside axis-aligned ellipse
  */
-function scan(y) {
-    const spans = [];
-    for (const [x0, y0, x1, y1, x2, y2, x3, y3] of EDGE) {
-        let px = x0;
-        let py = y0;
-        for (let i = 1; i <= 64; i++) {
-            const x = curve(x0, x1, x2, x3, i / 64);
-            const v = curve(y0, y1, y2, y3, i / 64);
-            if ((v > y) !== (py > y)) {
-                spans.push(px + (x - px) * (y - py) / (v - py));
+function in_ellipse(u, v, cx, cy, rx, ry) {
+    const dx = (u - cx) / rx;
+    const dy = (v - cy) / ry;
+    return dx * dx + dy * dy <= 1;
+}
+
+/*
+ * in_rot_ellipse(u, v, cx, cy, rx, ry, deg) -> true if (u, v) is inside rotated ellipse
+ */
+function in_rot_ellipse(u, v, cx, cy, rx, ry, deg) {
+    const rad = (-deg * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    const dx = u - cx;
+    const dy = v - cy;
+    const lx = (dx * cos - dy * sin) / rx;
+    const ly = (dx * sin + dy * cos) / ry;
+    return lx * lx + ly * ly <= 1;
+}
+
+/*
+ * in_moss_body(u, v_raw) -> true if (u, v_raw) is inside the M body silhouette
+ */
+function in_moss_body(u, v_raw) {
+    const v = v_raw - 16;
+    if (u < 66 || u > 446 || v < 90 || v > 450) {
+        return false;
+    }
+    for (let i = 0; i < BUMPS.length; i++) {
+        const b = BUMPS[i];
+        if (dist2(u, v, b[0], b[1]) <= b[2] * b[2]) {
+            return true;
+        }
+    }
+    // Left, center, and right vertical pillars + rounded end caps
+    if (u >= 90 && u <= 156 && v >= 238 && v <= 388) {
+        return true;
+    }
+    if (dist2(u, v, 123, 388) <= 33 * 33) {
+        return true;
+    }
+    if (u >= 222 && u <= 290 && v >= 240 && v <= 414) {
+        return true;
+    }
+    if (dist2(u, v, 256, 414) <= 34 * 34) {
+        return true;
+    }
+    if (u >= 356 && u <= 422 && v >= 238 && v <= 362) {
+        return true;
+    }
+    if (dist2(u, v, 389, 362) <= 33 * 33) {
+        return true;
+    }
+    // Upper double-arch body (outer arches minus inner arch cutouts)
+    const in_left_outer = (u >= 90 && u <= 256 && v >= 124 && v <= 258) &&
+        (u >= 198 ? v >= 124 + 28 * ((u - 198) / 58) * ((u - 198) / 58) : dist2(u, v, 198, 238) <= 108 * 108 || v >= 238);
+    const in_right_outer = (u >= 256 && u <= 422 && v >= 124 && v <= 258) &&
+        (u <= 314 ? v >= 124 + 28 * ((314 - u) / 58) * ((314 - u) / 58) : dist2(u, v, 314, 238) <= 108 * 108 || v >= 238);
+    if (!in_left_outer && !in_right_outer) {
+        return false;
+    }
+    if (u > 156 && u < 222 && v > 220 && in_ellipse(u, v, 189, 258, 33, 38)) {
+        return false;
+    }
+    if (u > 290 && u < 356 && v > 220 && in_ellipse(u, v, 323, 258, 33, 38)) {
+        return false;
+    }
+    return true;
+}
+
+/*
+ * near_quad(u, v, x0, y0, cx, cy, x1, y1, r) -> true if within radius r of quadratic Bezier
+ */
+function near_quad(u, v, x0, y0, cx, cy, x1, y1, r) {
+    const r2 = r * r;
+    for (let i = 0; i <= 24; i++) {
+        const t = i / 24;
+        const s = 1 - t;
+        const bx = s * s * x0 + 2 * s * t * cx + t * t * x1;
+        const by = s * s * y0 + 2 * s * t * cy + t * t * y1;
+        if (dist2(u, v, bx, by) <= r2) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/*
+ * sample_color(u, v, detail) -> [r, g, b] at 512x512 coordinates (u, v)
+ */
+function sample_color(u, v, detail) {
+    if (detail) {
+        const vf = v - 16;
+        // Eyes and smile on top of body
+        if (in_ellipse(u, vf, 200, 170, 29, 34)) {
+            if (dist2(u, vf, 202, 158) <= 6.5 * 6.5 || dist2(u, vf, 214, 175) <= 2.8 * 2.8) {
+                return C_WHITE;
             }
-            px = x;
-            py = v;
+            if (dist2(u, vf, 208, 166) <= 19 * 19) {
+                return C_INK;
+            }
+            return C_WHITE;
+        }
+        if (in_ellipse(u, vf, 312, 170, 29, 34)) {
+            if (dist2(u, vf, 314, 158) <= 6.5 * 6.5 || dist2(u, vf, 326, 175) <= 2.8 * 2.8) {
+                return C_WHITE;
+            }
+            if (dist2(u, vf, 320, 166) <= 19 * 19) {
+                return C_INK;
+            }
+            return C_WHITE;
+        }
+        if (near_quad(u, vf, 243, 204, 256, 216, 269, 204, 3.5)) {
+            return C_INK;
         }
     }
-    spans.sort(function (a, b) { return a - b; });
-    let left = Infinity;
-    let right = -Infinity;
-    for (let i = 0; i <= 256; i++) {
-        const t = i / 256;
-        const x = 9 + 14 * t + 4 * t * t;
-        const dy = y - (39 - 24 * t + 7 * t * t);
-        if (Math.abs(dy) <= 1.2) {
-            const dx = Math.sqrt(1.44 - dy * dy);
-            left = Math.min(left, x - dx);
-            right = Math.max(right, x + dx);
+    if (in_moss_body(u, v)) {
+        return C_MOSS;
+    }
+    if (detail) {
+        if (in_moss_body(u, v - 14)) {
+            return C_SHADE;
+        }
+        const vs = v - 16;
+        if (in_rot_ellipse(u, vs, 129, 52, 11, 15, -18) || in_rot_ellipse(u, vs, 379, 32, 11, 15, 16)) {
+            return C_SPORE;
+        }
+        if (near_quad(u, vs, 150, 120, 143, 92, 132, 64, 4.5) || near_quad(u, vs, 356, 118, 365, 81, 376, 44, 4.5)) {
+            return C_MOSS;
         }
     }
-    spans.push(left, right);
-    return spans;
+    return C_BG;
 }
 
 /*
@@ -101,39 +220,40 @@ function scan(y) {
  */
 function draw(size, raw, row) {
     const samples = 8;
-    const scale = 48 / (samples * size);
+    const scale = 512 / (samples * size);
+    const detail = size >= 48;
     for (let y = 0; y < size; y++) {
-        const coverage = new Uint8Array(size);
-        const leaf = new Uint8Array(size);
+        const cov = new Uint16Array(size);
+        const r_sum = new Uint32Array(size);
+        const g_sum = new Uint32Array(size);
+        const b_sum = new Uint32Array(size);
         for (let j = 0; j < samples; j++) {
             const v = (y * samples + j + 0.5) * scale;
-            const spans = scan(v);
-            const dy = Math.max(0, Math.abs(v - 24) - 12);
-            const inset = 12 - Math.sqrt(144 - dy * dy);
+            const dy = Math.max(0, Math.abs(v - 256) - 140);
+            const inset = 116 - Math.sqrt(116 * 116 - dy * dy);
             for (let i = 0; i < size * samples; i++) {
                 const u = (i + 0.5) * scale;
-                if (u < inset || u > 48 - inset) {
+                if (u < inset || u > 512 - inset) {
                     continue;
                 }
                 const pixel = Math.floor(i / samples);
-                coverage[pixel]++;
-                for (let k = 0; k < spans.length; k += 2) {
-                    if (spans[k] <= u && u < spans[k + 1]) {
-                        leaf[pixel]++;
-                        break;
-                    }
-                }
+                const rgb = sample_color(u, v, detail);
+                cov[pixel]++;
+                r_sum[pixel] += rgb[0];
+                g_sum[pixel] += rgb[1];
+                b_sum[pixel] += rgb[2];
             }
         }
-        const t = (y + 0.5) / size;
-        const rgb = [37 - 37 * t, 181 - 64 * t, 149 - 52 * t];
         for (let x = 0; x < size; x++) {
             const offset = y * row + 1 + x * 4;
-            const white = leaf[x] / (coverage[x] || 1);
-            for (let i = 0; i < 3; i++) {
-                raw[offset + i] = Math.round(white * 255 + (1 - white) * rgb[i]);
+            const c = cov[x];
+            if (c === 0) {
+                continue;
             }
-            raw[offset + 3] = Math.round(255 * coverage[x] / (samples * samples));
+            raw[offset] = Math.round(r_sum[x] / c);
+            raw[offset + 1] = Math.round(g_sum[x] / c);
+            raw[offset + 2] = Math.round(b_sum[x] / c);
+            raw[offset + 3] = Math.round((255 * c) / (samples * samples));
         }
     }
 }
@@ -148,8 +268,8 @@ function png(size) {
     const header = Buffer.alloc(13);
     header.writeUInt32BE(size, 0);
     header.writeUInt32BE(size, 4);
-    header[8] = 8; // bit depth
-    header[9] = 6; // RGBA
+    header[8] = 8;
+    header[9] = 6;
     const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
     return Buffer.concat([signature, chunk('IHDR', header), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
 }

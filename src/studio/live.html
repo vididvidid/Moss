@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moss Live Extension</title>
+<link rel="icon" href="../../icons/moss.svg">
+<script src="../lib/theme_first.js"></script>
+<link rel="stylesheet" href="../ui-tokens.css">
+<link rel="stylesheet" href="../preview-shell.css">
+<link rel="stylesheet" href="header.css">
+<link rel="stylesheet" href="live.css">
+<link rel="stylesheet" href="../motion.css">
+<link rel="stylesheet" href="../ambient.css">
+<header class="live-top">
+  <a class="brand" href="../dashboard/index.html" aria-label="Back to your extensions"><img width="28" height="28" alt="" src="../../icons/moss.svg"><span class="brand-wordmark" data-wordmark>Moss</span></a>
+  <div class="live-identity">
+    <h1 id="app-name">Loading extension…</h1>
+    <span class="chip" id="app-version"></span>
+    <span class="live-badge" id="app-badge">On</span>
+  </div>
+  <div class="live-actions">
+    <button class="theme-btn" id="theme-toggle" type="button" aria-label="Switch theme"></button>
+    <label class="enabled" title="Switch this extension on or off">
+      <input type="checkbox" class="switch" id="app-enabled" checked>
+      <span id="app-enabled-label">On</span>
+    </label>
+    <nav class="steps" aria-label="Steps">
+      <a id="edit-studio" href="index.html"><b>1</b> Make</a>
+      <span aria-current="step"><b>2</b> Use</span>
+      <button id="download-zip" type="button"><b>3</b> Export</button>
+    </nav>
+  </div>
+</header>
+<p id="live-status" role="status"></p>
+<main class="live-main">
+  <div id="live-note" class="live-note" hidden><p id="live-note-text"></p><button class="btn primary" id="open-site" type="button">Open the website</button></div>
+  <label id="target" class="live-note" hidden>Website to work on <select id="target-tab"></select></label>
+  <nav class="segments live-places" id="place-tabs" aria-label="Extension views"></nav>
+  <section class="live-stage">
+    <div class="browser-frame" id="browser-frame" data-place="popup">
+      <div class="frame-chrome" id="frame-chrome" aria-hidden="true"></div>
+      <div class="frame-viewport" id="frame-viewport">
+        <div class="frame-webpage" id="frame-webpage" aria-hidden="true"></div>
+        <div class="surface-shell" id="surface-shell">
+          <div class="surface-lead" id="surface-lead" aria-hidden="true"></div>
+          <div id="live-view" class="live-surface"></div>
+        </div>
+      </div>
+    </div>
+    <aside id="live-collection" class="live-panel" hidden>
+      <div class="live-panel-head">
+        <h2>Saved items</h2>
+        <output id="collection-count" aria-live="polite"></output>
+      </div>
+      <ol id="collection-list" class="collection-list"></ol>
+      <div class="live-panel-actions">
+        <button class="btn" id="collection-download" type="button">Download JSON</button>
+        <button class="btn danger" id="collection-clear" type="button">Clear all</button>
+      </div>
+    </aside>
+  </section>
+  <section id="live-triggers" class="live-triggers" hidden>
+    <h2>Try on a webpage</h2>
+    <p class="hint" id="trigger-hint">Select text on any website, right-click it and choose this extension. Or try it here.</p>
+    <div class="live-sample-box">
+      <p id="live-sample-text" tabindex="0">Select some of these words, then choose the button below.</p>
+      <div class="row">
+        <button class="btn primary" id="run-selection" type="button">Run with selected text</button>
+        <button class="btn" id="open-test-tab" type="button">Open test page</button>
+      </div>
+    </div>
+  </section>
+</main>
+<iframe hidden title="Live action runner" sandbox="allow-scripts" src="sandbox.html"></iframe>
+<script type="module" src="live.js"></script>
+</html>

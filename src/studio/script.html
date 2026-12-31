@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Moss Studio</title>
+  <link rel="icon" href="../../icons/moss.svg">
+  <script src="../lib/theme_first.js"></script>
+  <link rel="stylesheet" href="../ui-tokens.css">
+  <link rel="stylesheet" href="../workspace/workspace.css">
+  <link rel="stylesheet" href="header.css">
+  <link rel="stylesheet" href="script.css">
+  <link rel="stylesheet" href="ai.css">
+  <link rel="stylesheet" href="detail.css">
+  <link rel="stylesheet" href="../motion.css">
+  <link rel="stylesheet" href="../ambient.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="../dashboard/index.html" aria-label="Back to your extensions"><img width="32" height="32" alt="" src="../../icons/moss.svg"><span class="brand-wordmark" data-wordmark>Moss</span> <span class="brand-sub">Studio</span></a>
+    <div class="projects">
+      <select id="project" aria-label="Extension"></select>
+      <a class="round" href="index.html?new=" aria-label="New extension" title="New extension" data-glyph="plus"></a>
+    </div>
+    <div class="tools">
+      <button id="theme-toggle" class="theme-btn" type="button" aria-label="Switch theme"></button>
+      <nav class="steps" id="steps" aria-label="Steps">
+        <span aria-current="step"><b>1</b> Make</span>
+        <button id="use" type="button" title="Save it and switch it on"><b>2</b> Use</button>
+        <button id="export" type="button" title="Download it as its own extension"><b>3</b> Export</button>
+      </nav>
+    </div>
+  </header>
+  <div id="off-banner" class="banner" hidden><strong>All extensions are paused.</strong> Switch Moss on in Home to run them.</div>
+  <div id="banner" class="banner" hidden>
+    <span>To run extensions on websites, turn on <strong>Allow User Scripts</strong> in Chrome.</span>
+    <button class="btn ghost" id="fix">Open extension details</button>
+  </div>
+  <main id="item" hidden>
+    <div class="toolbar">
+      <input id="item-name" class="name-input" spellcheck="false" aria-label="Name">
+      <span id="item-chip" class="chip" hidden></span>
+      <span id="item-format" class="chip format" hidden></span>
+      <label class="enabled" id="enabled-wrap"><input type="checkbox" class="switch" id="enabled"> On</label>
+      <span class="spacer"></span>
+      <span id="detail-place"></span>
+      <span id="dirty" class="dirty" hidden>Unsaved</span>
+      <button class="btn" id="override" hidden>Make my own copy</button>
+      <details class="actions" id="editor-menu">
+        <summary aria-label="More actions" title="More actions" data-glyph="more"></summary>
+        <div>
+          <button class="btn" id="update" hidden>↻ Update</button>
+          <button class="btn" id="format" title="Alt+Shift+F">Tidy the code</button>
+          <button class="btn" id="convert" hidden></button>
+          <button class="btn" id="download-file" hidden>Download the code</button>
+          <button class="btn danger" id="delete">Delete</button>
+        </div>
+      </details>
+      <button class="btn primary" id="save" title="Ctrl+S">Save</button>
+    </div>
+    <nav class="tabs" id="tabs" aria-label="Edit">
+      <button data-tab="basics" data-for="script">Basics</button>
+      <button data-tab="code">Code</button>
+      <button data-tab="options" data-for="script">Advanced</button>
+      <button data-tab="bundle">Contents</button>
+      <button data-tab="values" data-for="script">Saved data</button>
+    </nav>
+    <div class="pane scroll" data-pane="basics" hidden>
+      <div class="basics">
+        <div id="ready" class="ready" hidden><p id="ready-text"></p><button class="btn primary" id="open-site" type="button">Open the website</button></div>
+        <div id="icon-field"></div>
+        <label>Name<input id="basic-name" maxlength="80"></label>
+        <label>What it does<input id="basic-description" maxlength="300"></label>
+        <label id="basic-sites-row">Websites
+          <textarea id="basic-sites" rows="4" spellcheck="false" placeholder="example.com"></textarea>
+          <small>One per line, such as example.com. Write “all websites” for everywhere.</small>
+        </label>
+        <p id="basic-include" class="hint" hidden>The code also lists websites with <code>@include</code>. Change those under Code.</p>
+        <p id="basic-background" class="hint">It works in the background, not on a website.</p>
+        <label id="basic-version-row">Version<input id="basic-version" maxlength="40"></label>
+        <p id="basics-error" class="error" role="alert"></p>
+        <h2>Browser access</h2>
+        <ul id="basic-access"></ul>
+      </div>
+      <div id="ai-place"></div>
+    </div>
+    <div class="pane" data-pane="code" hidden>
+      <div class="editor">
+        <pre class="gutter" id="gutter" aria-hidden="true"></pre>
+        <div class="code-area">
+          <pre class="code-hl" aria-hidden="true"><code id="code-hl"></code></pre>
+          <textarea aria-label="Code editor" id="code" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="pane scroll" data-pane="options" hidden><div id="options-source"></div><div id="options" class="form-grid"></div></div>
+    <div class="pane scroll" data-pane="bundle" hidden><div id="bundle"></div></div>
+    <div class="pane scroll" data-pane="values" hidden>
+      <p class="hint">What this extension has stored, as JSON. Edit and save, or clear it.</p>
+      <textarea id="values" class="json" spellcheck="false" aria-label="Saved data"></textarea>
+      <div class="row"><button class="btn primary" id="values-save">Save data</button>
+        <button class="btn danger" id="values-clear">Clear all</button></div>
+    </div>
+    <div class="problems" id="problems" role="status"></div>
+  </main>
+  <dialog id="export-dialog">
+    <form method="dialog" class="export">
+      <h2>Export as its own extension</h2>
+      <div class="export-grid">
+        <div class="col">
+          <label>Name <input id="ex-name"></label>
+          <label>Version <input id="ex-version"></label>
+          <label>Description <textarea id="ex-description" rows="2"></textarea></label>
+          <details><summary>Customize features</summary><div id="ex-features"></div></details>
+          <h3>Extras</h3>
+          <label class="check"><input type="checkbox" id="ex-source"> Include the original script file and module sources</label>
+          <label class="check"><input type="checkbox" id="ex-readme"> Include a README</label>
+        </div>
+        <div class="col">
+          <h3>Permissions</h3>
+          <ul id="ex-permissions" class="reasons"></ul>
+          <h3>Files <span id="ex-size" class="hint"></span></h3>
+          <ul id="ex-files" class="reasons"></ul>
+          <div id="ex-manifest-wrap">
+            <h3>Manifest</h3>
+            <textarea id="ex-manifest" class="json" rows="10" spellcheck="false"></textarea>
+          </div>
+        </div>
+      </div>
+      <p id="ex-error" class="error"></p>
+      <div class="row end">
+        <button class="btn" value="cancel">Cancel</button>
+        <button class="btn primary" id="ex-download" value="download">Download .zip</button>
+      </div>
+    </form>
+  </dialog>
+  <iframe hidden title="Code checker" sandbox="allow-scripts" src="sandbox.html"></iframe>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <script type="module" src="script.js"></script>
+</body>
+</html>

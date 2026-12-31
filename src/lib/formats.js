@@ -161,3 +161,58 @@ export function convert_format(code, to) {
     const block = to === 'moss' ? render_moss(entries) : render_userscript(entries);
     return code.slice(0, header.start) + block + code.slice(header.end);
 }
+
+/*
+ * header_lines(format, key, values) -> the comment lines that hold a key's values
+ */
+function header_lines(format, key, values) {
+    const out = [];
+    if (format === 'moss' && values.length > 1) {
+        out.push(`// ${key}:`);
+        for (const value of values) {
+            out.push(`//   - ${value}`);
+        }
+        return out;
+    }
+    for (const value of values) {
+        out.push(format === 'moss' ? `// ${pad(`${key}:`, KEY_WIDTH)}${value}` : `// ${pad(`@${key}`, KEY_WIDTH + 2)}${value}`);
+    }
+    return out;
+}
+
+/*
+ * set_header_values(code, key, values) -> code whose header holds exactly these values for
+ * key, at the place where the key first appeared. Every other line stays as it was.
+ */
+export function set_header_values(code, key, values) {
+    const header = find_header(code);
+    if (header === null) {
+        throw new Error('This code has no header to edit.');
+    }
+    const lines = code.slice(header.start, header.end).split('\n');
+    const end = lines[0].endsWith('\r') ? '\r' : '';
+    const own = header.format === 'moss'
+        ? new RegExp(`^\\s*//\\s*${key}\\s*:`, 'i') : new RegExp(`^\\s*//\\s*@${key}(?:\\s|$)`, 'i');
+    const kept = [];
+    let at = -1;
+    let in_list = false;
+    for (const line of lines) {
+        if (own.test(line)) {
+            at = at < 0 ? kept.length : at;
+            in_list = header.format === 'moss';
+        } else if (!in_list || !/^\s*\/\/\s*-\s/.test(line)) {
+            in_list = false;
+            kept.push(line);
+        }
+    }
+    const added = [];
+    for (const value of values) {
+        added.push(String(value).replace(/\s+/g, ' ').trim());
+    }
+    const fresh = [];
+    for (const line of header_lines(header.format, key, added)) {
+        fresh.push(line + end);
+    }
+    kept.splice(at < 0 ? kept.length - 1 : at, 0, ...fresh);
+    return code.slice(0, header.start) + kept.join('\n') + code.slice(header.end);
+}

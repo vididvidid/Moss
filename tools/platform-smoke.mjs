@@ -1,0 +1,252 @@
+/*
+ * Real-browser check of Moss as a base for other extensions: Moss moves to a new version and
+ * keeps everything, news shows in the dashboard, an extension can live on its website only,
+ * and one can live in Chrome's side panel.
+ */
+'use strict';
+import assert from 'node:assert/strict';
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { open_moss, ROOT } from './demo-kit.mjs';
+
+const WEBSITE_ONLY = '// ==Moss==\n// name: Profile chart\n// match: http://127.0.0.1/profile/*\n// ==/Moss==\n' +
+    'const chart = document.createElement("canvas"); chart.id = "chart"; document.querySelector("main").append(chart);\n';
+const IN_PANEL = '// ==Moss==\n// name: Panel counter\n// match: http://127.0.0.1/*\n// ==/Moss==\n' +
+    'const box = document.createElement("div");\nconst button = document.createElement("button");\nbutton.textContent = "Add one";\n' +
+    'button.style.cssText = "position:absolute;left:0;top:0;width:200px;height:120px";\nbox.append(button);\ndocument.body.append(box);\nlet count = 0;\n' +
+    'button.addEventListener("click", function () { count++; document.body.dataset.count = count; });\n' +
+    'GM_sidePanel.mirror(box, { title: "Counter", on_show: function (shown) { document.body.dataset.shown = shown; } });\n';
+
+/*
+ * put_scripts(page, list) -> add extensions [id, code] to Moss, switched on
+ */
+export async function put_scripts(page, list) {
+    await page.evaluate(async function (items) {
+        const { scripts } = await chrome.storage.local.get('scripts');
+        for (const [id, code] of items) {
+            scripts[id] = { id, code, enabled: true, options: {}, source: null };
+        }
+        await chrome.storage.local.set({ scripts });
+        await chrome.runtime.sendMessage({ type: 'sync.wait' });
+    }, list);
+}
+
+/*
+ * side_panel(page) -> { evaluate(code), click(x, y) } for the open side panel
+ */
+export async function side_panel(page) {
+    const cdp = await page.context().newCDPSession(page);
+    let target = null;
+    for (let i = 0; i < 40 && target === null; i++) {
+        const found = await cdp.send('Target.getTargets');
+        for (const info of found.targetInfos) {
+            if (info.url.endsWith('/src/sidepanel/sidepanel.html')) {
+                target = info;
+            }
+        }
+        await page.waitForTimeout(100);
+    }
+    assert.ok(target, 'the side panel opened');
+    const attached = await cdp.send('Target.attachToTarget', { targetId: target.targetId, flatten: false });
+    let last = 0;
+
+    /*
+     * send(method, params) -> the reply of the side panel's own page
+     */
+    function send(method, params) {
+        last++;
+        const id = last;
+        return new Promise(function (resolve) {
+            cdp.on('Target.receivedMessageFromTarget', function (event) {
+                const reply = JSON.parse(event.message);
+                if (event.sessionId === attached.sessionId && reply.id === id) {
+                    resolve(reply.result);
+                }
+            });
+            void cdp.send('Target.sendMessageToTarget', { sessionId: attached.sessionId, message: JSON.stringify({ id, method, params }) });
+        });
+    }
+    return {
+        evaluate: async function (code) { return (await send('Runtime.evaluate', { expression: code, returnByValue: true })).result.value; },
+        picture: async function () { return Buffer.from((await send('Page.captureScreenshot', {})).data, 'base64'); },
+        click: async function (x, y) {
+            for (const type of ['mousePressed', 'mouseReleased']) {
+                await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
+            }
+        },
+    };
+}
+
+/*
+ * check_news(kit) -> a dot on the Moss mark, the news behind it, and none in the popup
+ */
+async function check_news({ page, home }) {
+    await page.goto(home);
+    await page.evaluate(async function () {
+        await chrome.storage.local.set({ moss_news: { checked_at: Date.now(), seen: [], items: [{ id: 'x', date: '2027-01-02', title: 'Moss <b>grows</b>', text: 'Hello' }] } });
+    });
+    await page.locator('#moss-mark.has-news').click();
+    await page.locator('#news-dialog').getByText('Moss <b>grows</b>', { exact: true }).waitFor();
+    await page.locator('#news-dialog .dialog-close').click();
+    await page.locator('#moss-mark:not(.has-news)').waitFor();
+    await page.goto(new URL('../popup/list.html', home).href);
+    assert.equal(await page.locator('.has-news, .news').count(), 0);
+    await page.goto(home + '#settings/about');
+    await page.locator('#moss-check').click();
+    await page.locator('#moss-state').getByText('You have the newest version.').waitFor();
+}
+
+/*
+ * check_background(kit) -> it is there, moves cheaply, and its switch removes it
+ */
+async function check_background({ page, home }) {
+    await page.goto(home);
+    await page.locator('.moss-air').waitFor({ state: 'attached' });
+    const seen = await page.evaluate(function () {
+        const moved = new Set();
+        let count = 0;
+        for (const move of document.getAnimations()) {
+            if (move.effect.target.closest('.moss-air')) {
+                count++;
+                for (const frame of move.effect.getKeyframes()) {
+                    for (const name of Object.keys(frame)) {
+                        moved.add(name);
+                    }
+                }
+            }
+        }
+        return { count, moved: [...moved] };
+    });
+    assert.ok(seen.count > 5 && seen.count < 20, 'a few moving parts: ' + seen.count);
+    for (const name of seen.moved) {
+        assert.ok(['offset', 'computedOffset', 'easing', 'composite', 'transform', 'opacity'].includes(name), 'only cheap movement: ' + name);
+    }
+    await page.goto(home + '#settings/appearance');
+    await page.locator('[id="setting-appearance.ambient"]').uncheck();
+    await page.locator('.moss-air').waitFor({ state: 'detached' });
+    await page.locator('[id="setting-appearance.ambient"]').check();
+    await page.locator('.moss-air').waitFor({ state: 'attached' });
+}
+
+/*
+ * check_website_only(kit) -> it changes its website, and adds no menu, panel or button elsewhere
+ */
+async function check_website_only({ page, home, context, origin }) {
+    await page.goto(home);
+    await put_scripts(page, [['only', WEBSITE_ONLY]]);
+    const site = await context.newPage();
+    await site.goto(origin + '/profile/me');
+    await site.locator('#chart').waitFor({ state: 'attached' });
+    const reply = await page.evaluate(function () { return chrome.runtime.sendMessage({ type: 'menu.list', tab_id: -1 }); });
+    assert.deepEqual(reply.value, []);
+    await site.goto(origin + '/other');
+    await site.waitForTimeout(300);
+    assert.equal(await site.locator('#chart').count(), 0, 'other pages stay as they are');
+    await site.close();
+}
+
+/*
+ * check_side_panel(kit) -> an extension's page part shows in Chrome's side panel and works there
+ */
+async function check_side_panel({ page, home, context, origin }) {
+    await page.goto(home);
+    await put_scripts(page, [['side', IN_PANEL]]);
+    const site = await context.newPage();
+    await site.goto(origin + '/panel');
+    await site.locator('body[data-shown], body button').first().waitFor();
+    await page.evaluate(async function (url) {
+        for (const tab of await chrome.tabs.query({})) {
+            if (tab.url === url) {
+                await chrome.sidePanel.open({ windowId: tab.windowId });
+            }
+        }
+    }, site.url());
+    await site.bringToFront();
+    await site.locator('body[data-shown=true]').waitFor();
+    const side = await side_panel(site);
+    await site.waitForTimeout(400);
+    await side.click(60, 40);
+    await site.locator('body[data-count="1"]').waitFor();
+    await site.close();
+}
+
+/*
+ * check_update(temp) -> Moss moves to a new version by itself, keeping what the person made
+ */
+async function check_update(temp) {
+    const copy = join(temp, 'moss');
+    await mkdir(copy);
+    for (const name of ['src', 'icons', 'manifest.json', 'news.json']) {
+        await cp(join(ROOT, name), join(copy, name), { recursive: true });
+    }
+    const kit = await open_moss(join(temp, 'update-profile'), true, copy);
+    try {
+        await kit.page.goto(kit.home);
+        await put_scripts(kit.page, [['mine', WEBSITE_ONLY]]);
+        await kit.page.evaluate(async function () {
+            await chrome.storage.local.set({ settings: { 'editor.font_size': 17 }, 'values:mine': { a: 1 }, moss_update: { ready: '9.0.0', from: '', at: 0, reopen: false } });
+        });
+        const file = join(copy, 'manifest.json');
+        await writeFile(file, (await readFile(file, 'utf8')).replace(/"version": "[^"]+"/, '"version": "9.0.0"'));
+        const old = JSON.parse(await readFile(join(ROOT, 'manifest.json'), 'utf8')).version;
+        await kit.page.goto(kit.home + '#settings/about');
+        const opened = kit.context.waitForEvent('page', { timeout: 15e3 });
+        await kit.page.getByText('Restart Moss to get 9.0.0').click();
+        const page = await opened;
+        await page.locator('#news-dialog').getByText('You have Moss 9.0.0').waitFor();
+        const kept = await page.evaluate(function () { return chrome.storage.local.get(null); });
+        assert.equal(kept.scripts.mine.enabled, true);
+        assert.equal(kept.settings['editor.font_size'], 17);
+        assert.deepEqual(kept['values:mine'], { a: 1 });
+        assert.equal(kept.moss_update.from, old);
+        assert.equal(kept.moss_update.ready, '');
+    } finally {
+        await kit.context.close();
+    }
+}
+
+/*
+ * main() -> run every check
+ */
+async function main() {
+    const temp = await mkdtemp(join(tmpdir(), 'moss-platform-'));
+    const server = createServer(function (request, response) {
+        response.writeHead(200, { 'content-type': 'text/html' }).end('<!doctype html><title>Site</title><main><h1>Site</h1></main>');
+    });
+    await new Promise(function (resolve) { server.listen(0, '127.0.0.1', resolve); });
+    let failed = 0;
+
+    /*
+     * run(name, check) — one check; a failure does not stop the others
+     */
+    async function run(name, check) {
+        try {
+            await check();
+            console.log('ok   ' + name);
+        } catch (error) {
+            failed++;
+            console.log('FAIL ' + name + '\n' + error.stack.split('\n').slice(0, 9).join('\n'));
+        }
+    }
+    const kit = { ...await open_moss(join(temp, 'profile'), true), origin: 'http://127.0.0.1:' + server.address().port };
+    kit.context.setDefaultTimeout(8000);
+    try {
+        await run('News in the dashboard only', function () { return check_news(kit); });
+        await run('Living background', function () { return check_background(kit); });
+        await run('An extension on its website only', function () { return check_website_only(kit); });
+        await run('An extension in the side panel', function () { return check_side_panel(kit); });
+        assert.deepEqual(kit.problems, []);
+    } finally {
+        await kit.context.close();
+    }
+    await run('Moss updates itself and keeps everything', function () { return check_update(temp); });
+    server.close();
+    await rm(temp, { recursive: true, force: true, maxRetries: 5 });
+    process.exitCode = failed ? 1 : 0;
+}
+
+if (process.argv[1] === import.meta.filename) {
+    await main();
+}

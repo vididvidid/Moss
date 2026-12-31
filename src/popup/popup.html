@@ -3,11 +3,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Moss</title>
+<script src="../lib/theme_first.js"></script>
 <link rel="stylesheet" href="../ui-tokens.css">
 <link rel="stylesheet" href="popup.css">
+<link rel="stylesheet" href="../ambient.css">
 <header>
-  <button id="open-dashboard" aria-label="Open Moss dashboard" title="Open Moss dashboard"><img src="../../icons/moss.svg" alt="" width="28" height="28">Moss</button>
+  <button id="open-dashboard" aria-label="Open Moss dashboard" title="Open Moss dashboard"><img src="../../icons/moss.svg" alt="" width="28" height="28"><span class="brand-wordmark" data-wordmark>Moss</span></button>
   <span id="host"></span>
+  <button id="theme-toggle" class="theme-btn" type="button" aria-label="Switch theme"></button>
   <button id="pause" hidden></button>
 </header>
 <nav class="segments" aria-label="Moss views">

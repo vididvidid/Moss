@@ -15,14 +15,14 @@ const styles = {};
 const layers = {};
 
 const BASE = [
-    ':host { all: initial; --accent: #0064d9; --accent-fg: #fff; --bg: #ffffff; --fg: #1c1c1e; --muted: #606068;',
-    '  --border: #d8d8df; --hover: #f2f2f7; --danger: #bd2926; --radius: 16px;',
+    ':host { all: initial; --accent: #1e7a4c; --accent-fg: #fff; --bg: #ffffff; --fg: #15211a; --muted: #55635a;',
+    '  --border: #dde3dc; --hover: #f3f5f1; --danger: #c22a27; --radius: 16px;',
     '  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;',
     '  --focus-color: var(--accent); --focus-width: 2px;',
     '  --shadow: 0 8px 32px #12172b20;',
     '  --font: 16px/1.45 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }',
-    '@media (prefers-color-scheme: dark) { :host { --bg: #1c1c1e; --fg: #fafafa; --muted: #b7b7bf;',
-    '  --border: #414146; --hover: #303035; --accent: #7cbbff; --accent-fg: #071525; --danger: #ff8580; --shadow: 0 8px 32px #0006; } }',
+    '@media (prefers-color-scheme: dark) { :host { --bg: #1a211d; --fg: #ecf2ee; --muted: #9fb0a5;',
+    '  --border: #2b3630; --hover: #242e29; --accent: #46bd76; --accent-fg: #0b1f14; --danger: #ff8782; --shadow: 0 8px 32px #0006; } }',
     '* { box-sizing: border-box; }',
     '.moss-layer { color-scheme: light dark; font: var(--font); color: var(--fg); letter-spacing: -.015em; overflow-wrap: anywhere; }',
     ':focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: 2px; }',

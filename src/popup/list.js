@@ -1,26 +1,33 @@
 'use strict';
 /*
- * Toolbar popup: scripts on this tab, background scripts, menu commands and errors.
- * Only scripts whose @match / @include / @exclude (plus per-script overrides) cover the
- * tab's address are listed.
+ * Toolbar popup, laid out like a phone's home screen: pages with the extensions of this
+ * website first, the App Library last. Pressing an icon shows its switch and its commands.
  *
  * struct popup {
  *     tab: chrome tab | null;       the active tab
- *     on_toggle: 'reload' | 'button' | 'nothing';   setting popup.on_toggle
+ *     url: string;                  its address, '' when Chrome keeps it private
  *     settings: resolved settings;
+ *     status: object;               errors, from the service worker
+ *     items: struct item[];         every extension (extensions_list.js)
+ *     commands: object[];           menu commands offered on this tab: { script_id, caption, conn, id }
  * }
  */
+import { install_ambient } from '../lib/ambient.js';
+import { app_grid, app_sheet, folder_card } from '../lib/app_library.js';
 import { with_blocked_pages } from '../lib/bundler.js';
-import { parse_meta, url_matches } from '../lib/meta.js';
-import { request_permissions_for } from '../lib/permissions.js';
+import { by_folder, list_extensions, load_looks, problem_of, switch_item } from '../lib/extensions_list.js';
+import { glyph, mount_wordmark } from '../lib/glyphs.js';
+import { url_matches } from '../lib/meta.js';
 import { resolve_settings } from '../lib/settings.js';
-import { load_moss_enabled, load_scripts, load_settings_raw, patch_script, save_moss_enabled } from '../lib/store.js';
+import { load_moss_enabled, load_scripts, load_settings_raw, save_moss_enabled } from '../lib/store.js';
+import { load_studio_apps } from '../lib/studio-moss.js';
+import { init_theme } from '../lib/theme.js';
 
-const popup = {
-    tab: null,
-    on_toggle: 'reload',
-    settings: resolve_settings({}),
-};
+const PAGE_ICONS = 16;   // four rows of four
+
+const popup = { tab: null, url: '', settings: resolve_settings({}), status: {}, items: [], commands: [] };
+let page_now = 0;     // the page in view, from the left
+let back_to = null;   // draws the page behind the open one
 
 /*
  * $(id) -> the element with that id
@@ -44,10 +51,10 @@ function el(tag, class_name, text) {
 }
 
 /*
- * open_dashboard(query) — open the dashboard in a tab and close the popup
+ * open_page(path) — open an extension page in a tab and close the popup
  */
-async function open_dashboard(query) {
-    await chrome.tabs.create({ url: chrome.runtime.getURL(`src/dashboard/index.html${query || ''}`) });
+async function open_page(path) {
+    await chrome.tabs.create({ url: chrome.runtime.getURL(`src/${path}`) });
     window.close();
 }
 
@@ -68,96 +75,242 @@ async function reload_tab() {
 }
 
 /*
- * after_toggle(affects_page) — what popup.on_toggle says to do after a switch changed.
- * affects_page is false for background scripts, which restart without a reload.
+ * mode_of(item) -> the sandbox an extension runs in, options first
  */
-function after_toggle(affects_page) {
-    if (!affects_page || popup.on_toggle === 'nothing') {
+function mode_of(item) {
+    return (item.script.options && item.script.options.sandbox) || item.meta.sandbox;
+}
+
+/*
+ * runs_here(item) -> true if it belongs to the open website
+ */
+function runs_here(item) {
+    return item.script !== null && mode_of(item) !== 'extension' && popup.url !== '' &&
+        url_matches(item.meta, popup.url, with_blocked_pages(item.script.options || {}, popup.settings));
+}
+
+/*
+ * on_front(item) -> true if it belongs on the first pages: made for this website, or a tool
+ * that is on and works anywhere
+ */
+function on_front(item) {
+    if (item.script === null || (!item.script.enabled && popup.settings['popup.hide_disabled'])) {
+        return false;
+    }
+    return runs_here(item) || (item.script.enabled && mode_of(item) === 'extension');
+}
+
+/*
+ * problem(item) -> what went wrong with an extension, or ''
+ */
+function problem(item) {
+    return problem_of(item, popup.status);
+}
+
+/*
+ * load_items() — read every extension again
+ */
+async function load_items() {
+    const [scripts, apps, looks] = await Promise.all([load_scripts(), load_studio_apps(), load_looks()]);
+    popup.items = list_extensions(scripts, apps, looks);
+}
+
+/*
+ * toggle(item, on) — switch an extension, then do what popup.on_toggle says about the page
+ */
+async function toggle(item, on) {
+    await switch_item(item, on);
+    await load_items();
+    draw_front();
+    const choice = popup.settings['popup.on_toggle'];
+    if (!runs_here(item) || choice === 'nothing') {
         return;
     }
-    if (popup.on_toggle === 'button') {
+    if (choice === 'button') {
         $('reload-bar').hidden = false;
         return;
     }
-    reload_tab();
+    await reload_tab();
 }
 
 /*
- * mode_of(s) -> the sandbox a script runs in, options first
+ * show_inside(node, back) — a page over the front one; back() draws what was behind it
  */
-function mode_of(s) {
-    return (s.options && s.options.sandbox) || s.meta.sandbox;
+function show_inside(node, back) {
+    $('front').hidden = true;
+    $('inside').hidden = false;
+    $('inside-body').replaceChildren(node);
+    back_to = back;
+    $('back').focus();
 }
 
 /*
- * script_row(s, status) -> the row for one script (toggle, name, mode, errors)
+ * show_front() — back to the first page
  */
-function script_row(s, status) {
-    const sync_errors = status.sync_status ? status.sync_status.errors || {} : {};
-    const runtime_errors = status.script_errors || {};
+function show_front() {
+    $('inside').hidden = true;
+    $('front').hidden = false;
+    back_to = null;
+    keep_page();
+}
 
-    const toggle = el('input', 'switch');
-    toggle.type = 'checkbox';
-    toggle.checked = !!s.enabled;
-    toggle.title = s.enabled ? 'Disable' : 'Enable';
-    toggle.addEventListener('change', async function () {
-        if (toggle.checked) {
-            await request_permissions_for(s.code); // first await: keeps the user gesture
+/*
+ * open_item(item, back) — what one extension is and what can be done with it
+ */
+function open_item(item, back) {
+    const actions = [{ label: 'Edit', run: function () { void open_page(item.href); } }];
+    const commands = el('div', 'app-commands');
+    for (const command of popup.commands) {
+        if (item.script !== null && command.script_id === item.script.id) {
+            const button = el('button', 'btn primary', command.caption);
+            button.type = 'button';
+            button.addEventListener('click', async function () {
+                await chrome.runtime.sendMessage({ type: 'menu.run', conn: command.conn, id: command.id });
+                window.close();
+            });
+            commands.append(button);
         }
-        await patch_script(s.id, { enabled: toggle.checked });
-        after_toggle(mode_of(s) !== 'extension');
-    });
-
-    const name = el('span', 'name', s.meta.name || '(unnamed)');
-    name.addEventListener('click', function () {
-        open_dashboard(`?id=${s.id}`);
-    });
-    const li = el('li');
-    li.append(toggle, name, el('span', `chip ${mode_of(s)}`, mode_of(s)));
-    if (sync_errors[s.id]) {
-        const warn = el('span', 'error', '⚠');
-        warn.title = sync_errors[s.id];
-        li.append(warn);
     }
-
-    const errors = runtime_errors[s.id];
-    if (!errors || errors.length === 0) {
-        return li;
+    if (item.app && !commands.children.length) {
+        actions.unshift({ label: 'Open', style: 'primary', run: function () { void open_page('studio/live.html?app=' + encodeURIComponent(item.app.id)); } });
     }
-    // Show the latest runtime error under the script; click to dismiss it.
-    const latest = errors[0];
-    const line = el('div', 'error-line', `⚠ ${latest.message.split('\n')[0]}`);
-    line.title = `${latest.message}\n\nClick to dismiss`;
-    line.addEventListener('click', async function () {
-        await chrome.runtime.sendMessage({ type: 'errors.clear', id: s.id });
-        line.remove();
-    });
-    const wrap = el('div');
-    wrap.append(li, line);
-    return wrap;
+    if (item.script !== null && problem(item)) {
+        actions.push({ label: 'Clear the error', run: async function () {
+            await chrome.runtime.sendMessage({ type: 'errors.clear', id: item.script.id });
+            delete (popup.status.script_errors || {})[item.script.id];
+            draw_front();
+            open_item(item, back);
+        } });
+    }
+    const sheet = app_sheet(item, { problem, toggle: function (entry, on) { void toggle(entry, on); }, actions });
+    if (commands.children.length) {
+        sheet.querySelector('.sheet-actions').before(commands);
+    }
+    show_inside(sheet, back);
 }
 
 /*
- * command_row(item, names) -> the row for one menu command
+ * open_folder(name) — every extension in one folder
  */
-function command_row(item, names) {
-    const li = el('li', 'command');
-    li.append(el('span', 'name', item.caption), el('span', 'from', names[item.script_id] || ''));
-    li.addEventListener('click', async function () {
-        await chrome.runtime.sendMessage({ type: 'menu.run', conn: item.conn, id: item.id });
-        window.close();
-    });
-    return li;
+function open_folder(name) {
+    const page = el('div');
+    page.append(el('h2', '', name), app_grid(by_folder(popup.items).get(name) || [], {
+        problem, open: function (item) { open_item(item, function () { open_folder(name); }); },
+    }));
+    show_inside(page, show_front);
 }
 
 /*
- * fill(list, rows, empty) — show rows in list, or the empty message
+ * mark_dot() — show which page is in view
  */
-function fill(list, rows, empty) {
-    list.replaceChildren(...rows);
-    if (rows.length === 0 && empty) {
-        list.replaceChildren(el('div', 'empty', empty));
+function mark_dot() {
+    if ($('front').hidden) {
+        return; // out of sight, a page has no width
     }
+    page_now = Math.round($('pages').scrollLeft / $('pages').clientWidth);
+    for (const [index, dot] of [...$('dots').children].entries()) {
+        if (index === page_now) {
+            dot.setAttribute('aria-current', 'page');
+        } else {
+            dot.removeAttribute('aria-current');
+        }
+    }
+}
+
+/*
+ * go_page(index) — slide to a page
+ */
+function go_page(index) {
+    $('pages').scrollTo({ left: index * $('pages').clientWidth });
+}
+
+/*
+ * keep_page() — put the page back in view after the pages were drawn again or hidden
+ */
+function keep_page() {
+    $('pages').scrollTo({ left: page_now * $('pages').clientWidth, behavior: 'instant' });
+    mark_dot();
+}
+
+/*
+ * draw_pages() — icons of this website's extensions, sixteen to a page, and a dot per page
+ */
+function draw_pages() {
+    const front = [];
+    for (const on of [true, false]) {
+        for (const item of popup.items) {
+            if (on_front(item) && item.script.enabled === on) {
+                front.push(item);
+            }
+        }
+    }
+    for (const old of $('pages').querySelectorAll('.home-page')) {
+        old.remove();
+    }
+    const library = popup.settings['popup.layout'] !== 'list';
+    const open = function (item) { open_item(item, show_front); };
+    for (let i = 0; i < front.length; i += PAGE_ICONS) {
+        const page = el('section', 'page home-page');
+        page.setAttribute('aria-label', 'On this page');
+        page.append(app_grid(front.slice(i, i + PAGE_ICONS), { problem, open }));
+        $('library-page').before(page);
+    }
+    if (front.length === 0 && !library) {
+        const page = el('section', 'page home-page');
+        page.append(el('p', 'empty', 'Nothing runs on this page.'));
+        $('library-page').before(page);
+    }
+    $('library-page').hidden = !library;
+    const dots = [];
+    const count = $('pages').querySelectorAll('.page:not([hidden])').length;
+    for (let i = 0; count > 1 && i < count; i++) {
+        const dot = el('button', 'dot');
+        dot.type = 'button';
+        dot.setAttribute('aria-label', library && i === count - 1 ? 'App Library' : 'Page ' + (i + 1));
+        dot.addEventListener('click', function () { go_page(i); });
+        dots.push(dot);
+    }
+    $('dots').replaceChildren(...dots);
+    keep_page();
+}
+
+/*
+ * draw_library() — every extension in folders, or what matches the search
+ */
+function draw_library() {
+    const query = $('app-search').value.trim().toLowerCase();
+    const open = function (item) { open_item(item, show_front); };
+    if (query) {
+        const items = [];
+        for (const item of popup.items) {
+            if (item.search.includes(query) || item.folder.toLowerCase().includes(query)) {
+                items.push(item);
+            }
+        }
+        $('library').replaceChildren(items.length ? app_grid(items, { problem, open }) : el('p', 'empty', 'No extension matches.'));
+        return;
+    }
+    const folders = el('div', 'folders');
+    for (const [name, items] of by_folder(popup.items)) {
+        folders.append(folder_card(name, items, { problem, open, folder: open_folder }));
+    }
+    $('library').replaceChildren(folders);
+}
+
+/*
+ * draw_front() — every page, from what is known now
+ */
+function draw_front() {
+    draw_library();
+    draw_pages();
+}
+
+/*
+ * load_commands() — menu commands that running extensions offer on this tab
+ */
+async function load_commands() {
+    const reply = await chrome.runtime.sendMessage({ type: 'menu.list', tab_id: popup.tab !== null ? popup.tab.id : -1 });
+    popup.commands = reply && reply.ok ? reply.value : [];
 }
 
 /*
@@ -165,82 +318,72 @@ function fill(list, rows, empty) {
  */
 function render_moss_enabled(on) {
     $('moss-enabled').checked = on;
-    $('moss-enabled-label').textContent = on ? 'On' : 'Off';
     $('off-banner').hidden = on;
 }
 
 /*
- * runs_here(s, url) -> true if the script belongs in the popup for url. Page scripts need
- * a matching rule; background scripts show everywhere unless they declare their own sites.
+ * wire() — connect every button
  */
-function runs_here(s, url) {
-    const options = with_blocked_pages(s.options || {}, popup.settings);
-    if (mode_of(s) !== 'extension') {
-        return url !== '' && url_matches(s.meta, url, options);
-    }
-    const has_rules = s.meta.match.length > 0 || s.meta.include.length > 0 || (options.matches || []).length > 0;
-    return !has_rules || (url !== '' && url_matches(s.meta, url, options));
+function wire() {
+    const site = /^https?:/.test(popup.url) ? new URL(popup.url) : null;
+    $('reload').addEventListener('click', reload_tab);
+    $('fix').addEventListener('click', function () {
+        chrome.tabs.create({ url: `chrome://extensions/?id=${chrome.runtime.id}` });
+    });
+    $('back').addEventListener('click', function () { back_to(); });
+    $('app-search').addEventListener('input', draw_library);
+    $('open-home').addEventListener('click', function () { void open_page('dashboard/index.html'); });
+    $('pages').addEventListener('scroll', mark_dot);
+    // A mouse wheel has no sideways: on a page of icons it turns the page.
+    let turned = 0;
+    $('pages').addEventListener('wheel', function (event) {
+        if (Math.abs(event.deltaX) > Math.abs(event.deltaY) || event.target.closest('#library-page')) {
+            return;
+        }
+        event.preventDefault();
+        if (event.timeStamp - turned > 350) {
+            turned = event.timeStamp;
+            go_page(page_now + Math.sign(event.deltaY));
+        }
+    }, { passive: false });
+    document.addEventListener('keydown', function (event) {
+        const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+        if (step && !$('front').hidden && event.target !== $('app-search')) {
+            event.preventDefault();
+            go_page(page_now + step);
+        }
+    });
+    $('new-here').addEventListener('click', function () {
+        void open_page('studio/index.html?new=' + (site ? encodeURIComponent(site.origin) : ''));
+    });
+    $('moss-enabled').addEventListener('change', async function () {
+        const on = $('moss-enabled').checked;
+        render_moss_enabled(on);
+        await save_moss_enabled(on); // the service worker reloads the pages it affects
+    });
 }
 
 /*
  * main() — build the popup for the active tab
  */
 async function main() {
+    mount_wordmark(document);
+    void install_ambient();
+    init_theme(null);
+    for (const item of document.querySelectorAll('[data-glyph]')) {
+        item.prepend(glyph(item.dataset.glyph));
+    }
     const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
-    const tab = tabs.length > 0 ? tabs[0] : null;
-    const url = tab !== null && tab.url ? tab.url : '';
-    popup.tab = tab;
+    popup.tab = tabs.length > 0 ? tabs[0] : null;
+    popup.url = popup.tab !== null && popup.tab.url ? popup.tab.url : '';
     popup.settings = resolve_settings(await load_settings_raw());
-    popup.on_toggle = popup.settings['popup.on_toggle'];
-    const stored = await load_scripts();
-    const reply = await chrome.runtime.sendMessage({ type: 'status' });
-    const status = reply && reply.ok ? reply.value : {};
-
-    $('banner').hidden = status.user_scripts !== false;
     render_moss_enabled(await load_moss_enabled());
-    $('reload').addEventListener('click', reload_tab);
-    $('fix').addEventListener('click', function () {
-        chrome.tabs.create({ url: `chrome://extensions/?id=${chrome.runtime.id}` });
-    });
-    $('open-dashboard').addEventListener('click', function () {
-        open_dashboard('');
-    });
-    $('new-here').addEventListener('click', function () {
-        open_dashboard(/^https?:/.test(url) ? `?new=${encodeURIComponent(new URL(url).origin)}` : '?new=');
-    });
-
-    const names = {};
-    const on_page = [];
-    const background = [];
-    for (const id of Object.keys(stored)) {
-        const s = Object.assign({}, stored[id], { meta: parse_meta(stored[id].code).meta });
-        names[s.id] = s.meta.name;
-        if (!runs_here(s, url) || (!s.enabled && popup.settings['popup.hide_disabled'])) {
-            continue;
-        }
-        if (mode_of(s) === 'extension') {
-            background.push(script_row(s, status));
-        } else {
-            on_page.push(script_row(s, status));
-        }
-    }
-    fill($('page-scripts'), on_page, url === '' ? 'Moss cannot read this tab\'s address.' : 'No scripts match this page.');
-    $('moss-enabled').addEventListener('change', async function () {
-        const on = $('moss-enabled').checked;
-        render_moss_enabled(on);
-        await save_moss_enabled(on); // the service worker reloads the pages it affects
-    });
-    $('bg-section').hidden = background.length === 0;
-    fill($('bg-scripts'), background);
-
-    const menu_reply = await chrome.runtime.sendMessage({ type: 'menu.list', tab_id: tab !== null ? tab.id : -1 });
-    const menus = menu_reply && menu_reply.ok ? menu_reply.value : [];
-    $('commands-section').hidden = menus.length === 0;
-    const rows = [];
-    for (const item of menus) {
-        rows.push(command_row(item, names));
-    }
-    fill($('commands'), rows);
+    wire();
+    const reply = await chrome.runtime.sendMessage({ type: 'status' });
+    popup.status = reply && reply.ok ? reply.value : {};
+    $('banner').hidden = popup.status.user_scripts !== false;
+    await Promise.all([load_items(), load_commands()]);
+    draw_front();
 }
 
 main();

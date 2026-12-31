@@ -38,7 +38,14 @@ export function mount_recorder(root, store, name, preview = false, panel = false
     navigation.textContent = 'Wait for next page';
     const undo = document.createElement('button');
     undo.textContent = 'Undo step edit';
-    controls.append(record, play, stop, clear, wait, ready, changed, next_label, navigation, undo);
+    controls.append(record, play, stop, clear);
+    const more = document.createElement('details');
+    const more_title = document.createElement('summary');
+    more_title.textContent = 'More steps';
+    const more_controls = document.createElement('div');
+    more_controls.className = 'recorder-controls recorder-more';
+    more_controls.append(wait, ready, changed, next_label, navigation, undo);
+    more.append(more_title, more_controls);
     const device_picker = document.createElement('select');
     device_picker.setAttribute('aria-label', 'Recorder device');
     for (const [value, label] of [['desktop', 'Desktop'], ['mobile', 'Mobile'], ['tablet', 'Tablet']]) {
@@ -65,7 +72,7 @@ export function mount_recorder(root, store, name, preview = false, panel = false
         destination.textContent = 'Companion: ' + automation.companion + (automation.note ? ' · Shared note: ' + automation.note : ' · No note shared');
         controls.append(destination, prepare_companion, close_companion, add_companion);
     }
-    root.append(heading, controls, output, list);
+    root.append(heading, controls, output, list, more);
     let mode = 'starting';
     let saved;
     let playback;
@@ -185,6 +192,9 @@ export function mount_recorder(root, store, name, preview = false, panel = false
      * job_request(verb, job) -> send the continuation operation from this tab
      */
     async function job_request(verb, extra = {}) {
+        if (store.job) {
+            return store.job(verb, extra); // inside Moss there is no worker of its own
+        }
         const response = await chrome.runtime.sendMessage({ kind: 'studio-recorder-job', verb, ...extra });
         if (!response || response.error) {
             throw new Error(response ? response.error : 'Could not reach the recorder worker.');
@@ -383,7 +393,7 @@ export function mount_recorder(root, store, name, preview = false, panel = false
     }
 
     if (preview) {
-        output.textContent = 'Install the export to record and replay clicks on your chosen site.';
+        output.textContent = 'Record and replay clicks on the website itself.';
         for (const button of [record, play, stop, clear, wait, ready, changed, next_url, navigation, undo, device_picker, orientation, change_device, add_companion, prepare_companion, close_companion]) {
             button.disabled = true;
         }

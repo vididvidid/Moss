@@ -3,6 +3,7 @@
 import { project_manifest, validate_project, release_version } from './project.js';
 import { mount_collection } from './studio-collection.js';
 import { action_bundle, actions_for, PRIMARY_ACTION, validate_actions } from './studio-actions.js';
+import { compile_blocks } from './studio-blocks.js';
 import { component_bundle, render_block, validate_layout } from './studio-components.js';
 import { allow_download, external_listener, package_capabilities, validate_capabilities } from './studio-capabilities.js';
 import { mount_recorder } from './studio-recorder.js';
@@ -28,6 +29,8 @@ for (const [id, placement] of Object.entries(PLACEMENTS)) {
     PLACES[id] = placement.label;
 }
 
+const STARTER_BLOCKS = [{ type: 'count', what: 'Words' }];
+
 export const STARTER = {
     version: 1,
     name: 'Word counter',
@@ -36,7 +39,8 @@ export const STARTER = {
     sample: 'hello moss',
     scope: 'http://localhost/*',
     theme: 'system',
-    code: "const text = input.text.trim();\nconst count = text === '' ? 0 : text.split(/\\s+/).length;\nreturn count === 1 ? '1 word' : count + ' words';",
+    blocks: STARTER_BLOCKS,
+    code: compile_blocks(STARTER_BLOCKS),
 };
 
 export const DEFAULT_LAYOUT = [
@@ -47,32 +51,32 @@ export const DEFAULT_LAYOUT = [
 ];
 
 export const RECORDER_STARTER = {
-    ...STARTER, name: 'Click recorder', kind: 'recorder', places: ['page'], code: 'return true;',
+    ...STARTER, name: 'Click recorder', kind: 'recorder', places: ['page'], code: 'return true;', blocks: undefined,
 };
 
 const SHELL = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Moss extension</title><link rel="stylesheet" href="view.css"><main></main><script src="view.js"></script></html>';
 
 export const VIEW_CSS = [
-    ':host,:root,:scope{color-scheme:light dark;font:400 16px/1.45 -apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;letter-spacing:-.015em;--studio-radius:12px;--studio-gap:12px}',
+    ':host,:root,:scope{color-scheme:light dark;font:400 16px/1.45 Nunito,-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;letter-spacing:-.012em;--studio-radius:12px;--studio-gap:12px}',
     ':root:has(.studio-form[data-colors=light]),:scope:has(.studio-form[data-colors=light]),main:has(.studio-form[data-colors=light]){color-scheme:light}',
     ':root:has(.studio-form[data-colors=dark]),:scope:has(.studio-form[data-colors=dark]),main:has(.studio-form[data-colors=dark]){color-scheme:dark}',
-    ':scope,:root,main,.studio-form{color:light-dark(#1c1c1e,#fafafa);background:light-dark(white,#1c1c1e);--studio-accent:light-dark(#0064d9,#7cbbff);--studio-accent-text:light-dark(white,#071525)}',
+    ':scope,:root,main,.studio-form{color:light-dark(#15211a,#ecf2ee);background:light-dark(#ffffff,#1a211d);--studio-accent:light-dark(#1e7a4c,#46bd76);--studio-accent-text:light-dark(#ffffff,#0b1f14)}',
     '*{box-sizing:border-box} main{max-width:640px;margin:auto;padding:24px} [hidden]{display:none!important}',
-    'form{display:grid;gap:var(--studio-gap,12px);overflow-wrap:anywhere} h1{font-size:22px;line-height:1.2;letter-spacing:-.035em;margin:0 0 4px;font-weight:600}',
-    'label{display:grid;gap:4px;font-size:14px} input,button,textarea,select{font:inherit;font-size:16px;letter-spacing:inherit;min-width:0;max-width:100%;min-height:44px;padding:8px 12px;border:1px solid light-dark(#b8b8c0,#606068);border-radius:var(--studio-radius,12px);color:inherit;background:light-dark(#f2f2f7,#0f0f11)}',
+    'form{display:grid;gap:var(--studio-gap,12px);overflow-wrap:anywhere} h1{font-size:22px;line-height:1.2;letter-spacing:-.025em;margin:0 0 4px;font-weight:700}',
+    'label{display:grid;gap:4px;font-size:14px} input,button,textarea,select{font:inherit;font-size:16px;letter-spacing:inherit;min-width:0;max-width:100%;min-height:44px;padding:8px 12px;border:1px solid light-dark(#c8d1c9,#36443c);border-radius:var(--studio-radius,12px);color:inherit;background:light-dark(#f3f5f1,#111614)}',
     'input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--studio-accent)} label:has(input[type=checkbox]){display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}',
-    'textarea{resize:vertical;width:100%} button{background:var(--studio-accent,#0064d9);color:var(--studio-accent-text,white);font-weight:600;cursor:pointer;border-color:transparent;overflow-wrap:anywhere}',
-    'button:is(:disabled,[aria-disabled=true]){opacity:.5;cursor:default} button:hover:enabled:not([aria-disabled=true]){filter:brightness(.92)}',
-    ':focus-visible{outline:3px solid var(--studio-accent,#0064d9);outline-offset:2px}',
+    'textarea{resize:vertical;width:100%} button{background:var(--studio-accent,#1e7a4c);color:var(--studio-accent-text,#ffffff);font-weight:700;cursor:pointer;border-color:transparent;overflow-wrap:anywhere}',
+    'button:is(:disabled,[aria-disabled=true]){opacity:.5;cursor:default} button:hover:enabled:not([aria-disabled=true]){filter:brightness(.94)}',
+    ':focus-visible{outline:3px solid var(--studio-accent,#1e7a4c);outline-offset:2px}',
     '.studio-form.row{grid-template-columns:repeat(auto-fit,minmax(min(100%,144px),1fr));align-items:end}',
     '.studio-form.row :is(h1,output,progress,.studio-section){grid-column:1/-1}',
-    '.studio-section,.studio-note{padding:12px;background:light-dark(#f2f2f7,#303035);border-radius:var(--studio-radius,12px)}',
+    '.studio-section,.studio-note{padding:12px;background:light-dark(#f3f5f1,#242e29);border-radius:var(--studio-radius,12px)}',
     '.studio-form :is(h2,p,ul){margin:4px 0} .studio-form dialog{max-width:min(480px,90vw);border:0;padding:24px;border-radius:20px}',
-    '.studio-form [data-toast]{padding:8px 12px;border-radius:var(--studio-radius,12px);background:var(--studio-accent,#0064d9);color:var(--studio-accent-text,white)}',
+    '.studio-form [data-toast]{padding:8px 12px;border-radius:var(--studio-radius,12px);background:var(--studio-accent,#1e7a4c);color:var(--studio-accent-text,#ffffff)}',
     '.studio-form dialog::backdrop{background:#10101866} .studio-form dialog button{margin:8px 8px 0 0}',
     'form.compact{--studio-gap:8px} form.spacious{--studio-gap:20px} output{white-space:pre-wrap;overflow-wrap:anywhere;min-height:1.45em}',
     '.recorder-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:16px 0}.recorder-controls label{width:100%}',
-    '.recorder-controls button:not(:first-child){background:light-dark(#f2f2f7,#303035);color:light-dark(#005fcc,#7cbbff);font-size:14px}',
+    '.recorder-controls button:not(:first-child),.recorder-more button,.recorder-controls~ol button{background:light-dark(#f3f5f1,#242e29);color:light-dark(#1a6b41,#5ed18b);font-size:14px}',
     '@media(forced-colors:active){button{border:1px solid ButtonText}}',
 ].join('\n');
 
@@ -197,6 +201,33 @@ export function render_view(root, spec, run, save, subscribe) {
 }
 
 /*
+ * parse_scope_patterns(scope) -> validated list of HTTP/HTTPS match patterns
+ */
+export function parse_scope_patterns(scope) {
+    if (typeof scope !== 'string') {
+        throw new Error('scope: enter one or more HTTP or HTTPS match patterns, such as http://localhost/*.');
+    }
+    const raw = scope.split(/[\n,]+/);
+    const patterns = [];
+    for (const item of raw) {
+        const pattern = item.trim();
+        if (!pattern) {
+            continue;
+        }
+        if (!/^https?:\/\/(\*|\*\.[a-z0-9][a-z0-9.-]*|[a-z0-9][a-z0-9.-]*)(\/[^\s,]*)$/i.test(pattern)) {
+            throw new Error('scope: enter HTTP or HTTPS match patterns, such as http://localhost/* or https://*/*. Omit the port.');
+        }
+        if (!patterns.includes(pattern)) {
+            patterns.push(pattern);
+        }
+    }
+    if (!patterns.length || patterns.length > 24) {
+        throw new Error('scope: enter 1 to 24 HTTP or HTTPS match patterns.');
+    }
+    return patterns;
+}
+
+/*
  * validate_studio(spec) -> validated version 1 Studio source
  */
 export function validate_studio(spec) {
@@ -225,8 +256,8 @@ export function validate_studio(spec) {
     if (!['system', 'compact', 'spacious'].includes(spec.theme)) {
         throw new Error('theme: choose System, Compact or Spacious.');
     }
-    if (spec.places.includes('page') && (typeof spec.scope !== 'string' || !/^https?:\/\/(\*\.)?[a-z0-9][a-z0-9.-]*(\/[^\s]*)$/i.test(spec.scope))) {
-        throw new Error('scope: enter one HTTP or HTTPS match pattern, such as http://localhost/*. Omit the port.');
+    if (spec.places.includes('page')) {
+        parse_scope_patterns(spec.scope);
     }
     if (spec.field_label !== undefined && (typeof spec.field_label !== 'string' || !spec.field_label.trim() || spec.field_label.length > 80)) {
         throw new Error('field_label: enter up to 80 characters.');
@@ -389,7 +420,7 @@ export function compile_studio(source) {
         manifest.chrome_url_overrides = { newtab: 'newtab.html' };
     }
     if (has('page')) {
-        manifest.content_scripts = [{ matches: [spec.scope], js: ['page.js'] }];
+        manifest.content_scripts = [{ matches: parse_scope_patterns(spec.scope), js: ['page.js'] }];
         if (recorder) {
             access.set('storage', 'Keep recorded steps locally and continue an explicitly configured page transition.');
             const automation = spec.automation;
@@ -415,19 +446,19 @@ export function compile_studio(source) {
         const definition = recorder ? bundle + mount_recorder.toString() :
             bundle + component_bundle(spec.layout) + render_view.toString();
         const mount = recorder ?
-            'mount_recorder(main, { read: async function (key) { return (await chrome.storage.local.get(key))[key]; }, ' +
-            'write: function (key, value) { return chrome.storage.local.set({ [key]: value }); }, ' +
-            'remove: function (key) { return chrome.storage.local.remove(key); } }, ' + JSON.stringify(spec.name) + ', false, ' + has('panel') +
+            'mount_recorder(main, ' + RECORDER_STORE + ', ' + JSON.stringify(spec.name) + ', false, ' + has('panel') +
             ', function (input) { return dispatch_action(' + JSON.stringify(select('page')) + ', input); }, ' + JSON.stringify(spec.automation) + ');' :
             'render_view(main, { ...' + sample + ', label: ' + JSON.stringify(label(select('page'))) +
             ' }, function (input, id) { return dispatch_action(id || ' + JSON.stringify(select('page')) + ', input); });';
         add('page.js', "'use strict';\n(function () {\n" + definition +
             (recorder && spec.automation.companion ?
+                '\n' + parse_scope_patterns.toString() +
+                '\n' + parse_scope_patterns.toString() +
                 '\nconst secondary = ' + JSON.stringify(spec.automation.companion) + ';\n' +
                 'if (location.href !== secondary && !(' +
                 recorder_scope_test.toString() + ')(' + JSON.stringify(spec.scope) + ', location)) { return; }\n' : '') +
             '\nconst host = document.createElement("moss-studio-view");\n' +
-            'host.style.cssText = "all:initial!important;position:fixed!important;bottom:12px!important;right:12px!important;z-index:2147483647!important;width:min(22rem,90vw)!important";\n' +
+            'host.style.cssText = "all:initial!important;font:400 16px/1.45 system-ui,sans-serif!important;position:fixed!important;bottom:12px!important;right:12px!important;z-index:2147483647!important;width:min(22rem,90vw)!important";\n' +
             'const root = host.attachShadow({ mode: "closed" });\n' +
             'const style = document.createElement("style");\nstyle.textContent = ' +
             JSON.stringify(VIEW_CSS + 'main{border-radius:20px;box-shadow:0 8px 32px #10102426;max-height:calc(100vh - 84px);overflow:auto}button[aria-controls]{margin-bottom:8px}') +
@@ -528,28 +559,46 @@ function side_panel_button() {
     document.body.append(button, status);
 }
 
+// Where an exported recorder keeps its steps.
+export const RECORDER_STORE = '{ read: async function (key) { return (await chrome.storage.local.get(key))[key]; }, ' +
+    'write: function (key, value) { return chrome.storage.local.set({ [key]: value }); }, ' +
+    'remove: function (key) { return chrome.storage.local.remove(key); } }';
+
 /*
  * recorder_scope_test(pattern, page) -> match the recorder's primary scope
  */
 export function recorder_scope_test(pattern, page) {
-    const expected = /^([^:]+):\/\/([^/]+)(\/.*)$/.exec(pattern);
-    if (!expected || expected[1] + ':' !== page.protocol) {
+    let patterns;
+    try {
+        patterns = parse_scope_patterns(pattern);
+    } catch (error) {
         return false;
     }
-    const host = expected[2];
-    if (host.startsWith('*.')) {
-        if (page.hostname !== host.slice(2) && !page.hostname.endsWith(host.slice(1))) {
-            return false;
+    for (const entry of patterns) {
+        const expected = /^([^:]+):\/\/([^/]+)(\/.*)$/.exec(entry);
+        if (!expected || expected[1] + ':' !== page.protocol) {
+            continue;
         }
-    } else if (page.hostname !== host) {
-        return false;
+        const host = expected[2];
+        if (host === '*') {
+            // Matches any hostname.
+        } else if (host.startsWith('*.')) {
+            if (page.hostname !== host.slice(2) && !page.hostname.endsWith(host.slice(1))) {
+                continue;
+            }
+        } else if (page.hostname !== host) {
+            continue;
+        }
+        const segments = expected[3].split('*');
+        const quoted = [];
+        for (const segment of segments) {
+            quoted.push(segment.replace(/[-[\]{}()+?.,\\^$|#\s]/g, '\\$&'));
+        }
+        if (new RegExp('^' + quoted.join('.*') + '$').test(page.pathname + page.search)) {
+            return true;
+        }
     }
-    const segments = expected[3].split('*');
-    const quoted = [];
-    for (const segment of segments) {
-        quoted.push(segment.replace(/[-[\]{}()+?.,\\^$|#\s]/g, '\\$&'));
-    }
-    return new RegExp('^' + quoted.join('.*') + '$').test(page.pathname + page.search);
+    return false;
 }
 
 /*
@@ -564,8 +613,12 @@ export function studio_userscript(source) {
     const name = spec.name.replace(/[\r\n\u2028\u2029]/g, ' ').trim();
     for (const file of result.files) {
         if (file.path === 'page.js') {
+            const matches = [];
+            for (const pattern of parse_scope_patterns(spec.scope)) {
+                matches.push('// match: ' + pattern);
+            }
             return '// ==Moss==\n// name: ' + name + '\n// version: 1.0.0\n// sandbox: isolated\n' +
-                '// match: ' + spec.scope + '\n// noframes:\n// ==/Moss==\n\n' + file.content;
+                matches.join('\n') + '\n// noframes:\n// ==/Moss==\n\n' + file.content;
         }
     }
     throw new Error('The page placement did not produce a script.');

@@ -1,15 +1,39 @@
 'use strict';
 
 import { append_entry, collection_items, merge_collection } from './studio-collection.js';
+import { parse_web_origins, web_request } from './studio-web.js';
+import { hide_on_page, read_page } from './studio-page.js';
 
 export const CAPABILITIES = {
     collection: { label: 'Local collection', detail: 'Store and retrieve up to 100 text entries on this device.', permission: 'storage' },
     download: { label: 'Download text', detail: 'Ask for Downloads access when the user chooses Allow downloads.', permission: 'downloads (optional)' },
     html: { label: 'Read an HTML title', detail: 'Parse text locally in an offscreen document.', permission: 'offscreen' },
+    page: { label: 'Use the current page', detail: 'Read or hide parts of the tab you are on, only when you run an action from the toolbar, menu or shortcut.', permission: 'activeTab, scripting' },
+    web: { label: 'Get from the web', detail: 'Fetch text from the sites you list, without cookies.' },
     native: { label: 'Native companion', detail: 'Connect to one installed native host.', permission: 'nativeMessaging', advanced: true },
     external: { label: 'Website messages', detail: 'Allow one HTTPS origin to invoke a selected action.', advanced: true },
     image_rule: { label: 'Block one image URL', detail: 'Add an exact browser request rule for the chosen image.', permission: 'declarativeNetRequest' },
 };
+
+const METHOD_CAPABILITY = {
+    entries: 'collection', append: 'collection', clear: 'collection',
+    download: 'download', title: 'html', native: 'native', page: 'page', hide: 'page', web: 'web',
+};
+
+/*
+ * needed_capabilities(codes) -> capability IDs for the studio.* methods these action bodies call
+ */
+export function needed_capabilities(codes) {
+    const found = new Set();
+    for (const code of codes) {
+        for (const match of String(code).matchAll(/\bstudio\s*\.\s*([a-z]+)/g)) {
+            if (Object.hasOwn(METHOD_CAPABILITY, match[1])) {
+                found.add(METHOD_CAPABILITY[match[1]]);
+            }
+        }
+    }
+    return [...found];
+}
 
 /*
  * validate_capabilities(spec) -> a list of capability IDs and validated rule metadata
@@ -29,6 +53,18 @@ export function validate_capabilities(spec) {
     }
     if (ids.includes('native') && (typeof spec.native_host !== 'string' || !/^[a-z0-9_]+(?:\.[a-z0-9_]+)+$/.test(spec.native_host) || spec.native_host.length > 160)) {
         throw new Error('Native host: enter the exact registered name, such as org.example.companion.');
+    }
+    if (ids.includes('web')) {
+        parse_web_origins(spec.web_origins);
+    }
+    if (ids.includes('page')) {
+        let reachable = false;
+        for (const place of ['popup', 'menu', 'shortcut', 'toolbar']) {
+            reachable = reachable || spec.places.includes(place);
+        }
+        if (!reachable) {
+            throw new Error('Use the current page: add Toolbar popup, Toolbar click, Right-click menu or Keyboard shortcut. Chrome shares the page only after one of those.');
+        }
     }
     if (ids.includes('external')) {
         let site;
@@ -67,13 +103,16 @@ export function capability_client(request) {
         download: function (text) { return request('download', text); },
         native: function (text) { return request('native', text); },
         title: function (html) { return request('title', html); },
+        page: function (part) { return request('page', part); },
+        hide: function (selector) { return request('hide', selector); },
+        web: function (url) { return request('web', url); },
     });
 }
 
 /*
- * capability_worker(enabled) -> bounded worker operations for installed actions
+ * capability_worker(enabled, native_host, extras) -> bounded worker operations for installed actions
  */
-function capability_worker(enabled, native_host) {
+function capability_worker(enabled, native_host, extras) {
     let pending = Promise.resolve();
     const collection = new Set(['entries', 'append', 'clear', 'items', 'remove', 'preview_restore', 'restore']);
 
@@ -81,6 +120,9 @@ function capability_worker(enabled, native_host) {
      * request(method, value) -> operate on the enabled browser capability
      */
     async function request(method, value, operation) {
+        if (Object.hasOwn(extras, method)) {
+            return extras[method](value);
+        }
         if (collection.has(method) && enabled.includes('collection')) {
             const data = await chrome.storage.local.get(['studio_entries', 'studio_operations', 'studio_items']);
             const stored = data.studio_entries || [];
@@ -221,7 +263,26 @@ export function allow_download(root) {
  */
 export function package_capabilities(spec, manifest, access, add) {
     const enabled = spec.capabilities;
-    const api = enabled.includes('collection') || enabled.includes('download') || enabled.includes('html') || enabled.includes('native');
+    const api = enabled.includes('collection') || enabled.includes('download') || enabled.includes('html') || enabled.includes('native') ||
+        enabled.includes('page') || enabled.includes('web');
+    const extras = [];
+    let extra_code = '';
+    if (enabled.includes('page')) {
+        access.set('activeTab', CAPABILITIES.page.detail);
+        access.set('scripting', 'Read or hide parts of that page.');
+        extra_code += read_page.toString() + '\n' + hide_on_page.toString() + '\n';
+        extras.push('page: read_page', 'hide: hide_on_page');
+    }
+    if (enabled.includes('web')) {
+        const origins = parse_web_origins(spec.web_origins);
+        manifest.host_permissions = [];
+        for (const origin of origins) {
+            const site = new URL(origin);
+            manifest.host_permissions.push(site.protocol + '//' + site.hostname + '/*');
+        }
+        extra_code += web_request.toString() + '\n';
+        extras.push('web: function (url) { return web_request(' + JSON.stringify(origins) + ', url); }');
+    }
     if (enabled.includes('native')) {
         access.set('nativeMessaging', CAPABILITIES.native.detail + ' ' + spec.native_host);
     }
@@ -250,7 +311,7 @@ export function package_capabilities(spec, manifest, access, add) {
     }
     const common = 'const studio = (' + capability_client.toString() + ')(studio_request);\n';
     const collection_code = enabled.includes('collection') ? append_entry.toString() + '\n' + collection_items.toString() + '\n' + merge_collection.toString() + '\n' : '';
-    const worker = collection_code + 'const studio_request = (' + capability_worker.toString() + ')(' + JSON.stringify(enabled) + ', ' + JSON.stringify(spec.native_host || '') + ');\n' + common +
+    const worker = collection_code + extra_code + 'const studio_request = (' + capability_worker.toString() + ')(' + JSON.stringify(enabled) + ', ' + JSON.stringify(spec.native_host || '') + ', {' + extras.join(', ') + '});\n' + common +
         'chrome.runtime.onMessage.addListener(function (message, sender, respond) {\n' +
         '    if (!message || message.target !== "studio-capability" || sender.id !== chrome.runtime.id ||\n' +
         '        typeof sender.url !== "string" || !["popup", "options", "panel", "newtab"].includes(sender.url.slice(chrome.runtime.getURL("").length, -5)) ||\n' +

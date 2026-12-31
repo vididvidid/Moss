@@ -1,0 +1,154 @@
+/*
+ * How Moss feels: the forest-green band, depth, and movement that answers a press.
+ * Loaded last by Moss's own pages. Nothing here reaches an exported extension.
+ * ui-tokens.css switches every animation and transition off for reduced motion.
+ */
+:root {
+    --band: #07452b;
+    --spring: linear(0, .009, .035 2.1%, .141, .281 6.7%, .723 12.9%, .938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, .991, .977 51%, .974 53.8%, .975 57.1%, .997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
+    --ease-out: cubic-bezier(.2, .8, .2, 1);
+    --lift: 0 1px 2px rgba(19, 32, 26, .05), 0 10px 26px -14px rgba(19, 32, 26, .22);
+    --side: max(24px, calc((100vw - var(--page)) / 2));
+    interpolate-size: allow-keywords;
+}
+@media (max-width: 820px) { :root { --side: 16px; } }
+
+/* Shape: one-line fields and buttons are pills; long text and cards nest inside each other. */
+textarea { border-radius: var(--r-sm) !important; }
+select:not(:is(#preview, #live-view) *) { appearance: none; padding-right: 40px !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%237d8f85' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 14px center !important; background-size: 16px !important; }
+.view, .view *, .pane, .page { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent; }
+html:has(.stage, .live-main) { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, #5f7468 45%, transparent) transparent; }
+/* Measured from the window, like .home, so every page has the same edges with and without a scrollbar. */
+@media (min-width: 801px) { body > main:is(:has(.stage), .live-main) { width: calc(100vw - 2 * var(--side)); max-width: none; margin: 0 0 0 var(--side); padding-inline: 0; } }
+@media (max-width: 800px) { .live-main { padding-inline: var(--side); } }
+
+/* The band: one deep colour for every header, with its own light-on-dark tokens. */
+body > header, .home-head, #view-discover h1 {
+    color-scheme: dark;
+    --bg: var(--band); --bg-2: #1b5939; --hover: #266844; --border: #31724d;
+    --fg: #f5f7ea; --muted: #bad7ba; --accent: #b5ee96; --accent-soft: #23673f;
+    --accent-fill: #f9bc38; --accent-fg: #372103; --positive: #5ad173; --danger: #ffbab3;
+    color: var(--fg);
+}
+body > header:is(.top, .live-top, header) { position: relative; z-index: 5; border-bottom: 0; border-radius: 0 0 var(--r-md) var(--r-md); }
+body > header:is(.top, .live-top, :has(.steps)) { padding: 12px max(16px, calc(var(--side) - 100vw + 100%)) 12px var(--side); min-height: 68px; }
+/* The page starts behind the rounded corners of the header. */
+.top ~ .view { margin-top: calc(-1 * var(--r-md)); padding-top: var(--r-md); }
+.top ~ .banner:not([hidden]) { z-index: 1; }
+.top:has(~ :is(.banner, #view-library, #view-discover):not([hidden])) { border-radius: 0; }
+.top ~ .banner:not([hidden]) ~ .view { margin-top: 0; padding-top: 0; }
+body > header :is(.segments, .steps) { border-color: transparent; }
+body > header .views a.active, body > header .steps > [aria-current] { color: #07452b; background: #f5f7ea; }
+
+/* Home and Discover: the band runs on behind the title, and the search box lies on its edge. */
+.home { position: relative; isolation: isolate; }
+#view-library, #view-discover { overflow-x: hidden; }
+.home-head { position: relative; flex-wrap: nowrap; }
+.home-head h1, #view-discover h1 { font-size: 40px; font-weight: 800; letter-spacing: -.035em; }
+#view-discover h1 { position: relative; }
+.home-head::before, #view-discover h1::before { content: ""; position: absolute; z-index: -1; top: -64px; bottom: -52px; left: calc(-1 * var(--side)); width: 100vw; background: radial-gradient(52% 78% at 50% 100%, #256b35, transparent) var(--band); border-radius: 0 0 50% 50% / 0 0 48px 48px; }
+.home-head .btn:not(.primary) { background: var(--bg-2); }
+.home-head .btn:not(.primary):hover { background: var(--hover); }
+.home-head h1 { flex: none; }
+.home-head .peek { flex: 1; align-self: end; height: 0; }
+.peek .moss-face { display: block; width: 116px; margin: -52px auto 0; }
+.home-find { position: relative; }
+.home-find :is(input, select) { border-color: transparent; box-shadow: var(--lift); }
+.home-find .segments { padding: 4px; background: var(--bg); border-color: transparent; box-shadow: var(--lift); }
+.home-find .segments button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); }
+.offers { grid-template-columns: repeat(auto-fit, minmax(min(100%, 390px), 1fr)); gap: 16px; }
+
+/* Moss */
+.moss-pupils { transition: transform 140ms var(--ease-out); }
+.moss-eyes { transform-box: fill-box; transform-origin: center; animation: moss-blink 5.4s infinite; }
+.moss-stalk { transform-box: fill-box; transform-origin: 70% 100%; animation: moss-sway 3.8s ease-in-out infinite alternate; }
+.moss-stalk.late { transform-origin: 20% 100%; animation-delay: -1.7s; }
+@keyframes moss-blink { 0%, 95%, 100% { transform: scaleY(1); } 97.500% { transform: scaleY(.06); } }
+@keyframes moss-sway { from { transform: rotate(-5deg); } to { transform: rotate(6deg); } }
+
+/* Depth in place of outlines */
+.folder-box { background: var(--bg); box-shadow: var(--lift); }
+.list-card, .offer, .topic, .inspector > :where(.fields, details, label), .ai-card { border-color: transparent; box-shadow: var(--lift); }
+.canvas { background: radial-gradient(110% 100% at 20% 0, #62ae50, transparent 62%), linear-gradient(160deg, #1a763f, #07452b); }
+.btn { transition: background-color 140ms, filter 140ms, box-shadow 200ms, transform 420ms var(--spring); }
+.btn.primary:enabled, a.btn.primary { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24), 0 8px 18px -10px var(--accent-fill); }
+:is(.btn, .new-kind, .new-card, .lego-chip, .theme-btn, .folder-name, .segments button, .back, .steps > *):active:not(:disabled) { transform: scale(.95); transition-duration: 80ms; }
+.new-kind, .new-card, .lego-chip, .theme-btn, .folder-name { transition: background-color 140ms, transform 420ms var(--spring); }
+
+/* Icons are creatures: they perk up under the mouse and squash when pressed. */
+.app, .app-cluster { transition: transform 460ms var(--spring); }
+.app:hover, .app-cluster:hover { transform: none; }
+.app:active, .app-cluster:active { transform: scale(.88); transition-duration: 90ms; }
+.app .app-icon, .app-cluster .app-icon { transition: transform 520ms var(--spring), box-shadow 200ms, opacity 200ms; }
+.app:hover .app-icon { transform: translateY(-4px) rotate(-4deg); box-shadow: 0 10px 16px -8px rgba(19, 32, 26, .45); }
+.app-cluster:hover .app-icon { transform: scale(1.08); }
+.arriving .folder, .arriving .list-card { animation: arrive 520ms var(--spring) backwards; }
+.arriving .folder:nth-child(2) { animation-delay: 45ms; }
+.arriving .folder:nth-child(3) { animation-delay: 90ms; }
+.arriving .folder:nth-child(4) { animation-delay: 135ms; }
+.arriving .folder:nth-child(n+5) { animation-delay: 180ms; }
+@keyframes arrive { from { opacity: 0; transform: scale(.82); } }
+
+/* The mark of the chosen tab slides to the next one. */
+@supports (anchor-scope: --mark) {
+    .segments { position: relative; isolation: isolate; anchor-scope: --mark; }
+    .segments :is(.active, [aria-pressed=true]):is(a, button) { anchor-name: --mark; background: transparent; box-shadow: none; }
+    .segments:has(> :is(.active, [aria-pressed=true]))::before { content: ""; position: absolute; z-index: -1; position-anchor: --mark; inset: anchor(top) anchor(right) anchor(bottom) anchor(left); border-radius: var(--r-full); background: var(--mark, var(--bg)); box-shadow: 0 1px 4px rgba(15, 23, 18, .14); transition: inset 380ms var(--ease-out); }
+    body > header .views { --mark: #f5f7ea; }
+    body > header .views a.active { background: transparent; }
+    .home-find .segments { --mark: var(--accent-soft); }
+    .home-find .segments button[aria-pressed=true] { background: transparent; }
+}
+.segments :is(a, button) { transition: color 200ms; }
+
+/* Dialogs grow out of what was pressed (motion.js) and leave quickly. */
+body > dialog { position: fixed; inset: 0; margin: auto; border: 0; box-shadow: 0 32px 80px -20px rgba(8, 24, 17, .55); opacity: 0; transform: scale(.96); transition: opacity 150ms, transform 150ms, display 150ms allow-discrete, overlay 150ms allow-discrete; }
+body > dialog, .stage { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent; }
+body > dialog[open] { opacity: 1; transform: none; transition: opacity 180ms, transform 420ms var(--ease-out), display 420ms allow-discrete, overlay 420ms allow-discrete; }
+@starting-style { body > dialog[open] { opacity: 0; transform: translate(var(--press-x, 0), var(--press-y, 0)) scale(.3); } }
+@starting-style { body > dialog#ai-review[open] { transform: translateY(24px) scale(.94); } }
+body > dialog::backdrop { background: rgba(8, 24, 17, 0); transition: background-color 200ms, backdrop-filter 200ms, display 200ms allow-discrete, overlay 200ms allow-discrete; }
+body > dialog[open]::backdrop { background: rgba(8, 24, 17, .5); backdrop-filter: blur(6px); }
+@starting-style { body > dialog[open]::backdrop { background: rgba(8, 24, 17, 0); backdrop-filter: blur(0); } }
+
+/* Sections unfold. */
+:is(.inspector > details, #block-add, #shared-code)::details-content { height: 0; overflow: clip; overflow-clip-margin: 8px; transition: height 300ms var(--ease-out), content-visibility 300ms allow-discrete; }
+:is(.inspector > details, #block-add, #shared-code)[open]::details-content { height: auto; }
+.inspector summary::after { transition: transform 240ms var(--ease-out); }
+.view:not([hidden]) > *, #inside:not([hidden]) > * { animation: appear 200ms ease-out; }
+@keyframes appear { from { opacity: 0; } }
+
+/* A new step snaps onto the stack. */
+.block-card.is-new { animation: snap 520ms var(--spring); }
+@keyframes snap { from { opacity: 0; transform: translateY(-26px) rotate(-1.500deg); } }
+.block-chip:enabled:hover { transform: translateY(-2px); }
+
+/* Waiting */
+.btn[aria-busy=true]::before { content: ""; width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: turn 700ms linear infinite; }
+@keyframes turn { to { transform: rotate(1turn); } }
+.offer-ghost { height: 116px; border-radius: var(--r-md); background: linear-gradient(100deg, transparent 35%, var(--hover) 50%, transparent 65%) 0 0 / 300% 100%, var(--bg); animation: gleam 1.300s linear infinite; }
+@keyframes gleam { from { background-position: 100% 0, 0 0; } to { background-position: 0 0, 0 0; } }
+
+/* Short messages float instead of pushing the page down. */
+.toast { padding: 12px 18px; color: #f5f7ea; background: #07452b; border: 0; border-radius: var(--r-md); box-shadow: 0 16px 40px -12px rgba(8, 24, 17, .6); font-weight: 600; animation: rise 460ms var(--spring); transition: opacity 200ms, transform 200ms; }
+.toast.error { color: #fff; background: #9d2320; }
+.toast.is-leaving { opacity: 0; transform: translateY(8px); }
+@keyframes rise { from { opacity: 0; transform: translateY(24px) scale(.94); } }
+body > #status { position: fixed; z-index: 6; inset: auto 16px 24px; width: fit-content; max-width: min(560px, calc(100% - 32px)); margin: 0 auto; padding: 12px 20px; color: #f5f7ea; background: #07452b; border-radius: var(--r-md); box-shadow: 0 16px 40px -12px rgba(8, 24, 17, .6); font-weight: 600; pointer-events: none; }
+
+/* From light to dark. (A fade from page to page, @view-transition, freezes the opened page in Chromium.) */
+:root[data-spread]::view-transition-old(root) { animation: none; }
+:root[data-spread]::view-transition-new(root) { animation: spread 520ms var(--ease-out); mix-blend-mode: normal; }
+@keyframes spread { from { clip-path: circle(0 at var(--spread-x) var(--spread-y)); } to { clip-path: circle(150vmax at var(--spread-x) var(--spread-y)); } }
+
+@media (max-width: 640px) {
+    .home-head { flex-wrap: wrap; }
+    .home-head h1 { flex: 1 1 100%; }
+    .home-head .peek { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    :is(.app, .app-cluster, .btn, .block-chip):is(:hover, :active), .app:hover .app-icon, .app-cluster:hover .app-icon { transform: none !important; }
+}
+@media (forced-colors: active) {
+    .folder-box, .list-card, .offer, .ai-card, .toast, body > dialog { border: 1px solid CanvasText; }
+}

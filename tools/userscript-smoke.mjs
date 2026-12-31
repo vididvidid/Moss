@@ -108,9 +108,11 @@ async function import_script(dashboard, path) {
     const source = await readFile(path, 'utf8');
     const marker = /^\/\/\s*(?:@name\s+|name:\s*)(.+)$/m.exec(source);
     assert.ok(marker, path);
+    await dashboard.goto(new URL('../dashboard/index.html', dashboard.url()).href);
     await dashboard.locator('#import-file').setInputFiles(path);
     await dashboard.waitForFunction(function (name) {
-        return document.querySelector('#code').value.includes(name);
+        const code = document.querySelector('#code');
+        return code && code.value.includes(name);
     }, marker[1].trim());
 }
 
