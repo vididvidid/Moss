@@ -16,3 +16,12 @@ fit the viewport. The Orca log included “Search starters entry”,
 now push button”. Some preview actions did not produce a distinct
 announcement in this run. The full audit still needs keyboard navigation
 through each starter with speech output observed at every action.
+
+A follow-up moved focus from starter search to each enabled preview action
+and checked delayed Orca output. The log announced Run, Count words, Show
+saved selections, Clean text, Join lines, Save preference and Run scheduled
+task now. The menu and new-tab previews announced Count words. Orca also
+read the recorder's installation guidance. Its preview controls are disabled,
+so the Studio hint now directs users to the installed extension for recording.
+This check exercised focused action names. End-to-end keyboard and speech
+testing for the installed recorder and the standalone pilot packages remains open.

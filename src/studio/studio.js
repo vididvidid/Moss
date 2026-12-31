@@ -628,7 +628,7 @@ function render_preview() {
     by_id('preview-site').hidden = true;
     by_id('reopen-popup').hidden = true;
     by_id('preview-hint').textContent = draft.kind === 'recorder' ?
-        'Try recording here. Install the extension to record on your site.' :
+        'Install the extension to record on your site.' :
         'Test input stays in the preview. Install the extension to use browser features.';
     if (draft.kind === 'recorder') {
         preview.replaceChildren();
