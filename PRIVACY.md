@@ -32,7 +32,7 @@ These are **off until you say yes** in Moss, and only exist in versions where th
 
 A report never holds the websites you visit, the names, code or data of your extensions, what you type, the words of an error, or who you are. Each day has a new random number, so days cannot be linked.
 
-The reports go to [PostHog](https://posthog.com/privacy), which counts them for Moss. They are used only to fix and improve Moss, and are never sold or used for ads.
+The reports go to [PostHog](https://posthog.com/privacy), which counts them for Moss on computers in the United States. They are used only to fix and improve Moss, and are never sold or used for ads.
 
 You can see the next report, or switch reports off, under **Settings → About Moss**. Switching them off deletes what was not sent yet. Because reports don't say who sent them, a report that was already sent cannot be found again.
 

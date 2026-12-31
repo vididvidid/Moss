@@ -4,4 +4,4 @@
  * project's public one, made to be shipped inside apps; it can only add reports, not read
  * them. While it is empty nobody is asked and nothing is collected or sent.
  */
-export const TARGET = { address: 'https://eu.i.posthog.com/batch/', key: '' };
+export const TARGET = { address: 'https://us.i.posthog.com/batch/', key: 'phc_7JvB16OEdxsOhCU7wUvzZj35nOfEeKudsGIBqK6Nl7C' };

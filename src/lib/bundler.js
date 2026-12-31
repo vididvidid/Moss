@@ -42,7 +42,7 @@ for (const feature of Object.values(FEATURES)) {
     }
 }
 
-export const MOSS_VERSION = '0.2.0';
+export const MOSS_VERSION = '0.2.1';
 const REQUIRE_RE = /\brequire\(\s*(['"])([^'"\n]+)\1\s*\)/g;
 
 /*

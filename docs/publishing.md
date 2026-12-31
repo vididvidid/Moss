@@ -42,12 +42,12 @@ The store also asks for a privacy policy. Use `https://github.com/vididvidid/Mos
 
 ## Reports about Moss
 
-Moss can send you its own errors and how much each Moss screen is used, from people who said yes. Until you set this up, nobody is asked and nothing is collected.
+Moss can send you its own errors and how much each Moss screen is used, from people who said yes. It is set up for the project in `src/lib/insights_target.js`. With an empty key nobody is asked and nothing is collected.
 
 1. Make a free account at [PostHog](https://posthog.com) and a project for Moss. Choose where the data is kept: EU or US.
 2. In the project's settings, switch on **Discard client IP data**.
 3. Copy the **Project API key** (it starts with `phc_`). It is public and can only add reports. Never use a personal API key here.
-4. Put it in `src/lib/insights_target.js`. For a US project, also change `eu` to `us` in the address.
+4. Put it in `src/lib/insights_target.js`. The address there is for a US project; for an EU one, change `us` to `eu`, and the country in `PRIVACY.md` and the guide.
 5. Release a new version.
 
 | In PostHog | What it tells you |
