@@ -34,6 +34,15 @@ async function save(sender, kind) {
 }
 
 chrome.runtime.onMessage.addListener(function (message, sender, respond) {
+    if (message.type === 'cancel' && sender.tab) {
+        const key = 'pending:' + sender.tab.id;
+        chrome.storage.session.get(key).then(function (data) {
+            if (data[key] && data[key].documentId === sender.documentId) {
+                return chrome.storage.session.remove(key);
+            }
+        }).then(function () { respond({ ok: true }); });
+        return true;
+    }
     if (message.type === 'pending' && sender.tab && sender.frameId === 0) {
         const key = 'pending:' + sender.tab.id;
         chrome.storage.session.set({ [key]: { origin: new URL(sender.url).origin, kind: message.kind, documentId: sender.documentId } }).then(function () {

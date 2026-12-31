@@ -34,17 +34,21 @@
     style.textContent = '[data-moss-saved]{display:none!important}';
     document.documentElement.append(style);
     const applied = new Set();
+    let saved = [];
 
     /*
      * apply(rules) -> reconcile the current document with saved rules
      */
     function apply(rules) {
+        saved = Array.isArray(rules) ? rules : [];
         const next = new Set();
-        for (const rule of Array.isArray(rules) ? rules : []) {
+        for (const rule of saved) {
             const section = rule.enabled && target(rule.kind);
             if (section) {
                 next.add(section);
-                section.setAttribute('data-moss-saved', '');
+                if (!section.hasAttribute('data-moss-saved')) {
+                    section.setAttribute('data-moss-saved', '');
+                }
             }
         }
         for (const section of applied) {
@@ -58,6 +62,13 @@
         }
     }
 
+    const observer = new MutationObserver(function () {
+        apply(saved);
+    });
+    observer.observe(document.documentElement, {
+        subtree: true, childList: true, attributes: true,
+        attributeFilter: ['aria-label', 'role', 'data-essential'],
+    });
     chrome.storage.local.get(key).then(function (data) {
         apply(data[key]);
     });

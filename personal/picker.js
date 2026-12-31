@@ -72,6 +72,9 @@
     function close() {
         document.removeEventListener('keydown', keyboard, true);
         document.removeEventListener('click', choose, true);
+        if (selected && typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.id) {
+            chrome.runtime.sendMessage({ type: 'cancel' }).catch(function () {});
+        }
         if (selected) {
             selected.removeAttribute('data-moss-hidden');
         }
