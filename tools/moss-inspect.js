@@ -13,6 +13,6 @@ export function inspect_studio(source) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-    const source = JSON.parse(await readFile(process.argv[2], 'utf8'));
+    const source = JSON.parse(new TextDecoder().decode(await readFile(process.argv[2])));
     console.log(JSON.stringify(inspect_studio(source), null, 2));
 }

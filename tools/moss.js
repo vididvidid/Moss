@@ -347,7 +347,7 @@ async function export_input(path, inputs) {
         validate_references(result.manifest, result.files);
         return result;
     }
-    const descriptor = JSON.parse(await readFile(path, 'utf8'));
+    const descriptor = JSON.parse(new TextDecoder().decode(await readFile(path)));
     if (basename(path) === 'studio.json' || (descriptor && Object.hasOwn(descriptor, 'places'))) {
         const result = compile_studio(descriptor);
         for (const action of actions_for(descriptor)) {

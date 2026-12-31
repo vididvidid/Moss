@@ -33,3 +33,10 @@ unknown field, UTF-8 byte order mark, CRLF line endings and non-ASCII text.
 The read-only dialog left the current draft intact. Before the fix, decoding
 and re-encoding the project dropped its byte order mark. Save a copy now
 downloads the original file bytes under its original name.
+
+The inspector and CLI accept UTF-8 project descriptors with a byte order
+mark, matching Studio's file import. Automated checks compared the inventory
+from both commands with the in-memory inspector for the same fixtures. A
+local handoff rehearsal also ran inspect, check and build from an otherwise
+empty directory using absolute paths to the checkout. The build produced a
+manifest without installing dependencies. This was an author-side rehearsal.

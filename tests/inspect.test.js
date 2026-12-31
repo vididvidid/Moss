@@ -36,9 +36,11 @@ test('CLI and Studio agree on the same project reports', function () {
     const input = join(directory, 'studio.json');
     try {
         for (const spec of [...Object.values(data.fixtures), { ...data.fixtures.counter, places: ['page'] }]) {
-            writeFileSync(input, JSON.stringify(spec));
+            writeFileSync(input, '\uFEFF' + JSON.stringify(spec));
             const report = execFileSync(process.execPath, ['tools/moss.js', 'report', input], { encoding: 'utf8' });
             assert.deepEqual(JSON.parse(report), inspect_studio(spec));
+            const offline = execFileSync(process.execPath, ['tools/moss-inspect.js', input], { encoding: 'utf8' });
+            assert.deepEqual(JSON.parse(offline), inspect_studio(spec));
         }
     } finally {
         rmSync(directory, { recursive: true, force: true });
