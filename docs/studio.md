@@ -1,12 +1,18 @@
 # Moss Studio
 
-Open the Moss dashboard and select **+ Extension**. The word counter opens
-with sample text and a working action button. Most projects start with four
-choices.
+Select **Open Studio** on the Moss dashboard to resume your active draft.
+On first use **Count words** runs a working example. The three illustrated
+starters on the dashboard each open a fresh project.
 
-1. **Pick a starter.** Try a popup, side panel utility, selection collector,
+![The word counter in Studio](design/studio.png)
+
+Try the preview with your own text. Trial text stays in the preview. Set
+**Fields and appearance → Initial value in the export** to choose the starting
+value for recipients. Check this value before sharing an older draft.
+
+1. **Pick a starter.** This replaces the current draft and can be undone. Try a popup, side panel utility, selection collector,
    preferences, a new-tab page, a scheduled check, or a click recorder.
-2. **Choose where it appears.** Select browser placements. One project can use
+2. Open **Where it appears** to select browser placements. One project can use
    several. The preview selector shows what each placement will run.
 3. **Customize as needed.** Use **Components** to add pieces or reuse a saved
    layout. Open **Logic** to edit the function. It receives an object with
@@ -16,7 +22,7 @@ choices.
    it, and use **Load unpacked** at `chrome://extensions`.
 
 The Studio editor works offline. Local projects save automatically. Select
-**New project** to start another draft, or **Open source** to edit a saved
+**New project** (+) to start another draft. Under **Project files** (…), choose **Open source** to edit a saved
 `studio.json`. **Download source** preserves the visual project. **Download
 developer project** includes the editable generator output and a `moss.json`
 descriptor for building it from the CLI. For ordinary on-page actions,

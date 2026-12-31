@@ -37,11 +37,15 @@ Test the outcome wording against **Build a browser extension** with the same dem
 
 ### The new launcher
 
+**Implementation update · 31 December 2026** — [See the installed launcher, dashboard and Studio](docs/design/README.md). Chrome tests now exercise all three views, pin replacement, search, pause and a site-specific rule. The launcher manages Moss scripts. The first two Create actions currently target marked comments and article paragraphs. Arbitrary section selection, the personal build and the customer study remain ahead.
+
+![The implemented launcher with a 20-tool test library](docs/design/launcher.png)
+
 **Open Moss and recognize what you need by its place, picture and name.** The user's three-frame sketch replaces the proposed scrolling manager popup. Keep the first-use personal task simple. Let the same design grow when someone has twenty tools.
 
 [Open the clickable offline study](docs/launcher-sketch.html) in a browser. Try paging, choosing a favorite, searching for “quote”, then opening Create. The study uses 20 sample tools, in-memory controls and no network. Reset restores the example. It demonstrates navigation and pinning. It cannot run, pause or install real extensions.
 
-![The same compact Moss window in three states. Six tools and three favorites, grouped library with search, and four ways to create.](docs/launcher-views.png)
+[Earlier three-frame design study](docs/launcher-views.png)
 
 **One window, three destinations.** Show only one at a time. The top strip always stays in the same position. Opening Moss starts on the current site. Close and reopen on the same tab to return to its last site page. A new site starts on page one. Never reopen an old search or a sensitive confirmation automatically.
 
@@ -58,8 +62,8 @@ Test the outcome wording against **Build a browser extension** with the same dem
 - Default to three columns and two rows as drawn. Reserve a quieter bottom tray for **up to three user-chosen favorites**. A favorite appears once on this screen. It stays in its library folder. Never auto-fill empty slots, rotate by usage or change positions when a tool runs.
 - **18 application icons is an absolute ceiling per frame, including favorites.** The default shows at most nine. The four folder previews show at most 16 miniature icons with no tray. Resist adding a density control until a real user needs one.
 - Use stable tool IDs and saved order. New items go last. Preserve the existing order on migration. Pinning a fourth offers a choice of three to replace or Cancel. Removing a pin leaves the tool installed. Keep global favorites in their slots on other sites. Mark an incompatible one **Unavailable here** and allow inspecting it without executing it or widening access.
-- Initial target is 368 × 536 CSS px, fitting down to 320 px wide. Use system type, 52 px icons and 45 px favorites with legible 13 px captions. Each icon and label form one generous mouse target. Permit two-line names, expose the full name to assistive technology and in details. At large text sizes show fewer rows before shrinking a target. Allow scrolling when needed for accessibility.
-- Show a recognizable local icon or a consistent initial with a shape. Resolve duplicate names in details. Avoid network requests just to draw a tile. Keep color inside icons and reserve the surrounding green for selection and confirmation. No bouncing badges or automatic carousels.
+- Initial target is 368 × 536 CSS px, fitting down to 320 px wide. Use system type, 52 px icons and 44 px favorites with legible 13 px captions. Each icon and label form one generous mouse target. Permit two-line names, expose the full name to assistive technology and in details. At large text sizes show fewer rows before shrinking a target. Allow scrolling when needed for accessibility.
+- Show a recognizable local icon or a consistent initial with a shape. Resolve duplicate names in details. Avoid network requests just to draw a tile. Use blue for actions and selection. Keep green for enabled switches and positive status. No bouncing badges or automatic carousels.
 - Clickable arrows and position indicators are sufficient with a mouse. No swipe, drag, hover discovery, long press or right-click is required. Left and Right change pages outside text fields. Give each indicator a name such as **Page 2 of 3**. For many pages use a compact current/total control and arrows. Preserve focus and announce the new page. Hide paging when there is one page.
 
 | Example on one site | Grid pages | Favorites | Expected response |
@@ -435,7 +439,7 @@ Start with **N01**. Each ID below is a separate reviewable change or research re
 
 ### L. Replace the manager list with the launcher
 
-The offline study is a design reference. These items cover production work and real usability checks. Each step must preserve the current manager route behind the reversible switch in A04.
+The offline study is a design reference. Check off each item after its full verification, including the human tests where specified. The current development checkout opens the grid by default. The reversible rollout and comparison with the former list are still due. Each step must preserve the current manager route behind the reversible switch in A04.
 
 - [ ] L01 Capture the old popup with 0, 2, 9, 20 and 100 tools. Record time and mistakes finding a named tool, pausing and executing a command.
 - [ ] L02 Normalize scripts, actual runtime status and live commands by stable ID. Verify site matches, exclusions, disabled preferences, background tools, duplicate names and removed commands.

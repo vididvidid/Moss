@@ -10,13 +10,17 @@ A modular userscript manager for Chromium (Manifest V3), written from scratch. I
 
 1. `chrome://extensions` → turn on **Developer mode** → **Load unpacked** → pick this folder.
 2. Open Moss's **Details** and turn on **Allow User Scripts**. Chrome requires this for any userscript manager. On Chrome versions before 138, Developer mode alone is enough.
-3. Click the Moss icon → **Dashboard**. Two example scripts and one example module are installed, all disabled.
+3. Click the toolbar icon to open Moss. Select the **Moss** logo in the upper left to open the dashboard. Two example scripts and one example module are installed, all disabled.
 
-The **On/Off** switch turns every script off at once. It is at the top of the toolbar popup and at the top right of the dashboard. Each script keeps its own Enabled setting, so switching Moss back on restores them as they were. While Moss is off, the toolbar icon shows "off".
+![On this site, All extensions and Create in a sample library](docs/design/launcher.png)
+
+**On this site** shows up to six matching tools per page. Choose one to see its commands, turn it on or off, or pin it to one of three favorite slots. **All extensions** searches the whole Moss library, including disabled tools. **Create** offers four starting points. [See the working screens and what each choice does](docs/design/README.md).
+
+Use **Pause all** in the popup or the switch at the top right of the dashboard to pause Moss. Each script keeps its own Enabled setting, so switching Moss back on restores them as they were. While Moss is off, the toolbar icon shows "off".
 
 A script that has already run keeps running until its page reloads. So switching Moss on or off reloads every open page that one of your scripts runs on: turning Moss off leaves those pages clean, and turning it on starts the scripts there. To reload only the current page, or nothing, change **Settings → General → When Moss is switched on or off**.
 
-The popup lists only the scripts whose `@match` / `@include` rules cover the current page (background scripts show everywhere unless they declare their own `@match`). Switching one script on or off from the popup reloads the page so the change takes effect. To show a "Reload page" button instead, or do nothing, change **Settings → Popup**.
+The site grid uses script match and exclusion rules. Background tools with no site restriction are available everywhere. Favorites stay visible across sites. By default, changing a matching page script reloads the tab. Choose a manual reload button or leave the page alone in **Settings → Popup**.
 
 Right-click any page and pick **Open Moss** to bring up the dashboard (an open dashboard tab is reused). It is there even while Moss is off, and Settings → Popup can hide it.
 
@@ -57,7 +61,7 @@ Moss reads two kinds of header. They share every key (`name`, `match`, `grant`, 
 
 - Scripts you make in Moss use `.moss`. Settings → New scripts can switch that to userscripts.
 - Userscripts from Greasy Fork, GitHub or a file install unchanged, and keep their header.
-- The **⇄** button in the editor rewrites a header in the other format. It keeps every line in order, and the script behaves the same (strict mode included). Use it before sharing a script with someone on Tampermonkey or Violentmonkey.
+- The **⇄** command in **More actions** rewrites a header in the other format. It keeps every line in order, and the script behaves the same (strict mode included). Use it before sharing a script with someone on Tampermonkey or Violentmonkey.
 - Opening a `.moss` or `.user.js` link offers to install it. GitHub repo imports list `.moss` files too. **Download** saves one script as a file, and **Settings → Backup → Download scripts as .zip** saves them all.
 
 The tables below write keys in userscript form (`@match`). In a `.moss` header, drop the `@` and add a colon (`match:`).
@@ -104,7 +108,7 @@ APIs:
 - any other URL.
 
 Each imported script remembers its source:
-- **↻ Update** (toolbar, or Options → Source) fetches the latest version right away, skipping GitHub's ~5-minute cache.
+- **↻ Update** (More actions or Options → Source) fetches the latest version right away, skipping GitHub's ~5-minute cache.
 - **Auto-update** (Options → Source) checks every 15 minutes up to every week. Defaults are set in Settings → Updates, along with a **Check all now** button.
 - **Your edits are safe.** If you edit a script in Moss, auto-update won't overwrite your edits unless you allow it in Settings, and **↻ Update** asks before replacing them. Optionally, auto-update only when `@version` goes up.
 - **Private repos** need a GitHub token in Settings → GitHub. The token is only sent to GitHub hosts.
@@ -162,7 +166,7 @@ Moss's own runtime code always runs strict, but it never forces strict mode on y
 
 ## Build visually with Moss Studio
 
-Open the Moss dashboard and select **+ Extension**. Choose a starter and the browser placements, assemble reusable controls, and edit the JavaScript in **Logic**. Preview locally, then export an installable ZIP, an editable Moss project, or an on-page .moss userscript. See [the Studio guide](docs/studio.md).
+Open the Moss dashboard and select **Open Studio**. Choose a starter and the browser placements, assemble reusable controls, and edit the JavaScript in **Logic**. Preview locally, then export an installable ZIP, an editable Moss project, or an on-page .moss userscript. See [the Studio guide](docs/studio.md).
 
 ## Build a local starter
 
