@@ -291,7 +291,16 @@ test('A retried collection write survives worker replacement without repeating t
     failure = '';
     const second = worker.runInNewContext({ chrome, console });
     await Promise.all([second('append', 'Quote', 'operation-1'), second('append', 'Quote', 'operation-2')]);
+    assert.deepEqual(stored.studio_entries, ['Quote', 'Quote']);
     assert.equal(stored.studio_entries.length, 2);
-    assert.equal(stored.studio_entries[0].id, 'operation-2');
-    assert.equal(stored.studio_entries[1].id, 'operation-1');
+    assert.equal(stored.studio_items[0].id, 'operation-2');
+    assert.equal(stored.studio_items[1].id, 'operation-1');
+});
+
+
+test('Rollback readers retain plain text and stale metadata cannot replace edited values', function () {
+    const items = [{ id: 'first', text: 'old' }];
+    assert.equal(collection_items(['old'], items)[0].id, 'first');
+    assert.equal(collection_items(['new'], items)[0].text, 'new');
+    assert.deepEqual(collection_items([], items), []);
 });

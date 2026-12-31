@@ -82,10 +82,10 @@ function capability_worker(enabled, native_host) {
      */
     async function request(method, value, operation) {
         if (collection.has(method) && enabled.includes('collection')) {
-            const data = await chrome.storage.local.get(['studio_entries', 'studio_operations']);
+            const data = await chrome.storage.local.get(['studio_entries', 'studio_operations', 'studio_items']);
             const stored = data.studio_entries || [];
             const operations = data.studio_operations || [];
-            const items = collection_items(stored);
+            const items = collection_items(stored, data.studio_items);
             if (method === 'items') {
                 return items;
             }
@@ -122,7 +122,11 @@ function capability_worker(enabled, native_host) {
             }
             const result = method === 'clear' ? true : entries.length;
             const receipts = [{ id: operation, result }, ...operations].slice(0, 100);
-            await chrome.storage.local.set({ studio_entries: entries, studio_operations: receipts });
+            const texts = [];
+            for (const item of entries) {
+                texts.push(item.text);
+            }
+            await chrome.storage.local.set({ studio_entries: texts, studio_items: entries, studio_operations: receipts });
             return result;
         }
         if (method === 'download' && enabled.includes('download')) {

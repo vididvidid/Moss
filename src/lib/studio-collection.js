@@ -16,7 +16,19 @@ export function append_entry(entries, text) {
 /*
  * collection_items(stored) -> retain stable IDs and read older text lists
  */
-export function collection_items(stored) {
+export function collection_items(stored, metadata) {
+    if (Array.isArray(metadata) && metadata.length === stored.length) {
+        let valid = true;
+        for (const [index, item] of metadata.entries()) {
+            if (!item || item.text !== stored[index] || typeof item.id !== 'string') {
+                valid = false;
+                break;
+            }
+        }
+        if (valid) {
+            return metadata.slice();
+        }
+    }
     const items = [];
     for (const [index, entry] of stored.entries()) {
         if (typeof entry === 'string') {
