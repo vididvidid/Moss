@@ -1407,9 +1407,23 @@ function start() {
             event.target.value = '';
         }
     });
-    by_id('export').addEventListener('click', function () { void export_draft('extension'); });
-    by_id('export-project').addEventListener('click', function () { void export_draft('project'); });
+    const delivery = by_id('delivery');
+    by_id('deliver').onclick = function () {
+        by_id('delivery-access').replaceChildren(by_id('access').cloneNode(true));
+        by_id('delivery-access').firstChild.removeAttribute('id');
+        delivery.showModal();
+    };
+    by_id('export-source').onclick = function () {
+        delivery.close();
+        by_id('source').click();
+    };
+    by_id('export').addEventListener('click', function () {
+        delivery.close();
+        void export_draft('extension');
+    });
+    by_id('export-project').addEventListener('click', function () { delivery.close(); void export_draft('project'); });
     by_id('export-moss').addEventListener('click', async function () {
+        delivery.close();
         const snapshot = draft;
         try {
             const action = current_action(snapshot.bindings.page || PRIMARY_ACTION);

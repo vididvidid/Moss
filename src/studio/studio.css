@@ -12,7 +12,7 @@ header {
 .tools { justify-self: end; gap: 0; }
 header button:not(.btn), #files summary { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--accent); }
 header button:not(.btn):enabled:hover, #files summary:hover, #files[open] summary { background: var(--bg-2); }
-#export { margin-left: 12px; gap: 4px; }
+#deliver { margin-left: 12px; gap: 4px; }
 #files { position: relative; }
 #files summary, .inspector summary { list-style: none; }
 #files > div {
@@ -118,14 +118,14 @@ body > main { display: grid; grid-template-columns: minmax(0,1fr) minmax(360px,4
 }
 @media (max-width: 420px) {
     .brand { font-size: 0; gap: 0; }
-    #export { margin-left: 4px; }
+    #deliver { margin-left: 4px; }
     .inspector > :where(.fields,details,label) { padding-inline: 16px; }
 }
 @media (max-height: 700px) {
     .stage { position: static; max-height: none; overflow: visible; }
 }
-#recovery-dialog, #recipe-review { max-width: min(440px, 90vw); padding: 24px; color: var(--fg); background: var(--bg); border: 0; border-radius: 20px; overflow-wrap: anywhere; }
-#recovery-dialog::backdrop, #recipe-review::backdrop { background: #10101866; }
+#delivery, #recovery-dialog, #recipe-review { max-width: min(440px, 90vw); padding: 24px; color: var(--fg); background: var(--bg); border: 0; border-radius: 20px; overflow-wrap: anywhere; }
+#delivery::backdrop, #recovery-dialog::backdrop, #recipe-review::backdrop { background: #10101866; }
 #save-state { margin: 0; padding: 8px 24px; font-size: 14px; color: var(--muted); }
 #save-state:empty { display: none; }
 
@@ -142,3 +142,6 @@ body > main { display: grid; grid-template-columns: minmax(0,1fr) minmax(360px,4
 #comparison { display: block; white-space: pre-wrap; margin-top: 12px; }
 #preview-site { display: grid; gap: 8px; margin-top: 12px; font-size: 14px; }
 #preview-url { padding: 8px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; }
+
+.destinations { display: grid; gap: 8px; margin-block: 16px; }
+#delivery-access { font-size: 14px; color: var(--muted); }

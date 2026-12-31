@@ -21,11 +21,9 @@
         <label class="file">Open source<input id="file" type="file" accept=".json"></label>
         <button id="recovery">Earlier versions</button>
         <button id="source">Download source</button>
-        <button id="export-project">Download developer project</button>
-        <button id="export-moss" hidden>Download .moss</button>
       </div>
     </details>
-    <button id="export" class="btn primary" aria-label="Export extension">Export<span> extension</span></button>
+    <button id="deliver" class="btn primary">Export</button>
   </div>
 </header>
 <p id="save-state" role="status"></p>
@@ -158,6 +156,17 @@
 </details>
 </section>
 </main>
+<dialog id="delivery">
+  <h2>Choose a destination</h2>
+  <div id="delivery-access"></div>
+  <div class="destinations">
+    <button id="export" class="btn primary">Download extension ZIP</button>
+    <button id="export-project" class="btn">Download developer project</button>
+    <button id="export-moss" class="btn" hidden>Download .moss</button>
+    <button id="export-source" class="btn">Download editable source</button>
+  </div>
+  <form method="dialog"><button class="btn ghost">Cancel</button></form>
+</dialog>
 <dialog id="recovery-dialog">
   <h2>Earlier versions</h2>
   <div id="versions"></div>

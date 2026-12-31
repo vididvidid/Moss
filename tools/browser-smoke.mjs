@@ -387,12 +387,13 @@ async function smoke_studio(temp, origin) {
         await dashboard.getByRole('button', { name: 'Count words' }).click();
         await dashboard.getByText('<b>sample</b>', { exact: true }).waitFor();
         const pending = dashboard.waitForEvent('download');
+        await dashboard.locator('#deliver').click();
         await dashboard.locator('#export').click();
         const archive = join(temp, 'studio.zip');
         await (await pending).saveAs(archive);
         execFileSync('unzip', ['-q', archive, '-d', output]);
         const project_download = dashboard.waitForEvent('download');
-        await dashboard.locator('#files > summary').click();
+        await dashboard.locator('#deliver').click();
         await dashboard.getByRole('button', { name: 'Download developer project' }).click();
         const project_archive = join(temp, 'studio-project.zip');
         const project = join(temp, 'studio-project');
@@ -410,7 +411,7 @@ async function smoke_studio(temp, origin) {
         await dashboard.locator('#scope').fill('http://127.0.0.1/*');
         await dashboard.locator('#scope').blur();
         const script_file = dashboard.waitForEvent('download');
-        await dashboard.locator('#files > summary').click();
+        await dashboard.locator('#deliver').click();
         await dashboard.locator('#export-moss').click();
         const script_path = join(temp, 'studio-page.moss');
         await (await script_file).saveAs(script_path);
