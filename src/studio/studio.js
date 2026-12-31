@@ -231,6 +231,7 @@ function edit(patch, sync, refresh_preview) {
  */
 function refresh(refresh_preview = true) {
     const recorder = draft.kind === 'recorder';
+    by_id('sample-article').hidden = !draft.places.includes('menu') || !draft.places.includes('panel');
     by_id('preview-collection').hidden = !draft.capabilities.includes('collection');
     by_id('automation').hidden = !recorder;
     by_id('appearance').hidden = recorder;
@@ -1037,6 +1038,27 @@ function start() {
             status('Clipboard access was unavailable.');
         }
     });
+    by_id('select-quote').onclick = function () {
+        const selection = window.getSelection();
+        selection.selectAllChildren(by_id('sample-quote'));
+    };
+    by_id('save-quote').onclick = async function () {
+        const selection = window.getSelection();
+        const paragraph = by_id('sample-quote');
+        if (!selection.rangeCount || !paragraph.contains(selection.anchorNode) || !paragraph.contains(selection.focusNode)) {
+            status('Select some text from the sample paragraph first.');
+            return;
+        }
+        try {
+            const action = current_action(draft.bindings.menu || PRIMARY_ACTION);
+            const result = await run_sample(action.code, { text: selection.toString() });
+            status(result);
+            by_id('preview-place').value = 'panel';
+            render_preview();
+        } catch (error) {
+            status(error.message);
+        }
+    };
     by_id('reset-preview').onclick = function () {
         preview_collections.set(project_id, []);
         render_preview();
