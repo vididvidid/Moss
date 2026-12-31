@@ -387,6 +387,27 @@ async function smoke_catalog_layout(temp) {
             assert.equal(await page.evaluate(function () { return document.activeElement.id; }), 'starter');
             await page.keyboard.press('Tab');
             assert.equal(await page.evaluate(function () { return document.activeElement.id; }), 'name');
+            if (id === 'recorder') {
+                assert.equal(await page.getByRole('button', { name: 'Record', exact: true }).isDisabled(), true);
+                await page.getByText('Install the extension to record on your site.').waitFor();
+                continue;
+            }
+            await page.locator('#preview form :is(input, textarea):enabled').evaluateAll(function (fields) {
+                for (const field of fields) {
+                    field.value = 'Sample text';
+                }
+            });
+            const action = page.locator('#preview form button').first();
+            await page.locator('#preview-place').focus();
+            for (let attempt = 0; attempt < 12; attempt++) {
+                await page.keyboard.press('Tab');
+                if (await action.evaluate(function (button) { return document.activeElement === button; })) {
+                    break;
+                }
+            }
+            assert.equal(await action.evaluate(function (button) { return document.activeElement === button; }), true, id);
+            await page.keyboard.press('Enter');
+            await page.locator('#preview form output:not(:empty)').waitFor({ timeout: 5000 });
         }
     } finally {
         await context.close();

@@ -38,3 +38,9 @@ active, each of the ten starters renders its preview, fits horizontally and
 offers export. Tab goes from starter search to the starter picker and then
 to the name field for every starter. The fixture selects the starter directly
 and checks the subsequent focus order.
+
+In the same test, Tab reached the first preview action from the placement
+picker for nine starters. Enter produced a nonempty result for each one.
+The harness supplies sample text when a preview accepts it. The recorder
+shows installation guidance and has a disabled Record button in preview.
+Its installed keyboard path has separate [recorder evidence](../screen-reader.md).
