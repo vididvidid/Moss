@@ -107,3 +107,37 @@ export function project_manifest(project) {
     return manifest;
 }
 
+
+/*
+ * release_version(value, previous) -> validate a Chrome version and optional predecessor
+ */
+export function release_version(value, previous) {
+    if (typeof value !== 'string' || !/^(0|[1-9][0-9]{0,4})(\.(0|[1-9][0-9]{0,4})){0,3}$/.test(value)) {
+        throw new Error('Use one to four version numbers without leading zeros.');
+    }
+    const parts = value.split('.');
+    let positive = false;
+    for (const part of parts) {
+        if (Number(part) > 65535) {
+            throw new Error('Each version number must be at most 65535.');
+        }
+        positive = positive || Number(part) > 0;
+    }
+    if (!positive) {
+        throw new Error('The release version must be greater than zero.');
+    }
+    if (previous !== undefined) {
+        const earlier = release_version(previous).split('.');
+        for (let i = 0; i < 4; i++) {
+            const difference = Number(parts[i] || 0) - Number(earlier[i] || 0);
+            if (difference > 0) {
+                return value;
+            }
+            if (difference < 0) {
+                break;
+            }
+        }
+        throw new Error('Use a version higher than the previous release.');
+    }
+    return value;
+}

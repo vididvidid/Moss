@@ -1,6 +1,6 @@
 'use strict';
 
-import { project_manifest, validate_project } from './project.js';
+import { project_manifest, validate_project, release_version } from './project.js';
 import { mount_collection } from './studio-collection.js';
 import { action_bundle, actions_for, PRIMARY_ACTION, validate_actions } from './studio-actions.js';
 import { component_bundle, render_block, validate_layout } from './studio-components.js';
@@ -307,7 +307,7 @@ export function studio_action(code) {
  */
 export function compile_studio(source) {
     const spec = validate_studio(source);
-    const manifest = { manifest_version: 3, name: spec.name, version: '1.0.0' };
+    const manifest = { manifest_version: 3, name: spec.name, version: release_version(spec.release || '1.0.0', spec.previous_release) };
     const access = new Map();
     const files = [];
     const entries = [];

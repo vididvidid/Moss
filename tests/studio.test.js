@@ -238,3 +238,11 @@ test('Legacy collection entries keep their order and duplicates without modifyin
     assert.notEqual(items[0].id, items[1].id);
     assert.deepEqual(collection_items(items), items);
 });
+
+test('Release versions advance independently of the source schema', function () {
+    const source = { ...STARTER, release: '1.2.0', previous_release: '1.1.9' };
+    assert.equal(compile_studio(source).manifest.version, '1.2.0');
+    for (const release of ['1.1.9', '1.1.9.0', '1.0', '01.2', '65536', '0']) {
+        assert.throws(function () { compile_studio({ ...source, release }); });
+    }
+});

@@ -18,7 +18,7 @@ const GROUP_STORAGE = 'moss-studio-groups';
 const selected_parts = new Set();
 const LAYOUT_STORAGE = 'moss-studio-layouts';
 const LAYOUT_FIELDS = ['layout', 'flow', 'theme', 'colors', 'field_label', 'field_type', 'choices'];
-const FIELDS = ['name', 'sample', 'label', 'field_label', 'field_type', 'theme', 'colors', 'flow', 'scope', 'image_url', 'shortcut_key', 'native_host', 'external_origin'];
+const FIELDS = ['release', 'name', 'sample', 'label', 'field_label', 'field_type', 'theme', 'colors', 'flow', 'scope', 'image_url', 'shortcut_key', 'native_host', 'external_origin'];
 const preview_collections = new Map();
 const undo = [];
 const redo = [];
@@ -207,7 +207,7 @@ function save_draft(next, sync = false, refresh_preview = true) {
     }
     if (sync) {
         for (const field of FIELDS) {
-            by_id(field).value = draft[field] || '';
+            by_id(field).value = draft[field] || (field === 'release' ? '1.0.0' : '');
         }
         by_id('choices').value = draft.choices.join('\n');
     }
@@ -870,7 +870,7 @@ function start() {
     }
     for (const field of FIELDS) {
         const control = by_id(field);
-        control.value = draft[field] || '';
+        control.value = draft[field] || (field === 'release' ? '1.0.0' : '');
         control.addEventListener('change', function () { edit({ [field]: control.value }, false, field !== 'code'); });
     }
     const code = by_id('code');
