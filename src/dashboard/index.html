@@ -123,6 +123,7 @@
       <h2>Backup</h2>
       <p class="hint">Everything (scripts, modules, settings and stored values) as one JSON file.</p>
       <div class="row">
+        <button class="btn" id="backup-select">Choose scripts to back up</button>
         <button class="btn" id="backup-export">Download backup</button>
         <button class="btn" id="scripts-zip" title="Each script as a .moss or .user.js file, plus your modules">Download scripts as .zip</button>
         <button class="btn" id="backup-import">Restore from backup…</button>
@@ -300,6 +301,12 @@ toast('Comments hidden');</pre>
     </form>
   </dialog>
 
+  <dialog id="select-backup">
+    <h2>Choose scripts</h2>
+    <p>Includes selected scripts and their stored values. Review shared modules separately.</p>
+    <div class="pick-list" id="backup-items"></div>
+    <form class="row end" method="dialog"><button class="btn">Cancel</button><button class="btn primary" id="save-selection">Download selection</button></form>
+  </dialog>
   <div id="toasts" class="toasts" aria-live="polite"></div>
   <script type="module" src="dashboard.js"></script>
 </body>

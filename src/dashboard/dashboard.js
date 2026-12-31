@@ -2091,6 +2091,32 @@ async function import_backup(file) {
         if (data.moss < SCHEMA_VERSION) {
             data = migrate_state(Object.assign({}, data, { schema_version: data.moss })).data;
         }
+        if (data.selective === true) {
+            const scripts = await store.load_scripts();
+            const patch = {};
+            let added = 0;
+            for (const [id, script] of Object.entries(data.scripts || {})) {
+                if (Object.hasOwn(scripts, id)) {
+                    continue;
+                }
+                if (!script || script.id !== id || typeof script.code !== 'string' || !/^[a-zA-Z0-9_-]+$/.test(id)) {
+                    throw new Error('Invalid script in selection.');
+                }
+                scripts[id] = { ...script, enabled: false };
+                const key = 'values:' + id;
+                if (data.values && Object.hasOwn(data.values, key)) {
+                    patch[key] = data.values[key];
+                }
+                added++;
+            }
+            if (added && confirm('Add ' + added + ' disabled scripts? Existing scripts keep their edits.')) {
+                await chrome.storage.local.set({ ...patch, scripts });
+                await load_all();
+                render_tree();
+            }
+            toast(added ? 'Selection reviewed.' : 'All selected scripts already exist.');
+            return;
+        }
         const script_count = Object.keys(data.scripts || {}).length;
         const module_count = Object.keys(data.modules || {}).length;
         if (!confirm(`Restore ${script_count} script(s) and ${module_count} module(s)? Items with the same id or name are replaced; everything else is kept.`)) {
@@ -2476,6 +2502,33 @@ function wire() {
     $('values-save').addEventListener('click', save_values);
     $('values-clear').addEventListener('click', clear_values);
     $('settings-reset').addEventListener('click', reset_settings);
+    $('backup-select').addEventListener('click', function () {
+        const list = $('backup-items');
+        list.replaceChildren();
+        for (const script of Object.values(app.scripts)) {
+            const checkbox = h('input', { type: 'checkbox', value: script.id });
+            list.append(h('label', { class: 'row' }, checkbox, parse_meta(script.code).meta.name || script.id));
+        }
+        $('select-backup').showModal();
+    });
+    $('save-selection').addEventListener('click', async function (event) {
+        event.preventDefault();
+        const scripts = {};
+        const values = {};
+        for (const checkbox of $('backup-items').querySelectorAll('input:checked')) {
+            const id = checkbox.value;
+            if (app.scripts[id]) {
+                scripts[id] = app.scripts[id];
+                values['values:' + id] = await store.load_values(id);
+            }
+        }
+        if (!Object.keys(scripts).length) {
+            return;
+        }
+        const data = { moss: SCHEMA_VERSION, scripts, values, selective: true };
+        download(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), 'moss-selection.json');
+        $('select-backup').close();
+    });
     $('backup-export').addEventListener('click', export_backup);
     $('scripts-zip').addEventListener('click', export_scripts_zip);
     $('backup-import').addEventListener('click', function () {
