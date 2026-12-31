@@ -48,7 +48,10 @@ function status(message) {
  */
 function run_sample(code, input, check = false, compare = false) {
     const project = project_id;
-    const entries = preview_collections.get(project) || [];
+    if (!preview_collections.has(project)) {
+        preview_collections.set(project, []);
+    }
+    const entries = preview_collections.get(project);
     return new Promise(function (resolve, reject) {
         const channel = new MessageChannel();
         const timer = setTimeout(function () {
@@ -59,8 +62,8 @@ function run_sample(code, input, check = false, compare = false) {
             clearTimeout(timer);
             channel.port1.close();
             if (event.data.ok) {
-                if (!check && !compare && Array.isArray(event.data.entries)) {
-                    if (project !== project_id || entries !== (preview_collections.get(project) || entries)) {
+                if (!check && !compare && draft.capabilities.includes('collection') && Array.isArray(event.data.entries)) {
+                    if (project !== project_id || entries !== preview_collections.get(project)) {
                         reject(new Error('The preview changed. Try again.'));
                         return;
                     }
