@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Focus</title>
+<style>
+body{font:16px system-ui;color-scheme:light dark;margin:12vh auto;max-width:480px;padding:24px}
+input{font:inherit;padding:12px;box-sizing:border-box;width:100%;border-radius:12px}
+label{display:grid;gap:8px}
+summary{cursor:pointer}
+</style>
+<time id="clock"></time>
+<h1>What matters now?</h1>
+<label>One task<input id="focus" maxlength="160"></label>
+<p><button id="done">Finish task</button></p>
+<details><summary>Restore my previous new tab</summary>
+<p>Open chrome://extensions and switch off Moss Focus.</p></details>
+<script src="focus.js"></script>
+</html>

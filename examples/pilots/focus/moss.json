@@ -1,0 +1,14 @@
+{
+    "version": 1,
+    "manifest": {
+        "manifest_version": 3,
+        "name": "Moss Focus",
+        "version": "1.0.0",
+        "permissions": ["storage"],
+        "chrome_url_overrides": {"newtab": "focus.html"}
+    },
+    "entries": [
+        {"role":"asset","source":"focus.html","output":"focus.html"},
+        {"role":"asset","source":"focus.js","output":"focus.js"}
+    ]
+}
