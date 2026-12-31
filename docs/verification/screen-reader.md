@@ -51,3 +51,11 @@ the retry message, and both cleanup counts. Cleanup now moves focus to
 Preview cleanup before disabling the removal button. The test confirmed that
 focus after removal in Chrome. Confirmation was accepted by the browser
 test harness.
+
+The packaged recorder was also exercised with Orca. The browser harness
+focused controls inside the closed shadow root and activated them with Enter.
+Escape stopped recording and playback. The same fixture replayed a recorded
+pointer click after reload. Orca announced recording and playback instructions,
+the viewport mismatch, a timed-out wait, cancellation and the unsupported
+target error. This verifies keyboard activation and feedback for the fixture.
+It leaves keyboard discovery of every control and participant testing open.

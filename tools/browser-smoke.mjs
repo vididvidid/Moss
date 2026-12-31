@@ -671,7 +671,8 @@ async function smoke_recorder(temp, origin) {
          */
         async function press(name) {
             for (let attempt = 0; attempt < 30; attempt++) {
-                if (await recorder_control(cdp, name)) {
+                if (await recorder_eval(cdp, 'function (name) { for (const button of this.querySelectorAll("button")) { if (button.textContent === name && !button.disabled) { button.focus(); return true; } } return false; }', name)) {
+                    await page.keyboard.press('Enter');
                     return;
                 }
                 await new Promise(function (resolve) { setTimeout(resolve, 40); });
