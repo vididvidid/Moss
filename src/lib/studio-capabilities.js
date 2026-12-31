@@ -80,9 +80,11 @@ function capability_worker(enabled, native_host) {
     /*
      * request(method, value) -> operate on the enabled browser capability
      */
-    async function request(method, value) {
+    async function request(method, value, operation) {
         if (collection.has(method) && enabled.includes('collection')) {
-            const stored = (await chrome.storage.local.get('studio_entries')).studio_entries || [];
+            const data = await chrome.storage.local.get(['studio_entries', 'studio_operations']);
+            const stored = data.studio_entries || [];
+            const operations = data.studio_operations || [];
             const items = collection_items(stored);
             if (method === 'entries') {
                 const texts = [];
@@ -91,14 +93,19 @@ function capability_worker(enabled, native_host) {
                 }
                 return texts;
             }
-            if (method === 'clear') {
-                await chrome.storage.local.remove('studio_entries');
-                return true;
+            for (const receipt of operations) {
+                if (receipt.id === operation) {
+                    return receipt.result;
+                }
             }
-            const entries = append_entry(items, value);
-            entries[0] = { id: crypto.randomUUID(), text: value };
-            await chrome.storage.local.set({ studio_entries: entries });
-            return entries.length;
+            const entries = method === 'clear' ? [] : append_entry(items, value);
+            if (method === 'append') {
+                entries[0] = { id: operation, text: value };
+            }
+            const result = method === 'clear' ? true : entries.length;
+            const receipts = [{ id: operation, result }, ...operations].slice(0, 100);
+            await chrome.storage.local.set({ studio_entries: entries, studio_operations: receipts });
+            return result;
         }
         if (method === 'download' && enabled.includes('download')) {
             if (typeof value !== 'string' || value.length > 100000) {
@@ -147,8 +154,8 @@ function capability_worker(enabled, native_host) {
         throw new Error('Enable the capability for ' + method + ' in Studio.');
     }
 
-    return function (method, value) {
-        const next = pending.then(function () { return request(method, value); });
+    return function (method, value, operation = crypto.randomUUID()) {
+        const next = pending.then(function () { return request(method, value, operation); });
         pending = next.catch(function () {});
         return next;
     };
@@ -226,10 +233,11 @@ export function package_capabilities(spec, manifest, access, add) {
         '    if (!message || message.target !== "studio-capability" || sender.id !== chrome.runtime.id ||\n' +
         '        typeof sender.url !== "string" || !["popup", "options", "panel", "newtab"].includes(sender.url.slice(chrome.runtime.getURL("").length, -5)) ||\n' +
         '        !sender.url.startsWith(chrome.runtime.getURL("")) || !sender.url.endsWith(".html")) { return false; }\n' +
-        '    studio_request(message.method, message.value).then(function (value) { respond({ value }); },\n' +
+        '    studio_request(message.method, message.value, message.operation).then(function (value) { respond({ value }); },\n' +
         '        function (error) { respond({ error: error.message }); });\n    return true;\n});\n';
     const client = 'async function studio_request(method, value) {\n' +
-        '    const reply = await chrome.runtime.sendMessage({ target: "studio-capability", method, value });\n' +
+        '    const request = { target: "studio-capability", method, value, operation: crypto.randomUUID() };\n' +
+        '    let reply;\n    try { reply = await chrome.runtime.sendMessage(request); } catch (error) { reply = await chrome.runtime.sendMessage(request); }\n' +
         '    if (!reply || reply.error) { throw new Error(reply ? reply.error : "Studio capability unavailable."); }\n' +
         '    return reply.value;\n}\n' + common;
     return { worker, client };
