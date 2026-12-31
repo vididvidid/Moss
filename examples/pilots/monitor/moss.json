@@ -1,0 +1,15 @@
+{
+    "version": 1,
+    "manifest": {
+        "manifest_version": 3,
+        "name": "Moss Local Monitor",
+        "version": "1.0.0",
+        "permissions": ["alarms", "storage"],
+        "host_permissions": ["http://127.0.0.1/*"]
+    },
+    "entries": [
+        {"role":"worker","source":"worker.js","output":"worker.js"},
+        {"role":"popup","source":"popup.html","output":"popup.html"},
+        {"role":"asset","source":"popup.js","output":"popup.js"}
+    ]
+}
