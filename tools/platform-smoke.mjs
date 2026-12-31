@@ -181,6 +181,129 @@ async function check_side_panel({ page, home, context, origin }) {
 }
 
 /*
+ * check_back_button(temp, origin, visits, root) -> a page Chrome kept for the back button works again when
+ * the person returns to it, and Chrome lists no error for Moss. A test cannot look inside such a
+ * page, so the page visits /alive itself; visits: addresses the server was asked for
+ */
+export async function check_back_button(temp, origin, visits, root = ROOT) {
+    // Test browsers switch that memory off; a person's Chrome has it on.
+    const kit = await open_moss(join(temp, 'back-profile'), true, root, ['--disable-back-forward-cache']);
+    kit.context.setDefaultTimeout(8000);
+    try {
+        const list = await kit.context.newPage();
+        const id = new URL(kit.home).hostname;
+        await list.goto('chrome://extensions/');
+        await list.evaluate(function (extension) {
+            return chrome.developerPrivate.updateExtensionConfiguration({ extensionId: extension, errorCollection: true });
+        }, id);
+        await kit.page.goto(kit.home);
+        const code = 'GM_addValueChangeListener("n", function () {});\nGM_registerMenuCommand("Hello", function () {});\n' +
+            'GM_setValue("n", 1);\nwindow.addEventListener("pageshow", function (event) { if (event.persisted) { setTimeout(async function () { fetch("/alive?" + await GM.getValue("n")); }, 900); } });\n' +
+            'document.body.dataset.ran = "yes";\n';
+        await put_scripts(kit.page, [['back', '// ==UserScript==\n// @name Back\n// @match http://127.0.0.1/*\n// @grant GM_setValue\n// @grant GM_registerMenuCommand\n// ==/UserScript==\n' + code]]);
+        const site = await kit.context.newPage();
+        await site.goto(origin + '/first');
+        await site.locator('body[data-ran]').waitFor();
+        await site.waitForTimeout(500);
+        await site.goto(origin + '/second');
+        await site.waitForTimeout(500);
+        await site.goBack({ waitUntil: 'commit' });
+        for (let i = 0; i < 40 && !visits.includes('/alive?1'); i++) {
+            await kit.page.waitForTimeout(100);
+        }
+        const alive = visits.includes('/alive?1');
+        const commands = await kit.page.evaluate(async function (url) {
+            for (const tab of await chrome.tabs.query({})) {
+                if (tab.url === url) {
+                    return (await chrome.runtime.sendMessage({ type: 'menu.list', tab_id: tab.id })).value.length;
+                }
+            }
+            return -1;
+        }, origin + '/first');
+        const errors = await list.evaluate(async function (extension) {
+            const info = await chrome.developerPrivate.getExtensionInfo(extension);
+            const out = [];
+            for (const error of info.runtimeErrors) {
+                out.push(error.message);
+            }
+            return out;
+        }, id);
+        assert.deepEqual({ errors, alive, commands }, { errors: [], alive: true, commands: 1 });
+    } finally {
+        await kit.context.close();
+    }
+}
+
+/*
+ * check_reports(temp, reports, origin) -> Moss asks first, shows what it sends, sends only that,
+ * and forgets it after a no
+ */
+async function check_reports(temp, reports, origin) {
+    const copy = join(temp, 'moss-reports');
+    await mkdir(copy);
+    for (const name of ['src', 'icons', 'manifest.json', 'news.json']) {
+        await cp(join(ROOT, name), join(copy, name), { recursive: true });
+    }
+    await writeFile(join(copy, 'src/lib/insights_target.js'), "export const TARGET = { address: '" + origin + "/batch/', key: 'test-key' };\n");
+    const kit = await open_moss(join(temp, 'reports-profile'), true, copy);
+    kit.context.setDefaultTimeout(8000);
+    const { page } = kit;
+    try {
+        await page.goto(kit.home);
+        const kept = function () { return page.evaluate(function () { return chrome.storage.local.get(['moss_insights', 'moss_problems', 'settings']); }); };
+        await page.locator('#improve-yes').waitFor();
+        await page.waitForTimeout(1500);
+        assert.equal((await kept()).moss_insights, undefined, 'nothing is counted before the answer');
+        if (process.env.MOSS_SHOTS) {
+            await mkdir(process.env.MOSS_SHOTS, { recursive: true });
+            await page.screenshot({ path: join(process.env.MOSS_SHOTS, 'reports-ask.png') });
+        }
+        await page.locator('#improve-yes').click();
+        await page.locator('#improve').waitFor({ state: 'hidden' });
+        // An error in Moss's own code: a page of Moss that asks its own module for something wrong.
+        await page.evaluate(function () {
+            void import(chrome.runtime.getURL('src/lib/insights.js')).then(function (module) { return module.events_of('secret words', null, null); });
+        });
+        await page.goto(kit.home + '#settings/about');
+        await page.locator('#moss-problems').getByText('Report', { exact: true }).waitFor();
+        await page.mouse.move(300, 300);
+        await page.waitForTimeout(2500);
+        await page.goto(kit.home + '#settings/general');
+        await page.reload();
+        await page.goto(kit.home + '#settings/about');
+        await page.locator('#waiting-report summary').click();
+        if (process.env.MOSS_SHOTS) {
+            await page.screenshot({ path: join(process.env.MOSS_SHOTS, 'reports-about.png') });
+        }
+        const shown = JSON.parse(await page.locator('#waiting-report pre').innerText());
+        assert.ok(shown[0].properties.seconds_settings > 0, JSON.stringify(shown));
+        // Make that day yesterday, then let the timed job run.
+        await page.evaluate(async function () {
+            const { moss_insights: saved } = await chrome.storage.local.get('moss_insights');
+            const name = new Date(Date.now() - 24 * 3600e3).toISOString().slice(0, 10);
+            await chrome.storage.local.set({ moss_insights: { tried_at: 0, days: { [name]: Object.values(saved.days)[0] } } });
+        });
+        await kit.worker.evaluate(async function () {
+            const alarm = (await chrome.alarms.getAll())[0];
+            chrome.alarms.onAlarm.dispatch(alarm);
+        });
+        for (let i = 0; i < 50 && reports.length === 0; i++) {
+            await page.waitForTimeout(100);
+        }
+        assert.equal(reports.length, 1, 'one report arrived');
+        assert.equal(/secret|example|http/.test(reports[0]), false, reports[0]);
+        assert.match(reports[0], /moss_error.*src\/lib\/insights\.js/);
+        await page.locator('[id="setting-insights.on"]').click();
+        await page.waitForTimeout(500);
+        const after = await kept();
+        assert.equal(after.moss_insights, undefined, 'a no deletes what was waiting');
+        assert.equal(after.settings['insights.on'], false);
+    } finally {
+        await kit.context.close();
+    }
+}
+
+/*
  * check_update(temp) -> Moss moves to a new version by itself, keeping what the person made
  */
 async function check_update(temp) {
@@ -220,7 +343,17 @@ async function check_update(temp) {
  */
 async function main() {
     const temp = await mkdtemp(join(tmpdir(), 'moss-platform-'));
-    const server = createServer(function (request, response) {
+    const reports = [];
+    const visits = [];
+    const server = createServer(async function (request, response) {
+        visits.push(request.url);
+        if (request.url === '/batch/') {
+            let body = '';
+            for await (const chunk of request) {
+                body += chunk;
+            }
+            reports.push(body);
+        }
         response.writeHead(200, { 'content-type': 'text/html' }).end('<!doctype html><title>Site</title><main><h1>Site</h1></main>');
     });
     await new Promise(function (resolve) { server.listen(0, '127.0.0.1', resolve); });
@@ -249,7 +382,12 @@ async function main() {
     } finally {
         await kit.context.close();
     }
-    await run('Moss updates itself and keeps everything', function () { return check_update(temp); });
+    const origin = 'http://127.0.0.1:' + server.address().port;
+    await Promise.all([
+        run('Moss updates itself and keeps everything', function () { return check_update(temp); }),
+        run('Going back to a page', function () { return check_back_button(temp, origin, visits); }),
+        run('Reports only after a yes', function () { return check_reports(temp, reports, origin); }),
+    ]);
     server.close();
     await rm(temp, { recursive: true, force: true, maxRetries: 5 });
     process.exitCode = failed ? 1 : 0;

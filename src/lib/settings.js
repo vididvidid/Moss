@@ -14,6 +14,7 @@
  * }
  */
 import { CHROME_PERMISSION, FEATURES } from '../shared/features.js';
+import { TARGET } from './insights_target.js';
 import { RUN_AT_VALUES, SANDBOXES } from './meta.js';
 import { EVERY_OPTIONS } from './updater.js';
 
@@ -106,6 +107,9 @@ export const SETTINGS = [
     { section: 'Moss', key: 'news.on', label: 'Get news about Moss', type: 'checkbox', default: true,
         help: 'Reads one public file from GitHub twice a day. Nothing about you is sent.' },
     { section: 'Moss', key: 'news.notify', label: 'Notify me about important news', type: 'checkbox', default: true },
+    // Only offered when reports have somewhere to go.
+    ...(TARGET.key === '' ? [] : [{ section: 'Moss', key: 'insights.on', label: 'Help improve Moss', type: 'checkbox', default: false,
+        help: 'Once a day, sends errors in Moss and how much each Moss screen is used. Never websites, extensions or anything you type. Off deletes what was not sent yet.' }]),
     { section: 'Updates', key: 'update.auto_by_default', label: 'Update new imports automatically', type: 'checkbox', default: true },
     { section: 'Updates', key: 'update.every', label: 'Default update check', type: 'select', options: EVERY_OPTIONS, default: 360,
         help: 'Each extension can pick its own under Advanced in Studio.' },
@@ -166,7 +170,7 @@ export const SETTINGS_PAGES = [
         { id: 'running', title: 'Running', icon: 'play', color: '#5e6756', sections: ['Running'] },
     ] },
     { title: '', items: [
-        { id: 'about', title: 'About Moss', icon: 'info', color: '#5e6756', sections: ['Moss'], extra: 'about', words: 'version update news diagnostics reset report' },
+        { id: 'about', title: 'About Moss', icon: 'info', color: '#5e6756', sections: ['Moss'], extra: 'about', words: 'version update news diagnostics reset report error problem privacy improve' },
     ] },
 ];
 

@@ -37,6 +37,7 @@ import { load_text, sources_create } from './lib/sources.js';
 import { load_modules, load_moss_enabled, load_scripts, load_settings_raw, load_updates, new_id, put_script, record_update, tokens_for } from './lib/store.js';
 import { load_studio_apps } from './lib/studio-moss.js';
 import { check_moss_update, restart_now, restart_when_quiet, update_done, update_waiting } from './lib/moss_update.js';
+import { forget_insights, insights_on, note_problem, note_use, problem_from, send_insights } from './lib/insights.js';
 import { load_news, refresh_news, start_news } from './lib/news.js';
 import { apply_update, check_for_update, effective_source } from './lib/updater.js';
 import { FEATURES } from './shared/features.js';
@@ -807,7 +808,28 @@ chrome.alarms.onAlarm.addListener(function (alarm) {
     }
 });
 
-// ---------- Moss itself: its updates and news ----------
+// ---------- Moss itself: its errors, updates and news ----------
+
+/*
+ * keep_problem(problem) — an error in Moss's own code, from here or one of its pages
+ */
+async function keep_problem(problem) {
+    if (problem !== null) {
+        await note_problem(problem, await load_settings_raw());
+    }
+    return true;
+}
+self.addEventListener('error', function (event) {
+    void keep_problem(problem_from(event.error, chrome.runtime.getManifest().version));
+});
+self.addEventListener('unhandledrejection', function (event) {
+    void keep_problem(problem_from(event.reason, chrome.runtime.getManifest().version));
+});
+chrome.storage.onChanged.addListener(function (changes, area) {
+    if (area === 'local' && changes.settings && insights_on(changes.settings.oldValue || {}) && !insights_on(changes.settings.newValue || {})) {
+        void forget_insights();
+    }
+});
 
 /*
  * in_use() -> true while extensions on open websites are connected to Moss
@@ -838,10 +860,14 @@ async function read_feed(force) {
 }
 
 /*
- * tend_moss() — now and then: read the news, and move to a waiting version when nobody is busy
+ * tend_moss() — now and then: send yesterday's report if the person agreed to that, read the news, and move to a waiting version when nobody is busy
  */
 async function tend_moss() {
     try {
+        await send_insights({
+            settings: await load_settings_raw(),
+            about: { version: chrome.runtime.getManifest().version, chrome: Number((navigator.userAgent.match(/Chrome\/(\d+)/) || [0, 0])[1]) },
+        });
         await read_feed(false);
         if (resolve_settings(await load_settings_raw())['moss.auto_update']) {
             await restart_when_quiet(in_use());
@@ -1028,6 +1054,13 @@ const HANDLERS = {
         return check_moss_update((await load_news()).items);
     },
     'moss.restart': restart_now,
+    'moss.problem': function (msg) {
+        return keep_problem(msg.problem);
+    },
+    'moss.use': async function (msg) {
+        await note_use(msg.part, await load_settings_raw());
+        return true;
+    },
     'runner.scripts': runner_scripts,
     'studio.open': async function (msg) {
         const url = chrome.runtime.getURL('src/studio/live.html?app=' + encodeURIComponent(msg.app_id || ''));

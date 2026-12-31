@@ -8,6 +8,7 @@ import { resolve_settings, SETTINGS, SETTINGS_PAGES } from '../lib/settings.js';
 import * as store from '../lib/store.js';
 import { $, app, apply_appearance, h, hooks, schema_input, toast, value_or } from '../workspace/common.js';
 import { download_diagnostics, export_backup, export_scripts_zip, open_backup_picker } from './backup.js';
+import { render_improve } from './improve.js';
 import { install_split } from './split.js';
 
 let view = null;
@@ -15,12 +16,13 @@ let view = null;
 /*
  * save_setting(key, value) — store one global setting
  */
-async function save_setting(key, value) {
+export async function save_setting(key, value) {
     app.settings = Object.assign({}, app.settings);
     app.settings[key] = value;
     await store.save_settings(app.settings);
     apply_appearance();
     toast('Setting saved');
+    void render_improve();
 }
 
 /*
@@ -218,12 +220,14 @@ const EXTRAS = {
     },
     about: function () {
         void show_waiting();
+        void render_improve();
         return [h('p', { class: 'list-note' }, h('strong', null, 'Make the web yours.')), h('div', { class: 'list-card' },
             h('div', { class: 'list-row' }, h('span', { class: 'row-text' }, 'Moss version'), h('span', null, chrome.runtime.getManifest().version)),
             button('moss-check', 'Check for a new version', check_moss),
             button('diagnostics', 'Download a status report', download_diagnostics),
             button('settings-reset', 'Reset all settings', reset_settings, true)),
         h('p', { class: 'list-note', id: 'moss-state', role: 'status' }),
+        h('div', { id: 'moss-problems' }),
         h('p', { class: 'list-note' }, 'The report holds counts only. It leaves out code, names, addresses and error messages.')];
     },
 };

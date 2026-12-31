@@ -22,6 +22,9 @@ import { resolve_settings } from '../lib/settings.js';
 import { load_moss_enabled, load_scripts, load_settings_raw, save_moss_enabled } from '../lib/store.js';
 import { load_studio_apps } from '../lib/studio-moss.js';
 import { init_theme } from '../lib/theme.js';
+import { install_watch } from '../lib/watch.js';
+
+install_watch();
 
 const PAGE_ICONS = 16;   // four rows of four
 

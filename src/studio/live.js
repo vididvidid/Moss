@@ -6,6 +6,7 @@ import { render_preview_shell } from '../lib/preview-shell.js';
 import { install_ambient } from '../lib/ambient.js';
 import { install_motion } from '../lib/motion.js';
 import { init_theme } from '../lib/theme.js';
+import { install_watch } from '../lib/watch.js';
 import { compile_studio, parse_scope_patterns, PLACES, render_view, VIEW_CSS } from '../lib/studio.js';
 import { actions_for, PRIMARY_ACTION } from '../lib/studio-actions.js';
 import { append_entry } from '../lib/studio-collection.js';
@@ -16,6 +17,8 @@ import { load_looks, seed_for } from '../lib/extensions_list.js';
 import { png_icons } from '../lib/icon_png.js';
 import { zip } from '../lib/zip.js';
 import { answer_request } from './web_answers.js';
+
+install_watch();
 
 let current_app = null;
 let current_place = 'popup';

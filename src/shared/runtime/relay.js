@@ -23,13 +23,28 @@ function moss_relay(ctx) {
     function open() {
         port = chrome.runtime.connect({ name: 'moss:' + ctx.id + ':' + ctx.token });
         port.onMessage.addListener(emit);
-        port.onDisconnect.addListener(function () {
-            void chrome.runtime.lastError;
-            port = null;
-            emit({ disconnected: true });
-        });
+        port.onDisconnect.addListener(lost);
     }
 
+    /*
+     * lost() — the connection is gone; the page-mode script asks for a new one
+     */
+    function lost() {
+        void chrome.runtime.lastError;
+        port = null;
+        emit({ disconnected: true });
+    }
+
+    // Chrome closes the connection of a page it keeps for the back button.
+    if (globalThis.addEventListener) {
+        globalThis.addEventListener('pageshow', function (event) {
+            if (event.persisted && port !== null) {
+                port.onDisconnect.removeListener(lost);
+                port.disconnect();
+                lost();
+            }
+        });
+    }
     document.addEventListener(UP, function (event) {
         const msg = JSON.parse(event.detail);
         if (msg.hello) {

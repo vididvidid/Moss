@@ -10,6 +10,7 @@ import { follow_pointer, moss_face } from '../lib/moss_face.js';
 import { news_panel, watch_news } from '../lib/news_view.js';
 import * as store from '../lib/store.js';
 import { init_theme } from '../lib/theme.js';
+import { install_watch } from '../lib/watch.js';
 import { $, app, apply_appearance, debounce, h, hooks, load_all, load_status, MODULE_NAME_RE, toast } from '../workspace/common.js';
 import { resolve_settings } from '../lib/settings.js';
 import { watch_local_files } from '../workspace/local_watch.js';
@@ -17,8 +18,9 @@ import { import_backup, save_selection } from './backup.js';
 import { install_discover } from './discover.js';
 import { install_guide } from './guide.js';
 import { import_files, import_picked, lookup, open_import } from './import.js';
+import { ask_once, render_improve } from './improve.js';
 import { install_library, render_library } from './library.js';
-import { install_settings } from './settings_view.js';
+import { install_settings, save_setting } from './settings_view.js';
 
 const views = {};
 
@@ -68,6 +70,9 @@ function on_storage_change(changes, area) {
     }
     if (area !== 'local') {
         return;
+    }
+    if (changes.moss_problems) {
+        void render_improve();
     }
     if (changes.moss_enabled) {
         app.enabled = changes.moss_enabled.newValue !== false;
@@ -222,6 +227,7 @@ async function main() {
     await render_library();
     show_view();
     setInterval(watch_local_files, 1500);
+    void ask_once(save_setting);
     if (params.has('install')) {
         // Opened by the service worker for a userscript link.
         open_import();
@@ -237,4 +243,5 @@ async function main() {
     }
 }
 
+install_watch();
 main();

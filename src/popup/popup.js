@@ -4,10 +4,13 @@ import { install_ambient } from '../lib/ambient.js';
 import { app_icon, icon_url } from '../lib/app_icon.js';
 import { glyph, mount_wordmark } from '../lib/glyphs.js';
 import { init_theme } from '../lib/theme.js';
+import { install_watch } from '../lib/watch.js';
 import { request_permissions_for } from '../lib/permissions.js';
 import { resolve_settings } from '../lib/settings.js';
 import * as store from '../lib/store.js';
 import { arrange, inventory, page_slice, site_recipe } from './library.js';
+
+install_watch();
 
 const screen_area = document.getElementById('screen');
 const notice = document.getElementById('notice');

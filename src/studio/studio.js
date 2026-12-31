@@ -30,10 +30,13 @@ import { PLACEMENT_META, render_preview_shell } from '../lib/preview-shell.js';
 import { install_ambient } from '../lib/ambient.js';
 import { install_motion } from '../lib/motion.js';
 import { init_theme } from '../lib/theme.js';
+import { install_watch } from '../lib/watch.js';
 import { with_icons } from '../lib/app_icon.js';
 import { load_looks, seed_for } from '../lib/extensions_list.js';
 import { png_icons } from '../lib/icon_png.js';
 import { zip } from '../lib/zip.js';
+
+install_watch();
 
 const GROUP_STORAGE = 'moss-studio-groups';
 const selected_parts = new Set();

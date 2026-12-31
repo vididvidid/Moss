@@ -80,5 +80,19 @@
         });
     }
 
+    // Chrome closes the connection of a page it keeps for the back button. Open it again
+    // when the person comes back to that page.
+    if (globalThis.addEventListener) {
+        globalThis.addEventListener('pageshow', function (event) {
+            if (event.persisted && port !== null) {
+                const old = port;
+                port.onDisconnect.removeListener(on_disconnect);
+                retries = 0;
+                on_disconnect();
+                old.disconnect();
+            }
+        });
+    }
+
     rt.transport = { call: call };
 })();

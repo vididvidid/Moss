@@ -92,6 +92,8 @@
                 });
             });
             port.onDisconnect.addListener(function () {
+                // Reading it tells Chrome this is expected: the page closed, or is kept for the back button.
+                void (globalThis.chrome && chrome.runtime && chrome.runtime.lastError);
                 detach(conn);
             });
             return conn;

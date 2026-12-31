@@ -15,6 +15,7 @@ import * as store from '../lib/store.js';
 import { install_ambient } from '../lib/ambient.js';
 import { install_motion } from '../lib/motion.js';
 import { init_theme } from '../lib/theme.js';
+import { install_watch } from '../lib/watch.js';
 import { effective_source } from '../lib/updater.js';
 import { BUILTIN_MODULES } from '../shared/features.js';
 import { COMMANDS, event_key, keymap, trim_trailing } from '../dashboard/editor_keys.js';
@@ -34,6 +35,8 @@ import { render_basics, wire_basics } from './script_basics.js';
 import { clear_values, render_bundle, render_values, save_values } from './script_bundle.js';
 import { open_export, wire_export } from './script_export.js';
 import { render_options, source_box, update_from_source } from './script_options.js';
+
+install_watch();
 
 // Commands that don't change the text, so they also work on read-only built-in modules.
 const READ_ONLY_COMMANDS = ['find', 'find_next', 'find_previous', 'jump_to_line', 'matching_bracket', 'save'];

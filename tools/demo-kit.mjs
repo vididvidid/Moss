@@ -138,9 +138,9 @@ async function allow_user_scripts(context, id) {
  * open_moss(profile, needs_scripts, root = ROOT) -> { context, page, home, worker, problems } with Moss installed;
  * problems collects errors thrown by Moss's own pages
  */
-export async function open_moss(profile, needs_scripts, root = ROOT) {
+export async function open_moss(profile, needs_scripts, root = ROOT, without = []) {
     const context = await chromium.launchPersistentContext(profile, {
-        executablePath: process.env.MOSS_CHROMIUM, channel: process.env.MOSS_CHROMIUM ? undefined : 'chromium', headless: false, viewport: VIDEO ? null : SIZE,
+        executablePath: process.env.MOSS_CHROMIUM, channel: process.env.MOSS_CHROMIUM ? undefined : 'chromium', headless: false, viewport: VIDEO ? null : SIZE, ignoreDefaultArgs: without,
         args: [...(VIDEO ? ['--window-position=0,0', '--window-size=1280,900'] : []), '--load-extension=' + root, '--disable-extensions-except=' + root],
     });
     const worker = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');

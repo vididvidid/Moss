@@ -41,7 +41,7 @@ const SOURCES = {
  */
 async function store_files(root) {
     const files = [];
-    for (const path of ['manifest.json', 'news.json', 'LICENSE']) {
+    for (const path of ['manifest.json', 'news.json', 'personal/recipe.js', 'personal/target.js', 'LICENSE']) {
         const content = await readFile(join(root, path), 'utf8').catch(function (error) {
             if (path === 'LICENSE' && error.code === 'ENOENT') {
                 return null;
