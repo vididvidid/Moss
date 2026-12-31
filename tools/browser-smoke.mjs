@@ -124,7 +124,7 @@ async function smoke_studio(temp, origin) {
         const dashboard = await context.newPage();
         await dashboard.goto(new URL('dashboard/index.html', worker.url()).href);
         const started = Date.now();
-        await dashboard.getByRole('link', { name: '+ Extension' }).click();
+        await dashboard.getByRole('link', { name: 'Open Studio' }).click();
         await dashboard.getByRole('button', { name: 'Count words' }).click();
         await dashboard.getByText('2 words', { exact: true }).waitFor({ timeout: 5000 });
         console.log('First fresh Studio preview in automation: ' + (Date.now() - started) + ' ms.');

@@ -15,6 +15,7 @@
  *     local: { [id]: { modified, error } };   scripts linked to a file on this computer
  * }
  */
+import { glyph } from '../lib/glyphs.js';
 import { build, plan, slugify } from '../lib/bundler.js';
 import { export_extension } from '../lib/exporter.js';
 import { format_js } from '../lib/js_format.js';
@@ -317,6 +318,7 @@ function script_leaf(s) {
     const sync_errors = app.status.sync_status ? app.status.sync_status.errors || {} : {};
     const mode = mode_of(s, s.meta);
     return h('div', {
+        tabindex: '0', role: 'button',
         class: `leaf${is_selected('script', s.id) ? ' selected' : ''}`,
         title: s.meta.description,
         on_click: function () {
@@ -334,7 +336,7 @@ function script_leaf(s) {
     /^(https:|data:image\/)/.test(s.meta.icon) ? h('img', { class: 'icon', src: s.meta.icon, alt: '', referrerpolicy: 'no-referrer' }) : null,
     h('span', { class: 'label' }, s.meta.name || '(unnamed)'),
     sync_errors[s.id] ? h('span', { class: 'warn', title: sync_errors[s.id] }, '⚠') : null,
-    h('span', { class: `chip ${mode}` }, mode));
+    h('span', { class: 'mode' }, mode));
 }
 
 /*
@@ -343,6 +345,7 @@ function script_leaf(s) {
 function module_leaf(kind, name) {
     const parts = name.split('/');
     return h('div', {
+        tabindex: '0', role: 'button',
         class: `leaf${is_selected(kind, name) ? ' selected' : ''}`,
         title: name,
         on_click: function () {
@@ -449,12 +452,16 @@ function render_tree() {
             return module_leaf('module', name);
         }));
     } else {
-        nodes.push(h('div', { class: 'empty' }, query === '' ? 'None yet — “+ Module”.' : 'No module matches.'));
+        nodes.push(h('div', { class: 'empty' }, query === '' ? 'No modules yet.' : 'No module matches.'));
     }
-    nodes.push(h('h3', null, 'Built-in modules'));
-    nodes.push(render_folder(folder_tree(builtins, module_folder), function (name) {
-        return module_leaf('builtin', name);
-    }));
+    if (builtins.length) {
+        const builtin = h('details', { class: 'builtins' }, h('summary', null, 'Built-in modules'),
+            render_folder(folder_tree(builtins, module_folder), function (name) {
+                return module_leaf('builtin', name);
+            }));
+        builtin.open = !!query || (app.sel && app.sel.kind === 'builtin') || !!document.querySelector('.builtins[open]');
+        nodes.push(builtin);
+    }
     const tree = $('tree');
     tree.replaceChildren();
     append_children(tree, nodes);
@@ -469,6 +476,7 @@ async function select(kind, id, force) {
     if (app.dirty && !force && !confirm('Discard unsaved changes?')) {
         return;
     }
+    $('browse').setAttribute('aria-expanded', 'false');
     app.sel = { kind: kind, id: id };
     app.dirty = false;
     $('dirty').hidden = true;
@@ -484,6 +492,7 @@ async function select(kind, id, force) {
     }
 
     $('empty').hidden = true;
+    $('editor-menu').open = false;
     $('item').hidden = false;
     $('code').value = code;
     $('code').readOnly = kind === 'builtin';
@@ -508,6 +517,7 @@ function render_toolbar() {
     const kind = app.sel.kind;
     const id = app.sel.id;
     const s = current();
+    $('editor-menu').hidden = kind === 'builtin';
     const name = $('item-name');
     if (kind === 'script') {
         const meta = parse_meta($('code').value).meta;
@@ -1932,11 +1942,13 @@ function render_settings() {
             const input = schema_input(def, app.settings[def.key], function (value) {
                 save_setting(def.key, value_or(value, def.default));
             });
-            rows.push(h('label', null, def.label), h('div', null, input, def.help ? h('div', { class: 'hint' }, def.help) : null));
+            input.id = 'setting-' + def.key;
+            rows.push(h('label', { for: input.id }, def.label), h('div', null, input, def.help ? h('div', { class: 'hint' }, def.help) : null));
         }
         nodes.push(h('section', { class: 'settings-section' }, h('h2', null, name), h('div', { class: 'form-grid' }, rows)));
     }
     $('settings').replaceChildren(...nodes);
+    filter_settings();
 }
 
 /*
@@ -2316,6 +2328,7 @@ function wire() {
         const view = button.dataset.view;
         for (const b of document.querySelectorAll('.views button')) {
             b.classList.toggle('active', b.dataset.view === view);
+            b.ariaPressed = String(b.dataset.view === view);
         }
         for (const v of document.querySelectorAll('.view')) {
             v.hidden = v.id !== `view-${view}`;
@@ -2369,6 +2382,42 @@ function wire() {
     $('delete').addEventListener('click', delete_selected);
     $('override').addEventListener('click', override_builtin);
     $('convert').addEventListener('click', convert_selected);
+    $('find-setting').addEventListener('input', filter_settings);
+    $('tree').addEventListener('keydown', function (event) {
+        if (event.target.classList.contains('leaf') && (event.key === 'Enter' || event.key === ' ')) {
+            event.preventDefault();
+            event.target.click();
+        }
+    });
+    $('browse').addEventListener('click', function () {
+        const button = $('browse');
+        button.setAttribute('aria-expanded', String(button.getAttribute('aria-expanded') !== 'true'));
+    });
+    $('home').addEventListener('click', function () {
+        $('browse').setAttribute('aria-expanded', 'false');
+        if (app.dirty && !confirm('Discard unsaved changes?')) {
+            return;
+        }
+        app.sel = null;
+        app.dirty = false;
+        $('item').hidden = true;
+        $('empty').hidden = false;
+        history.replaceState(null, '', location.pathname);
+        document.querySelector('[data-view=editor]').click();
+        render_tree();
+        show_recent();
+    });
+    document.addEventListener('click', function (event) {
+        if (!event.target.closest('#editor-menu summary')) {
+            $('editor-menu').open = false;
+        }
+    });
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && $('editor-menu').open) {
+            $('editor-menu').open = false;
+            $('editor-menu').querySelector('summary').focus();
+        }
+    });
     $('tree-search').addEventListener('input', debounce(render_tree, 120));
     $('moss-switch').addEventListener('change', async function () {
         app.enabled = $('moss-switch').checked;
@@ -2461,9 +2510,57 @@ function wire() {
 }
 
 /*
+ * filter_settings() — narrow the visible controls without replacing their values
+ */
+function filter_settings() {
+    const query = $('find-setting').value.trim().toLowerCase();
+    let count = 0;
+    for (const section of $('settings').children) {
+        const match = section.firstChild.textContent.toLowerCase().includes(query);
+        let hits = 0;
+        for (const label of section.querySelectorAll('.form-grid > label')) {
+            const field = label.nextElementSibling;
+            const text = label.textContent + ' ' + field.textContent + ' ' + label.htmlFor;
+            label.hidden = field.hidden = !match && !text.toLowerCase().includes(query);
+            if (!label.hidden) {
+                hits++;
+            }
+        }
+        section.hidden = !hits;
+        count += hits;
+    }
+    const extra = $('trash').closest('section');
+    extra.hidden = !extra.textContent.toLowerCase().includes(query);
+    $('no-settings').hidden = count > 0 || !extra.hidden;
+}
+
+/*
+ * show_recent() — label the direct link to the active local Studio project
+ */
+function show_recent() {
+    const recent = $('resume');
+    recent.hidden = true;
+    try {
+        const id = localStorage.getItem('moss-studio-active') || 'original';
+        const key = id === 'original' ? 'moss-studio-draft' : 'moss-studio-draft:' + id;
+        const project = JSON.parse(localStorage.getItem(key));
+        if (project && project.name) {
+            recent.textContent = 'Continue ' + project.name;
+            recent.hidden = false;
+        }
+    } catch (error) {
+        // Studio handles malformed drafts when the user opens the project.
+    }
+}
+
+/*
  * main() — load everything and open what the URL asks for
  */
 async function main() {
+    for (const item of document.querySelectorAll('[data-glyph]')) {
+        item.prepend(glyph(item.dataset.glyph));
+    }
+    show_recent();
     wire();
     await load_all();
     await load_status();

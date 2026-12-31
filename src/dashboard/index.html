@@ -4,51 +4,62 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Moss Dashboard</title>
-  <link rel="icon" href="../../icons/icon48.png">
+  <link rel="icon" href="../../icons/moss.svg">
   <link rel="stylesheet" href="../ui-tokens.css">
   <link rel="stylesheet" href="dashboard.css">
 </head>
 <body>
   <header class="top">
-    <div class="brand"><img src="../../icons/icon48.png" alt="" width="22" height="22"> Moss</div>
-    <nav class="views" role="tablist">
-      <button data-view="editor" class="active">Scripts</button>
-      <button data-view="settings">Settings</button>
-      <button data-view="docs">Docs</button>
+    <button class="brand" id="home" aria-label="Moss home"><img src="../../icons/moss.svg" alt="" width="32" height="32">Moss</button>
+    <nav class="views segments" aria-label="Dashboard">
+      <button data-view="editor" class="active" aria-pressed="true">Library</button>
+      <button data-view="settings" aria-pressed="false">Settings</button>
+      <button data-view="docs" aria-pressed="false">Guide</button>
     </nav>
-    <span class="spacer"></span>
-    <label class="enabled" title="Switch every script on or off at once. Each script keeps its own Enabled switch.">
-      <input type="checkbox" class="switch" id="moss-switch"> <span id="moss-switch-label">Moss is on</span></label>
-    <button class="btn" id="new-script">+ Script</button>
-    <a class="btn" href="../studio/index.html">+ Extension</a>
-    <button class="btn" id="new-module">+ Module</button>
-    <button class="btn" id="import">Import…</button>
+    <label class="enabled" title="Switch all scripts on or off. Individual settings are preserved.">
+      <span id="moss-switch-label">Moss is on</span> <input type="checkbox" class="switch" id="moss-switch"></label>
     <input type="file" id="import-file" accept=".js,.user.js,.moss,text/javascript" multiple hidden>
   </header>
 
   <div id="off-banner" class="banner" hidden>
-    <strong>Moss is switched off.</strong>
-    No script runs on any page or in the background until you switch it back on
-    (the switch at the top right, or in the toolbar popup). Each script keeps its own Enabled setting.
+    <strong>All scripts are paused.</strong> Their individual settings are saved.
   </div>
-
   <div id="banner" class="banner" hidden>
-    <strong>User scripts are switched off.</strong>
-    Chrome only runs user scripts when you allow it: open Moss's extension details and turn on
-    <em>Allow User Scripts</em> (on Chrome before 138, turn on <em>Developer mode</em> instead).
-    <button class="btn" id="fix">Open extension details</button>
+    <span>To run scripts on pages, turn on <strong>Allow User Scripts</strong> in Chrome. You can still build extensions.</span>
+    <button class="btn ghost" id="fix">Open extension details</button>
   </div>
 
   <main id="view-editor" class="view">
-    <aside class="tree">
-      <input type="search" id="tree-search" class="tree-search" placeholder="Search scripts and modules…" spellcheck="false" aria-label="Search">
+    <button class="btn" id="browse" aria-expanded="false" aria-controls="library" data-glyph="folder">Scripts and modules</button>
+    <aside class="tree" id="library">
+      <div class="side-actions">
+        <button class="btn" id="new-script" data-glyph="plus">New script</button>
+        <button class="btn" id="import" data-glyph="import">Import</button>
+      </div>
+      <input type="search" id="tree-search" class="tree-search" placeholder="Search library" spellcheck="false" aria-label="Search">
       <div id="tree"></div>
+      <button class="btn ghost" id="new-module" data-glyph="plus">New module</button>
     </aside>
     <section class="work" id="work">
       <div class="empty-state" id="empty">
-        <h2>Pick a script or module</h2>
-        <p>…or start a new one. Scripts live on the left, grouped by their <code>@folder</code>.
-          Modules are shared code that any script can pull in with <code>// @use name as alias</code>.</p>
+        <h1>Build an extension</h1>
+        <p>Start with a working example. Change what it does in Studio.</p>
+        <div class="starters">
+          <a href="../studio/index.html?starter=popup">
+            <span class="sample counter" aria-hidden="true"><span><b>Word counter</b><i></i><em>Count words</em></span></span>
+            <b>Count words</b><small>Toolbar popup</small>
+          </a>
+          <a href="../studio/index.html?starter=collector">
+            <span class="sample collector" aria-hidden="true"><span><i></i><i></i><i></i><i></i></span><em data-glyph="save">Save selection</em></span>
+            <b>Save a quote</b><small>Right-click menu</small>
+          </a>
+          <a href="../studio/index.html?starter=recorder">
+            <span class="sample recorder" aria-hidden="true"><span><i></i><i></i><em data-glyph="record"></em></span></span>
+            <b>Record clicks</b><small>On the page</small>
+          </a>
+        </div>
+        <a class="btn primary" id="open-studio" href="../studio/index.html">Open Studio</a>
+        <div id="resume" hidden></div>
       </div>
       <div id="item" hidden>
         <div class="toolbar">
@@ -59,11 +70,15 @@
           <span class="spacer"></span>
           <span id="dirty" class="dirty" hidden>Unsaved</span>
           <button class="btn" id="override" hidden>Override built-in</button>
-          <button class="btn" id="update" hidden title="Fetch the latest version from where this script was imported">↻ Update</button>
+          <details class="actions" id="editor-menu">
+            <summary aria-label="More actions" title="More actions" data-glyph="more"></summary>
+            <div><button class="btn" id="update" hidden title="Fetch the latest version from where this script was imported">↻ Update</button>
           <button class="btn" id="format" title="Auto-format the code (Alt+Shift+F)">Format</button>
           <button class="btn" id="convert" hidden></button>
           <button class="btn" id="download-file" hidden title="Save this script as a file">Download</button>
           <button class="btn danger" id="delete">Delete</button>
+            </div>
+          </details>
           <button class="btn" id="export" title="Build a standalone extension from this script">Export…</button>
           <button class="btn primary" id="save" title="Ctrl+S">Save</button>
         </div>
@@ -78,7 +93,7 @@
             <pre class="gutter" id="gutter" aria-hidden="true"></pre>
             <div class="code-area">
               <pre class="code-hl" aria-hidden="true"><code id="code-hl"></code></pre>
-              <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
+              <textarea aria-label="Script editor" id="code" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
             </div>
           </div>
           <div class="problems" id="problems"></div>
@@ -98,10 +113,13 @@
   <main id="view-settings" class="view scroll" hidden>
     <div class="doc-page">
       <h1>Settings</h1>
-      <p class="hint">Changes save as you make them. Scripts are rebuilt automatically.</p>
-      <div class="row"><button class="btn" id="check-all">↻ Check all imported scripts for updates now</button>
+      <p class="hint">Changes are saved automatically.</p>
+      <div class="row"><button class="btn" id="check-all">Check for updates</button>
         <span id="check-all-result" class="hint"></span></div>
+      <input type="search" id="find-setting" placeholder="Search settings" aria-label="Search settings">
       <div id="settings"></div>
+      <p class="hint" id="no-settings" hidden>No matching settings. Try a different term.</p>
+      <section class="settings-section">
       <h2>Backup</h2>
       <p class="hint">Everything (scripts, modules, settings and stored values) as one JSON file.</p>
       <div class="row">
@@ -113,12 +131,15 @@
       </div>
       <h2>Trash</h2>
       <div id="trash"></div>
+      </section>
     </div>
   </main>
 
   <main id="view-docs" class="view scroll" hidden>
     <article class="doc-page docs">
-      <h1>Moss in five minutes</h1>
+      <h1>Using Moss</h1>
+      <p>Open Moss on any website to find its tools. Choose a tool to see its commands or pin it to the bottom. Use <strong>All extensions</strong> to search your Moss library.</p>
+      <p>Use <a href="../studio/index.html">Studio</a> to try an example, customize its controls and export a standalone extension. You can also import a script or write your own in the library.</p>
 
       <h2>A script</h2>
       <pre>// ==Moss==
@@ -232,8 +253,7 @@ toast('Comments hidden');</pre>
           <label>Name <input id="ex-name"></label>
           <label>Version <input id="ex-version"></label>
           <label>Description <textarea id="ex-description" rows="2"></textarea></label>
-          <h3>Features</h3>
-          <div id="ex-features"></div>
+          <details><summary>Customize features</summary><div id="ex-features"></div></details>
           <h3>Extras</h3>
           <label class="check"><input type="checkbox" id="ex-source"> Include the original script file and module sources</label>
           <label class="check"><input type="checkbox" id="ex-readme"> Include a README</label>
@@ -244,7 +264,7 @@ toast('Comments hidden');</pre>
           <h3>Files <span id="ex-size" class="hint"></span></h3>
           <ul id="ex-files" class="reasons"></ul>
           <div id="ex-manifest-wrap">
-            <h3>manifest.json</h3>
+            <h3>Manifest</h3>
             <textarea id="ex-manifest" class="json" rows="10" spellcheck="false"></textarea>
           </div>
         </div>
@@ -260,10 +280,9 @@ toast('Comments hidden');</pre>
   <dialog id="import-dialog">
     <form method="dialog" class="export import">
       <h2>Import scripts</h2>
-      <p class="hint">Paste a link to a GitHub file, folder or repository, a gist, or any <code>.user.js</code> or <code>.moss</code> URL.
-        Moss remembers where each script came from, so it can update it later.</p>
+      <p class="hint">Paste a GitHub, gist or script link, or choose files from your computer.</p>
       <div class="row nowrap">
-        <input id="im-url" placeholder="https://github.com/you/repo  ·  …/blob/main/script.js  ·  gist link" spellcheck="false" autocomplete="off">
+        <input id="im-url" aria-label="Script link" placeholder="https://github.com/…" spellcheck="false" autocomplete="off">
         <button class="btn primary" id="im-lookup" value="lookup">Look up</button>
       </div>
       <div id="im-results"></div>
@@ -273,7 +292,7 @@ toast('Comments hidden');</pre>
       </div>
       <p id="im-error" class="error"></p>
       <div class="row end">
-        <button class="btn ghost" id="im-file" value="file">From a file on this computer…</button>
+        <button class="btn ghost" id="im-file" value="file">Choose files…</button>
         <span class="spacer"></span>
         <button class="btn" value="cancel">Cancel</button>
         <button class="btn primary" id="im-go" value="import" disabled>Import</button>
