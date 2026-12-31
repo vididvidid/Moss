@@ -6,6 +6,7 @@ import { COMPONENTS, make_block, PARTS } from '../lib/studio-components.js';
 import { CAPABILITIES } from '../lib/studio-capabilities.js';
 import { mount_recorder } from '../lib/studio-recorder.js';
 import { TEMPLATES, template_source } from '../lib/studio-templates.js';
+import { append_entry } from '../lib/studio-collection.js';
 import { read_recipe } from '../../personal/recipe.js';
 import { glyph } from '../lib/glyphs.js';
 import { zip } from '../lib/zip.js';
@@ -18,6 +19,7 @@ const selected_parts = new Set();
 const LAYOUT_STORAGE = 'moss-studio-layouts';
 const LAYOUT_FIELDS = ['layout', 'flow', 'theme', 'colors', 'field_label', 'field_type', 'choices'];
 const FIELDS = ['name', 'sample', 'label', 'field_label', 'field_type', 'theme', 'colors', 'flow', 'scope', 'image_url', 'shortcut_key', 'native_host', 'external_origin'];
+const preview_collections = new Map();
 const undo = [];
 const redo = [];
 let project_id = 'original';
@@ -43,6 +45,8 @@ function status(message) {
  * run_sample(code, input, check) -> result from the restricted runner
  */
 function run_sample(code, input, check = false) {
+    const project = project_id;
+    const entries = preview_collections.get(project) || [];
     return new Promise(function (resolve, reject) {
         const channel = new MessageChannel();
         const timer = setTimeout(function () {
@@ -53,13 +57,29 @@ function run_sample(code, input, check = false) {
             clearTimeout(timer);
             channel.port1.close();
             if (event.data.ok) {
+                if (!check && Array.isArray(event.data.entries)) {
+                    if (project !== project_id || entries !== (preview_collections.get(project) || entries)) {
+                        reject(new Error('The preview changed. Try again.'));
+                        return;
+                    }
+                    let next = [];
+                    try {
+                        for (const value of event.data.entries.slice().reverse()) {
+                            next = append_entry(next, value);
+                        }
+                    } catch (error) {
+                        reject(error);
+                        return;
+                    }
+                    preview_collections.set(project, next);
+                }
                 resolve(event.data.result);
             } else {
                 reject(new Error(event.data.result));
             }
         };
         document.querySelector('iframe').contentWindow.postMessage(
-            { kind: 'moss-studio-action', code, input, check, capabilities: draft.capabilities }, '*', [channel.port2],
+            { kind: 'moss-studio-action', code, input, check, entries, append: append_entry.toString(), capabilities: draft.capabilities }, '*', [channel.port2],
         );
     });
 }
@@ -194,6 +214,7 @@ function edit(patch, sync, refresh_preview) {
  */
 function refresh(refresh_preview = true) {
     const recorder = draft.kind === 'recorder';
+    by_id('preview-collection').hidden = !draft.capabilities.includes('collection');
     by_id('automation').hidden = !recorder;
     by_id('appearance').hidden = recorder;
     const labels = [];
@@ -982,6 +1003,17 @@ function start() {
             status('Clipboard access was unavailable.');
         }
     });
+    by_id('reset-preview').onclick = function () {
+        preview_collections.set(project_id, []);
+        render_preview();
+        status('Preview collection cleared.');
+    };
+    by_id('undo-preview').onclick = function () {
+        const entries = preview_collections.get(project_id) || [];
+        preview_collections.set(project_id, entries.slice(1));
+        render_preview();
+        status(entries.length ? 'Last preview selection removed.' : 'No preview selections.');
+    };
     by_id('preview-place').addEventListener('change', render_preview);
     by_id('undo').addEventListener('click', function () {
         if (undo.length) {

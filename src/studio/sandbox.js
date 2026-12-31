@@ -3,29 +3,32 @@
 /*
  * worker_main(run) -> evaluate a single bounded action in a worker
  */
-function worker_main(run) {
+function worker_main(run, append_entry) {
     'use strict';
     self.onmessage = async function (event) {
         const send = self.postMessage.bind(self);
         try {
+            let entries = event.data.entries;
             const capabilities = event.data.capabilities || [];
             const studio = Object.freeze({
                 entries: async function () {
                     if (!capabilities.includes('collection')) {
                         throw new Error('Enable Local collection in Studio.');
                     }
-                    return ['Sample selection'];
+                    return entries.slice();
                 },
-                append: async function () {
+                append: async function (text) {
                     if (!capabilities.includes('collection')) {
                         throw new Error('Enable Local collection in Studio.');
                     }
-                    return 1;
+                    entries = append_entry(entries, text);
+                    return entries.length;
                 },
                 clear: async function () {
                     if (!capabilities.includes('collection')) {
                         throw new Error('Enable Local collection in Studio.');
                     }
+                    entries = [];
                     return true;
                 },
                 title: async function () {
@@ -49,7 +52,7 @@ function worker_main(run) {
             if (result.length > 10000) {
                 throw new Error('Result exceeds 10,000 characters.');
             }
-            send({ ok: true, result });
+            send({ ok: true, result, entries });
         } catch (error) {
             send({ ok: false, result: String(error.message || error).slice(0, 1000) });
         }
@@ -67,7 +70,7 @@ window.addEventListener('message', function (event) {
         return;
     }
     const code = "'use strict';\nconst authored_action = async function (input, studio) {\n" +
-        event.data.code + '\n};\n(' + worker_main.toString() + ')(authored_action);';
+        event.data.code + '\n};\n(' + worker_main.toString() + ')(authored_action, ' + event.data.append + ');';
     const url = URL.createObjectURL(new Blob([code], { type: 'application/javascript' }));
     const worker = new Worker(url);
     URL.revokeObjectURL(url);
@@ -94,5 +97,5 @@ window.addEventListener('message', function (event) {
         const result = error.lineno ? 'Action line ' + line + ': ' + error.message : 'Unable to start the action runner.';
         finish({ ok: false, result });
     };
-    worker.postMessage({ input: event.data.input, capabilities: event.data.capabilities, check: event.data.check });
+    worker.postMessage({ input: event.data.input, entries: event.data.entries, capabilities: event.data.capabilities, check: event.data.check });
 });
