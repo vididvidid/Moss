@@ -26,12 +26,7 @@ async function pending_save() {
     button.textContent = 'Remember on this site';
     status.textContent = 'Allow Moss to hide this section on ' + pending.origin + ' when you return.';
     button.onclick = async function () {
-        const granted = await chrome.permissions.request({ origins: [pending.origin + '/*'] });
-        if (!granted) {
-            status.textContent = 'Access declined. The change lasts until reload.';
-            return;
-        }
-        const reply = await chrome.runtime.sendMessage({ type: 'save', tabId: tab.id });
+        const reply = await chrome.runtime.sendMessage({ type: 'save', tabId: tab.id, origin: pending.origin });
         status.textContent = reply.ok ? 'Saved for this site.' : reply.message;
         button.disabled = reply.ok;
     };

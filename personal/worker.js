@@ -42,11 +42,15 @@ chrome.runtime.onMessage.addListener(function (message, sender, respond) {
         return true;
     }
     if (message.type === 'save' && sender.url === chrome.runtime.getURL('popup.html')) {
+        const request = chrome.permissions.request({ origins: [message.origin + '/*'] });
         const key = 'pending:' + message.tabId;
         chrome.storage.session.get(key).then(async function (data) {
+            if (!await request) {
+                throw new Error('Access declined. This change lasts until reload.');
+            }
             const pending = data[key];
             const tab = await chrome.tabs.get(message.tabId);
-            if (!pending || new URL(tab.url).origin !== pending.origin) {
+            if (!pending || pending.origin !== message.origin || new URL(tab.url).origin !== pending.origin) {
                 throw new Error('The page changed.');
             }
             await chrome.scripting.executeScript({ target: { tabId: tab.id, documentIds: [pending.documentId] }, func: function () { return true; } });
@@ -60,3 +64,27 @@ chrome.runtime.onMessage.addListener(function (message, sender, respond) {
         return true;
     }
 });
+
+/*
+ * restore() -> re-register saved sites after browser startup or extension reload
+ */
+async function restore() {
+    const data = await chrome.storage.local.get(null);
+    for (const key of Object.keys(data)) {
+        if (!key.startsWith('rules:https://')) {
+            continue;
+        }
+        const site = new URL(key.slice(6));
+        const pattern = site.origin + '/*';
+        const id = 'site-' + site.hostname;
+        if (await chrome.permissions.contains({ origins: [pattern] })) {
+            const registered = await chrome.scripting.getRegisteredContentScripts({ ids: [id] });
+            if (!registered.length) {
+                await chrome.scripting.registerContentScripts([{ id, matches: [pattern], js: ['rules.js'] }]);
+            }
+        }
+    }
+}
+
+chrome.runtime.onStartup.addListener(restore);
+chrome.runtime.onInstalled.addListener(restore);
