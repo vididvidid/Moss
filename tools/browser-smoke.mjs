@@ -901,7 +901,9 @@ async function smoke_recorder(temp, origin) {
          * press(name) -> reach the named recorder control by Tab and activate it
          */
         async function press(name) {
-            for (let attempt = 0; attempt < 100; attempt++) {
+            // A control can be off until the last playback has ended, so keep going for a while.
+            const until = Date.now() + 20e3;
+            while (Date.now() < until) {
                 await page.keyboard.press('Tab');
                 const label = await recorder_eval(cdp, 'function () { return this.activeElement && this.activeElement.textContent; }');
                 if (label === name) {

@@ -327,9 +327,11 @@ async function check_update(temp) {
         await writeFile(file, (await readFile(file, 'utf8')).replace(/"version": "[^"]+"/, '"version": "9.0.0"'));
         const old = JSON.parse(await readFile(join(ROOT, 'manifest.json'), 'utf8')).version;
         await kit.page.goto(kit.home + '#settings/about');
-        const opened = kit.context.waitForEvent('page', { timeout: 15e3 });
-        await kit.page.getByText('Restart Moss to get 9.0.0').click();
-        const page = await opened;
+        // The restart closes this page, sometimes before the click has returned. The new page is the proof.
+        const [page] = await Promise.all([
+            kit.context.waitForEvent('page', { timeout: 30e3 }),
+            kit.page.getByText('Restart Moss to get 9.0.0').click().catch(function () {}),
+        ]);
         await page.locator('#news-dialog').getByText('You have Moss 9.0.0').waitFor();
         const kept = await page.evaluate(function () { return chrome.storage.local.get(null); });
         assert.equal(kept.scripts.mine.enabled, true);
