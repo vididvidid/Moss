@@ -509,6 +509,20 @@ function render_components() {
             });
             row.append(field);
         }
+        if (!entry.singleton && layout.length < 24) {
+            const duplicate = document.createElement('button');
+            duplicate.textContent = 'Duplicate';
+            duplicate.setAttribute('aria-label', 'Duplicate ' + entry.label);
+            duplicate.onclick = function () {
+                const next = layout.slice();
+                const copy = { ...block, id: crypto.randomUUID() };
+                next.splice(i + 1, 0, copy);
+                edit({ layout: next });
+                list.children[i + 1].querySelector('button').focus();
+                status(entry.label + ' copied to position ' + (i + 2) + '.');
+            };
+            row.append(duplicate);
+        }
         for (const [direction, offset] of [['Move up', -1], ['Move down', 1], ['Remove', 0]]) {
             if ((offset === 0 && entry.required) ||
                 (offset !== 0 && (i + offset < 0 || i + offset >= layout.length))) {
@@ -527,7 +541,12 @@ function render_components() {
                 }
                 edit({ layout: next });
                 if (offset === 0) {
-                    by_id('add-text').focus();
+                    const neighbor = list.children[Math.min(i, list.children.length - 1)];
+                    neighbor.querySelector('button').focus();
+                    status(entry.label + ' removed.');
+                } else {
+                    list.children[i + offset].querySelector('button').focus();
+                    status(entry.label + ' moved to position ' + (i + offset + 1) + '.');
                 }
             });
             row.append(button);
