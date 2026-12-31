@@ -358,6 +358,14 @@ function refresh_actions() {
     const actions = actions_for(draft);
     const action = current_action();
     selected_action = action.id;
+    const sample = by_id('test-input');
+    if (sample.dataset.project !== project_id || sample.dataset.action !== action.id) {
+        sample.dataset.project = project_id;
+        sample.dataset.action = action.id;
+        sample.value = draft.kind === 'recorder' ? '{"step":1,"x":100,"y":100}' : draft.sample;
+        by_id('last-result').textContent = '';
+        by_id('test-result').textContent = '';
+    }
     const expected = by_id('task-expected');
     if (expected.dataset.action !== action.id || expected.dataset.code !== action.code) {
         expected.dataset.action = action.id;
@@ -885,11 +893,14 @@ function start() {
     by_id('test-action').addEventListener('click', async function () {
         try {
             const action = current_action();
-            const text = draft.kind === 'recorder' ? JSON.stringify({ step: 1, x: 100, y: 100 }) : draft.sample;
+            const text = by_id('test-input').value;
             const value = await run_sample(action.code, { text });
-            status(action.label + ' returned ' + value);
+            const expected = by_id('task-expected').value;
+            const comparison = expected ? (value === expected ? 'Matches expected result' : 'Expected ' + expected) : '';
+            by_id('test-result').textContent = comparison;
+            by_id('last-result').textContent = 'Last successful result · ' + value;
         } catch (error) {
-            status(error.message);
+            by_id('test-result').textContent = error.message;
         }
     });
     by_id('action').addEventListener('change', function (event) {

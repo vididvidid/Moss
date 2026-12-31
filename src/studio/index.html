@@ -132,7 +132,10 @@
 <label for="code">Action body</label>
 <p id="action-usage">Read <code>input.text</code> and return text, a number or a boolean.</p><p id="action-api"></p>
 <textarea id="code" rows="8" spellcheck="false"></textarea>
+<label>Test input<textarea id="test-input" rows="2" maxlength="4000"></textarea></label>
 <button id="test-action">Test action</button>
+<output id="test-result" aria-live="polite"></output>
+<p id="last-result"></p>
 <label>Expected result for the sample<input id="task-expected" maxlength="250" placeholder="Example · 2 words"></label>
 <button id="task">Copy action task</button>
 </details>
