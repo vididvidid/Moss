@@ -133,6 +133,16 @@ async function restore() {
     }
 }
 
+chrome.tabs.onRemoved.addListener(function (id) {
+    chrome.storage.session.remove('pending:' + id);
+});
+
+chrome.tabs.onUpdated.addListener(function (id, change) {
+    if (change.status === 'loading') {
+        chrome.storage.session.remove('pending:' + id);
+    }
+});
+
 chrome.runtime.onStartup.addListener(restore);
 chrome.runtime.onInstalled.addListener(restore);
 
