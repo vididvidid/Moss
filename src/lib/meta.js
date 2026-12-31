@@ -413,6 +413,13 @@ function rule_matches(rule, url) {
  * url_matches(meta, url, extra) -> true if the script runs on url
  */
 export function url_matches(meta, url, extra) {
+    return match_status(meta, url, extra) === 'included';
+}
+
+/*
+ * match_status(meta, url, extra) -> distinguish exclusions from unmatched sites
+ */
+export function match_status(meta, url, extra) {
     const filter = compile_filter(meta, extra);
     let included = false;
     for (const rule of filter.include) {
@@ -422,14 +429,14 @@ export function url_matches(meta, url, extra) {
         }
     }
     if (!included) {
-        return false;
+        return 'unmatched';
     }
     for (const rule of filter.exclude) {
         if (rule_matches(rule, url)) {
-            return false;
+            return 'excluded';
         }
     }
-    return true;
+    return 'included';
 }
 
 /*

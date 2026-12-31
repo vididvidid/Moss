@@ -1,7 +1,7 @@
 'use strict';
 
 import { with_blocked_pages } from '../lib/bundler.js';
-import { parse_meta, url_matches } from '../lib/meta.js';
+import { parse_meta, match_status } from '../lib/meta.js';
 
 const SYMBOLS = [
     [/focus|page tools/i, 'focus'], [/hide|block/i, 'hide'], [/clean|clear|fire/i, 'clean'],
@@ -41,7 +41,8 @@ export function inventory(stored, settings, url, commands) {
         const options = with_blocked_pages(script.options || {}, settings);
         const mode = options.sandbox || meta.sandbox;
         const global = mode === 'extension' && !meta.match.length && !meta.include.length && !(options.matches || []).length;
-        const here = global || (!!url && url_matches(meta, url, options));
+        const match = global ? 'included' : (url ? match_status(meta, url, options) : 'unmatched');
+        const here = match === 'included';
         const name = meta.name || 'Unnamed script';
         const folder = meta.folder || (mode === 'extension' ? 'Background' : 'Page tools');
         const actions = menus.get(script.id) || [];
@@ -51,7 +52,7 @@ export function inventory(stored, settings, url, commands) {
         }
         names.set(name, (names.get(name) || 0) + 1);
         entries.push({
-            id: script.id, name, folder, mode, here, script, actions, meta,
+            id: script.id, name, folder, mode, here, match, script, actions, meta,
             symbol: symbol(name), search: keywords.join(' ').toLowerCase(),
         });
     }

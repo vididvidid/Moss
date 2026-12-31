@@ -35,3 +35,15 @@ test('Reading starters are origin guarded, scoped and omit path and query', func
         assert.throws(function () { site_recipe(kind, 'chrome://extensions/'); });
     }
 });
+
+test('A site exclusion is distinct from a missing match and global tools remain available', function () {
+    const code = '// ==Moss==\n// name: Reader\n// match: https://study.example/*\n// exclude: https://study.example/private/*\n// ==/Moss==';
+    const scripts = {
+        reader: { id: 'reader', code, enabled: true },
+        global: { id: 'global', code: '// ==Moss==\n// name: Background\n// sandbox: extension\n// ==/Moss==', enabled: true },
+    };
+    const entries = inventory(scripts, resolve_settings({}), 'https://study.example/private/one', []);
+    assert.equal(entries[0].match, 'excluded');
+    assert.equal(entries[1].here, true);
+    assert.equal(inventory(scripts, resolve_settings({}), 'https://other.example/', [])[0].match, 'unmatched');
+});

@@ -261,6 +261,15 @@ function detail(entry) {
     const heading = element('div', 'heading');
     const text = element('div', '');
     let info = entry.here ? entry.folder : 'Unavailable on this page';
+    if (entry.match === 'excluded') {
+        info = 'Excluded by a site rule. Review Options in Moss.';
+    } else if (!entry.script.enabled) {
+        info = 'This tool is off.';
+    } else if (!enabled) {
+        info = 'Moss is paused. Resume all to use this tool.';
+    } else if (entry.mode !== 'extension' && state.user_scripts === false) {
+        info = 'Allow User Scripts in Chrome to use this tool.';
+    }
     if (entry.duplicate) {
         info += ' · ' + entry.id;
     }
