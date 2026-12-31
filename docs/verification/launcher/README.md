@@ -46,3 +46,9 @@ Resume kept Moss paused. Confirming Resume without reloading kept an unsaved
 fixture field intact. On the extension page, Create → Hide something explained
 that the action needs a website, and Back returned to the Create choices.
 The native popup fixture separately installs that recipe on a fixture site.
+
+In the native toolbar popup, Chrome's pointer input passed paging, favorite
+replacement, opening and closing tool cards, pause and resume, and creating
+and turning on the Hide comments starter. The fixture verified that comments
+were hidden after reload and article content remained visible. Search text was
+set by the harness. Two consecutive runs passed with Chrome for Testing 159.

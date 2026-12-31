@@ -146,25 +146,46 @@ async function smoke_launcher(temp, origin) {
         await site.goto(origin + '/article.html');
         await worker.evaluate(function () { return chrome.action.openPopup(); });
 
+        const cdp = await context.newCDPSession(site);
+        const targets = (await cdp.send('Target.getTargets')).targetInfos;
+        const native = targets.find(function (target) { return target.url.endsWith('/popup/popup.html'); });
+        assert.ok(native, 'Chrome should expose a native toolbar popup target');
+        const { sessionId } = await cdp.send('Target.attachToTarget', { targetId: native.targetId, flatten: false });
+        let message_id = 0;
+
         /*
-         * popup_click(selector, label) -> wait for a control in the real popup without changing the active tab
+         * popup_click(selector, label) -> send a pointer click to the real popup
          */
         async function popup_click(selector, label = '') {
-            await dashboard.waitForFunction(function ([selector, label]) {
+            const point = await dashboard.waitForFunction(function ([selector, label]) {
                 const panel = chrome.extension.getViews({ type: 'popup' })[0];
                 if (panel) {
                     for (const button of panel.document.querySelectorAll(selector)) {
                         if (!button.disabled && (!label || button.textContent === label)) {
-                            button.click();
-                            return true;
+                            button.scrollIntoView({ block: 'nearest' });
+                            const rect = button.getBoundingClientRect();
+                            return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
                         }
                     }
                 }
                 return false;
             }, [selector, label], { polling: 70, timeout: 5000 });
+            const bounds = await point.jsonValue();
+            await point.dispose();
+            for (const type of ['mousePressed', 'mouseReleased']) {
+                await cdp.send('Target.sendMessageToTarget', { sessionId, message: JSON.stringify({
+                    id: ++message_id,
+                    method: 'Input.dispatchMouseEvent',
+                    params: { ...bounds, type, button: 'left', clickCount: 1 },
+                }) });
+            }
         }
 
         await popup_click('[aria-label="Next page"]');
+        await dashboard.waitForFunction(function () {
+            const panel = chrome.extension.getViews({ type: 'popup' })[0];
+            return panel.document.querySelector('#tool-tool6');
+        });
         assert.deepEqual(await dashboard.evaluate(function () {
             const panel = chrome.extension.getViews({ type: 'popup' })[0];
             return [panel.document.querySelectorAll('.tile').length, panel.document.querySelectorAll('.dock .tile').length,
