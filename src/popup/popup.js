@@ -68,6 +68,7 @@ async function open_page(path) {
 async function current_tab() {
     const [current] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!tab || !current || tab.id !== current.id || current.url !== tab.url) {
+        await chrome.storage.session.set({ launcher_issue: 'stale_tab' });
         throw new Error('The tab changed. Reopen Moss on the page you want.');
     }
     return current;
@@ -219,6 +220,7 @@ async function pin(entry) {
 async function toggle(entry) {
     const on = !entry.script.enabled;
     if (on && (await request_permissions_for(entry.script.code)).length) {
+        await chrome.storage.session.set({ launcher_issue: 'permission_declined' });
         status('Access declined. This tool is still off.');
         return;
     }
@@ -250,6 +252,7 @@ async function run_action(item) {
         type: 'menu.run', conn: item.conn, id: item.id, tab_id: active.id, script_id: item.script_id, caption: item.caption,
     });
     if (!result || !result.ok || !result.value) {
+        await chrome.storage.session.set({ launcher_issue: 'unavailable_command' });
         throw new Error('This command is no longer available. Reopen Moss.');
     }
     window.close();

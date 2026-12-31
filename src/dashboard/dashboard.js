@@ -2505,7 +2505,9 @@ function wire() {
     $('diagnostics').addEventListener('click', async function () {
         await load_status();
         const sync = app.status.sync_status || {};
+        const issue = (await chrome.storage.session.get('launcher_issue')).launcher_issue;
         const report = {
+            last_launcher_issue: ['stale_tab', 'permission_declined', 'unavailable_command'].includes(issue) ? issue : 'none',
             version: 1,
             moss: chrome.runtime.getManifest().version,
             browser: (navigator.userAgent.match(/Chrome\/[0-9.]+/) || ['Unknown'])[0],
