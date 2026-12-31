@@ -12,14 +12,18 @@ value for recipients. Check this value before sharing an older draft.
 
 1. **Pick a starter.** This replaces the current draft and can be undone. Try a popup, side panel utility, selection collector,
    preferences, a new-tab page, a scheduled check, or a click recorder.
-2. Open **Where it appears** to select browser placements. One project can use
+2. Open **Where it appears** to select browser placements. Review the access changes and choose **Apply placements**. One project can use
    several. The preview selector shows what each placement will run.
 3. **Customize as needed.** Use **Components** to add pieces or reuse a saved
    layout. Open **Logic** to edit the function. It receives an object with
    `input.text` and can return text, a number, or a boolean. Add another
    action and assign it to a placement when the project needs different behavior.
-4. **Export.** Review **Browser access**, download the extension ZIP, extract
+4. Choose **Export**. Review **Browser access**, download the extension ZIP, extract
    it, and use **Load unpacked** at `chrome://extensions`.
+
+For updates, keep a copy of the previous unpacked folder. Extract the new build
+into the same location and select **Reload** on its Chrome extension card.
+Use **Earlier versions** under **Project files** to recover a local draft.
 
 The Studio editor works offline. Local projects save automatically. Select
 **New project** (+) to start another draft. Under **Project files** (…), choose **Open source** to edit a saved
