@@ -525,7 +525,7 @@ function side_panel_button() {
 /*
  * recorder_scope_test(pattern, page) -> match the recorder's primary scope
  */
-function recorder_scope_test(pattern, page) {
+export function recorder_scope_test(pattern, page) {
     const expected = /^([^:]+):\/\/([^/]+)(\/.*)$/.exec(pattern);
     if (!expected || expected[1] + ':' !== page.protocol) {
         return false;

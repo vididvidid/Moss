@@ -1,6 +1,6 @@
 'use strict';
 
-import { compile_studio, DEFAULT_LAYOUT, PLACEMENTS, PLACES, render_view, STARTER, studio_userscript, validate_studio, VIEW_CSS } from '../lib/studio.js';
+import { recorder_scope_test, compile_studio, DEFAULT_LAYOUT, PLACEMENTS, PLACES, render_view, STARTER, studio_userscript, validate_studio, VIEW_CSS } from '../lib/studio.js';
 import { actions_for, MAX_ACTIONS, PRIMARY_ACTION } from '../lib/studio-actions.js';
 import { COMPONENTS, make_block, PARTS } from '../lib/studio-components.js';
 import { CAPABILITIES } from '../lib/studio-capabilities.js';
@@ -593,6 +593,7 @@ function render_preview() {
     const preview = by_id('preview');
     preview.dataset.place = by_id('preview-place').value;
     preview.hidden = false;
+    by_id('preview-site').hidden = true;
     by_id('reopen-popup').hidden = true;
     by_id('preview-hint').textContent = draft.kind === 'recorder' ?
         'Try recording here. Install the extension to record on your site.' :
@@ -614,13 +615,21 @@ function render_preview() {
     const hints = {
         popup: 'Click outside the preview to close the popup. Reopen it to try again.',
         panel: 'The side panel stays open while you use the page.',
+        page: 'This panel appears only on pages matching ' + draft.scope + '.',
+        options: 'Try a preference here. It is shared across this project’s previews.',
+        newtab: 'Installing this extension replaces Chrome’s new tab page. Disable it to restore the previous page.',
         menu: 'Type a selection below to simulate a right-click action.',
     };
+    by_id('preview-site').hidden = place !== 'page';
+    if (place === 'page') {
+        by_id('preview-url').value = draft.scope.replace('://*.', '://').replace('*', 'example');
+        by_id('preview-url').dispatchEvent(new Event('input'));
+    }
     by_id('preview-hint').textContent = hints[place] || by_id('preview-hint').textContent;
-    const input_key = project_id + ':' + place;
+    const input_key = project_id + ':' + (draft.places.includes('options') ? 'preference' : place);
     const example = preview_inputs.get(input_key);
     const spec = { ...draft, label: action.label };
-    if (example !== undefined && place === 'panel') {
+    if (example !== undefined && (place === 'panel' || draft.places.includes('options'))) {
         spec.sample = example;
     }
     render_view(preview, spec, async function (input, id) {
@@ -629,7 +638,7 @@ function render_preview() {
         }
         return run_sample(current_action(id || action.id).code, input);
     });
-    if (place === 'panel') {
+    if (place === 'panel' || draft.places.includes('options')) {
         const field = preview.querySelector('form input, form textarea, form select');
         field.addEventListener('input', function () {
             preview_inputs.set(input_key, field.type === 'checkbox' ? String(field.checked) : field.value);
@@ -1256,6 +1265,17 @@ function start() {
         preview_collections.set(project_id, entries.slice(1));
         render_preview();
         status(entries.length ? 'Last preview selection removed.' : 'No preview selections.');
+    };
+    by_id('preview-url').oninput = function () {
+        let matches = false;
+        try {
+            const url = new URL(by_id('preview-url').value);
+            matches = recorder_scope_test(draft.scope, url);
+        } catch (error) {
+            matches = false;
+        }
+        by_id('preview').hidden = !matches;
+        by_id('site-result').textContent = matches ? 'This page matches.' : 'The panel stays hidden on this page.';
     };
     by_id('preview-place').addEventListener('change', render_preview);
     const canvas = document.querySelector('.canvas');

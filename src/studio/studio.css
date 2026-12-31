@@ -140,3 +140,5 @@ body > main { display: grid; grid-template-columns: minmax(0,1fr) minmax(360px,4
 #test-result { display: block; margin-top: 12px; white-space: pre-wrap; }
 #last-result { white-space: pre-wrap; }
 #comparison { display: block; white-space: pre-wrap; margin-top: 12px; }
+#preview-site { display: grid; gap: 8px; margin-top: 12px; font-size: 14px; }
+#preview-url { padding: 8px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; }
