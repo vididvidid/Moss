@@ -23,9 +23,9 @@ and search worked in a 320 px RTL viewport with forced colors.
 
 Opening a command card left the fixture untouched. A stale tab rejected the
 command. The confirmed command modified the synthetic page once. A simulated
-permission refusal kept the disabled tool off. The screen-reader study and
-human comparison remain open.
+permission refusal kept the disabled tool off. The human comparison remains open.
 
 Chrome at 200% zoom retained the complete name of a truncated tool in
 its accessibility tree. The check used the keyboard, RTL and forced colors.
-An actual screen reader still needs to be exercised.
+Orca 46.1 announced the main content, the extensions group and the Focus
+button in the 20-tool grid. See the [screen-reader notes](../screen-reader.md).
