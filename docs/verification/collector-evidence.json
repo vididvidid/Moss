@@ -1,0 +1,7 @@
+{
+    "purpose": "Keep selected quotations for later reading.",
+    "data_flow": "A selected passage reaches the extension worker through a context menu. The worker stores it locally and the side panel reads it.",
+    "retention": "Up to 100 entries, retained until removed or the extension is uninstalled.",
+    "deletion": "Use Undo on an individual entry. Chrome removes extension-local storage on uninstall.",
+    "tests": "Chrome 159 native menu, duplicate quotes, individual Undo, backup cancellation, restart and restoration. See tools/browser-smoke.mjs."
+}
