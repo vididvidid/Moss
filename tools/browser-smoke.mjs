@@ -365,10 +365,16 @@ async function smoke_catalog_layout(temp) {
         const worker = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
         const page = await context.newPage();
         await page.goto(new URL('studio/index.html', worker.url()).href);
-        await page.setViewportSize({ width: 320, height: 720 });
+        await page.setViewportSize({ width: 640, height: 1440 });
         await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+        await page.evaluate(function () { return chrome.tabs.setZoom(2); });
+        await page.waitForFunction(function () { return innerWidth === 320; });
         await context.setOffline(true);
         await page.evaluate(function () { document.documentElement.dir = 'rtl'; });
+        assert.equal(await page.evaluate(function () {
+            return !navigator.onLine && document.documentElement.dir === 'rtl' &&
+                matchMedia('(forced-colors: active)').matches;
+        }), true);
         for (const id of Object.keys(TEMPLATES)) {
             await page.locator('#starter').selectOption(id);
             await page.locator('#preview button').first().waitFor();
@@ -376,7 +382,9 @@ async function smoke_catalog_layout(temp) {
                 return document.documentElement.scrollWidth <= innerWidth;
             }), true, id);
             assert.equal(await page.locator('#deliver').isEnabled(), true);
-            await page.locator('#starter').focus();
+            await page.locator('#starter-search').focus();
+            await page.keyboard.press('Tab');
+            assert.equal(await page.evaluate(function () { return document.activeElement.id; }), 'starter');
             await page.keyboard.press('Tab');
             assert.equal(await page.evaluate(function () { return document.activeElement.id; }), 'name');
         }
@@ -1346,7 +1354,7 @@ try {
     await smoke_collector(temp, origin);
     console.log('E6: the first shortcut after stopping the worker saved exactly once.');
     await smoke_catalog_layout(temp);
-    console.log('Offline starter layouts with RTL and forced colors passed.');
+    console.log('Offline starter layouts at 200% zoom with RTL and forced colors passed.');
     await smoke_studio(temp, origin);
     console.log('Studio preview isolation and standalone export passed.');
     await smoke_companion(temp, origin);

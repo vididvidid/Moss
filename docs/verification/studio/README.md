@@ -31,3 +31,10 @@ The project recovery check downloaded an earlier version and opened it in
 a fresh profile. The trial marker was absent from the draft, downloadable
 source, both ZIPs, page script and intercepted clipboard task. The default
 diagnostic report contains only browser status and counts.
+
+The catalog browser smoke now sets Chrome tab zoom to 200% and checks that the
+viewport is 320 CSS pixels. With the browser offline, RTL and forced colors
+active, each of the ten starters renders its preview, fits horizontally and
+offers export. Tab goes from starter search to the starter picker and then
+to the name field for every starter. The fixture selects the starter directly
+and checks the subsequent focus order.
