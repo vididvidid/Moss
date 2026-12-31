@@ -1,6 +1,10 @@
 'use strict';
 
 export const TEMPLATES = {
+    blank: {
+        title: 'Untitled extension', description: 'Start with an empty text field and one action.',
+        places: ['popup'], label: 'Run', sample: '', code: 'return input.text;',
+    },
     popup: {
         title: 'Word counter', description: 'Try an action in the toolbar popup.', places: ['popup'],
     },

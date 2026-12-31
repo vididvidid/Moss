@@ -931,9 +931,25 @@ function start() {
         });
     }
     const starter = by_id('starter');
-    for (const [id, entry] of Object.entries(TEMPLATES)) {
-        starter.add(new Option(entry.title, id));
+    const search_starters = by_id('starter-search');
+    /*
+     * list_starters() -> narrow the chooser without altering the current project
+     */
+    function list_starters() {
+        const term = search_starters.value.trim().toLowerCase();
+        starter.replaceChildren(new Option('Choose a starter…', ''));
+        for (const [id, entry] of Object.entries(TEMPLATES)) {
+            const text = [entry.title, entry.description, entry.label, id].join(' ').toLowerCase();
+            if (text.includes(term)) {
+                starter.add(new Option(entry.title, id));
+            }
+        }
+        if (starter.options.length === 1) {
+            starter.options[0].textContent = 'No matching starters';
+        }
     }
+    search_starters.oninput = list_starters;
+    list_starters();
     starter.addEventListener('change', function () {
         if (starter.value) {
             const choice = starter.value;
