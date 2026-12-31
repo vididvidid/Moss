@@ -266,7 +266,7 @@ test('A retried collection write survives worker replacement without repeating t
     const stored = {};
     let failure = 'before';
     const chrome = {
-        storage: { local: {
+        storage: { onChanged: { addListener: function () {} }, local: {
             get: async function () { return structuredClone(stored); },
             set: async function (patch) {
                 if (failure === 'before') {
@@ -278,7 +278,7 @@ test('A retried collection write survives worker replacement without repeating t
                 }
             },
         } },
-        runtime: { onMessage: { addListener: function () {} }, onInstalled: { addListener: function () {} } },
+        runtime: { onStartup: { addListener: function () {} }, onMessage: { addListener: function () {} }, onInstalled: { addListener: function () {} } },
         contextMenus: { onClicked: { addListener: function () {} } },
         sidePanel: { setPanelBehavior: async function () {} },
     };

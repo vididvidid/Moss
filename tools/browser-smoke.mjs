@@ -864,12 +864,22 @@ async function smoke_modern_collector(temp, origin) {
         const base = 'chrome-extension://' + new URL(worker.url()).hostname;
         const fixture = context.pages()[0];
         await fixture.goto(origin + '/smoke.html');
+        const outbound = [];
+        context.on('request', function (request) {
+            if (/^https?:/.test(request.url()) && !request.url().startsWith(origin)) {
+                outbound.push(request.url());
+            }
+        });
         const panel = await context.newPage();
         await panel.goto(base + '/panel.html');
         for (const count of [1, 2]) {
             await select_with_menu(fixture, 'A repeated quote');
             await panel.getByText(count + ' saved', { exact: true }).waitFor({ timeout: 5000 });
         }
+        await panel.waitForFunction(async function () {
+            return await chrome.action.getBadgeText({}) === '2';
+        });
+        assert.deepEqual(outbound, []);
         const backup = join(temp, 'collection.json');
         const download = panel.waitForEvent('download');
         await panel.getByRole('button', { name: 'Download selections' }).click();

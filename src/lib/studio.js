@@ -446,6 +446,15 @@ export function compile_studio(source) {
         access.set('scripting', 'Read selected text and show a result on the active page.');
         worker += page_dispatch.toString() + '\n';
     }
+    if (direct_menu && has('panel') && !has('popup')) {
+        worker += 'async function show_count() {\n' +
+            '    const items = await studio_request("items");\n' +
+            '    await chrome.action.setBadgeText({ text: items.length ? String(items.length) : "" });\n' +
+            '    await chrome.action.setTitle({ title: items.length + " saved selections" });\n' +
+            '}\nchrome.storage.onChanged.addListener(function (changes, area) {\n' +
+            '    if (area === "local" && changes.studio_entries) { show_count(); }\n' +
+            '});\nchrome.runtime.onStartup.addListener(show_count);\n';
+    }
     if (has('menu')) {
         worker_actions.add(select('menu'));
         access.set('contextMenus', PLACEMENTS.menu.access);
