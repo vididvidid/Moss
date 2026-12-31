@@ -898,7 +898,15 @@ async function smoke_studio_catalog(temp, origin) {
         await newtab.getByRole('button', { name: 'Read title' }).click();
         await newtab.getByText('Local sample title', { exact: true }).waitFor({ timeout: 5000 });
         await view.goto(base + '/options.html');
-        await view.getByRole('button', { name: 'Clear saved selections' }).click();
+        const clear = view.getByRole('button', { name: 'Clear saved selections' });
+        view.once('dialog', function (dialog) { dialog.dismiss(); });
+        await clear.click();
+        await view.getByText('Clear cancelled.').waitFor();
+        assert.equal(await view.evaluate(async function () {
+            return (await chrome.storage.local.get('studio_entries')).studio_entries.length;
+        }), 2);
+        view.once('dialog', function (dialog) { dialog.accept(); });
+        await clear.click();
         await view.getByText('Selection list cleared', { exact: true }).waitFor();
         await view.goto(base + '/popup.html');
         await view.getByRole('button', { name: 'Show saved selections' }).click();

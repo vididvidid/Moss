@@ -105,6 +105,9 @@ function capability_worker(enabled, native_host) {
                 const preview = merge_collection(items, value);
                 return { added: preview.added, skipped: preview.skipped };
             }
+            if (method === 'clear' && value !== JSON.stringify(items)) {
+                throw new Error('Review the current selections before clearing them.');
+            }
             const entries = method === 'restore' ? merge_collection(items, value).next :
                 (method === 'append' ? append_entry(items, value) : []);
             if (method === 'remove') {
@@ -251,6 +254,10 @@ export function package_capabilities(spec, manifest, access, add) {
         '    studio_request(message.method, message.value, message.operation).then(function (value) { respond({ value }); },\n' +
         '        function (error) { respond({ error: error.message }); });\n    return true;\n});\n';
     const client = 'async function studio_request(method, value) {\n' +
+        '    if (method === "clear") {\n' +
+        '        const items = await studio_request("items");\n' +
+        '        if (!confirm("Clear " + items.length + " saved selections from this extension?")) { throw new Error("Clear cancelled."); }\n' +
+        '        value = JSON.stringify(items);\n    }\n' +
         '    const request = { target: "studio-capability", method, value, operation: crypto.randomUUID() };\n' +
         '    let reply;\n    try { reply = await chrome.runtime.sendMessage(request); } catch (error) { reply = await chrome.runtime.sendMessage(request); }\n' +
         '    if (!reply || reply.error) { throw new Error(reply ? reply.error : "Studio capability unavailable."); }\n' +
