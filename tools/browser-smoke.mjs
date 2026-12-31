@@ -251,7 +251,9 @@ async function smoke_companion(temp, origin) {
         const child = await pending;
         await child.getByText('Handoff received', { exact: true }).waitFor({ timeout: 5000 });
         assert.equal(new URL(child.url()).hostname, 'localhost');
-        await parent.getByText(/^(window|split):true$/).waitFor();
+        const expected = process.env.MOSS_EXPECT_NATIVE_SPLIT ? 'split' : null;
+        await parent.getByText(expected ? 'split:true' : /^(window|split):true$/).waitFor();
+
         const unrelated = await context.newPage();
         await unrelated.goto(child.url());
         await unrelated.getByText('No companion data', { exact: true }).waitFor();
@@ -261,6 +263,23 @@ async function smoke_companion(temp, origin) {
         await parent.getByText('Closed:true', { exact: true }).waitFor();
         assert.equal(child.isClosed(), true);
         assert.equal(unrelated.isClosed(), false);
+        const host = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
+        const native_split = await host.evaluate(function () { return typeof chrome.tabs.createSplit === 'function'; });
+        if (native_split) {
+            const pending_split = context.waitForEvent('page');
+            await parent.getByRole('button', { name: 'Open native split' }).click();
+            const split_page = await pending_split;
+            await split_page.getByText('Handoff received', { exact: true }).waitFor();
+            await parent.getByText('split:true', { exact: true }).waitFor();
+            await parent.getByRole('button', { name: 'Close companion' }).click();
+            await parent.getByText('Closed:true', { exact: true }).waitFor();
+            assert.equal(split_page.isClosed(), true);
+        } else {
+            assert.equal(expected, null);
+            await parent.getByRole('button', { name: 'Open native split' }).click();
+            await parent.getByText(/Native split view requires a browser/).waitFor();
+        }
+
     } finally {
         await context.close();
     }
@@ -331,14 +350,21 @@ async function smoke_device_manager(temp, origin) {
  * recorder_control(cdp, name) -> invoke a control in the closed recorder panel
  */
 async function recorder_control(cdp, name) {
+    return recorder_eval(cdp, 'function (name) { for (const button of this.querySelectorAll("button")) { if (button.textContent === name && !button.disabled) { button.click(); return true; } } return false; }', name);
+}
+
+/*
+ * recorder_eval(cdp, source, value) -> run a fixture operation on the closed recorder shadow root
+ */
+async function recorder_eval(cdp, source, value) {
     const { root } = await cdp.send('DOM.getDocument');
     const host = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: 'moss-studio-view' });
     const info = await cdp.send('DOM.describeNode', { nodeId: host.nodeId, depth: 1, pierce: true });
     const shadow = await cdp.send('DOM.resolveNode', { backendNodeId: info.node.shadowRoots[0].backendNodeId });
     const result = await cdp.send('Runtime.callFunctionOn', {
         objectId: shadow.object.objectId,
-        functionDeclaration: 'function (name) { for (const button of this.querySelectorAll("button")) { if (button.textContent === name && !button.disabled) { button.click(); return true; } } return false; }',
-        arguments: [{ value: name }],
+        functionDeclaration: source,
+        arguments: value === undefined ? [] : [{ value }],
         returnByValue: true,
     });
     return result.result.value;
@@ -627,6 +653,77 @@ async function smoke_studio_alarm(temp) {
 }
 
 /*
+ * smoke_visual_automation(temp, origin) -> exercise the recorder's opt-in browser adapters
+ */
+async function smoke_visual_automation(temp, origin) {
+    const input = join(temp, 'visual-automation.json');
+    const output = join(temp, 'visual-automation');
+    const destination = new URL('/arrive.html', origin);
+    destination.hostname = 'localhost';
+    const source = {
+        ...RECORDER_STARTER, scope: 'http://127.0.0.1/*',
+        automation: { device: true, companion: destination.href, note: 'Fixture note' },
+        code: 'const step = JSON.parse(input.text); return location.hostname !== "localhost" || step.note === "Fixture note";',
+    };
+    await writeFile(input, JSON.stringify(source));
+    build(input, output);
+    const context = await launch(join(temp, 'visual-automation-profile'), output);
+    try {
+        const host = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
+        const page = context.pages()[0];
+        await page.goto(origin + '/navigate.html');
+        await page.locator('moss-studio-view').waitFor({ state: 'attached' });
+        const cdp = await context.newCDPSession(page);
+        await recorder_eval(cdp, 'function () { this.querySelector("select").value = "mobile"; }');
+        assert.equal(await recorder_control(cdp, 'Apply device'), true);
+        await page.waitForFunction(function () { return screen.width === 390 && navigator.maxTouchPoints === 5; });
+        await page.locator('moss-studio-view').waitFor({ state: 'attached' });
+        await recorder_eval(cdp, 'function () { this.querySelector("select").value = "desktop"; }');
+        assert.equal(await recorder_control(cdp, 'Apply device'), true);
+        await page.waitForFunction(function () { return navigator.maxTouchPoints !== 5; });
+        await page.locator('moss-studio-view').waitFor({ state: 'attached' });
+        const pending = context.waitForEvent('page');
+        assert.equal(await recorder_control(cdp, 'Open companion to record'), true);
+        const child = await pending;
+        await child.waitForURL(destination.href);
+        await child.locator('moss-studio-view').waitFor({ state: 'attached' });
+        const child_size = await child.evaluate(function () { return { width: innerWidth, height: innerHeight }; });
+        const parent_size = await page.evaluate(function () { return { width: innerWidth, height: innerHeight }; });
+        await host.evaluate(async function (setup) {
+            const storage = {};
+            for (const [address, size, steps] of setup) {
+                const url = new URL(address);
+                storage['studio_recording:' + url.origin + url.pathname] = { ...size, steps };
+            }
+            await chrome.storage.local.set(storage);
+        }, [[destination.href, child_size, [{ x: 50, y: 25, delay: 0 }]],
+            [page.url(), parent_size, [{ type: 'companion' }]]]);
+        assert.equal(await recorder_control(cdp, 'Close companion'), true);
+        await child.waitForEvent('close');
+        await page.reload();
+        await page.locator('moss-studio-view').waitFor({ state: 'attached' });
+        const playback = context.waitForEvent('page');
+        assert.equal(await recorder_control(cdp, 'Play'), true);
+        const played = await playback;
+        await played.waitForEvent('close');
+        await page.waitForFunction(function () {
+            return !!document.querySelector('moss-studio-view');
+        });
+        let result;
+        for (let i = 0; i < 40; i++) {
+            result = await recorder_eval(cdp, 'function () { return this.querySelector("output").textContent; }');
+            if (result === 'Playback complete.') {
+                break;
+            }
+            await new Promise(function (resolve) { setTimeout(resolve, 100); });
+        }
+        assert.equal(result, 'Playback complete.');
+    } finally {
+        await context.close();
+    }
+}
+
+/*
  * serve() -> loopback server for the two checked-in HTML fixtures
  */
 async function serve() {
@@ -678,6 +775,8 @@ try {
     console.log('Studio collector, optional access, request rule, new tab and offscreen parser passed.');
     await smoke_studio_connections(temp);
     console.log('Studio trusted site, malformed message rejection and missing native host passed.');
+    await smoke_visual_automation(temp, origin);
+    console.log('The visual recorder applied a mobile viewport and played its companion recording.');
     await smoke_studio_alarm(temp);
     console.log('Studio scheduled action woke its worker and stored its result.');
 } finally {

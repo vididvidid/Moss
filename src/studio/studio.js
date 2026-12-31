@@ -107,7 +107,7 @@ function load_draft(id) {
             known_places(parsed.places)) {
             partial.places = parsed.places;
         }
-        for (const field of ['actions', 'bindings', 'layout', 'capabilities', 'choices', 'kind']) {
+        for (const field of ['actions', 'bindings', 'layout', 'capabilities', 'choices', 'kind', 'automation']) {
             if (parsed[field] !== undefined) {
                 partial[field] = parsed[field];
             }
@@ -190,6 +190,13 @@ function edit(patch, sync, refresh_preview) {
  */
 function refresh(refresh_preview = true) {
     const recorder = draft.kind === 'recorder';
+    by_id('automation').hidden = !recorder;
+    if (recorder) {
+        const automation = draft.automation || {};
+        by_id('automation-device').checked = automation.device === true;
+        by_id('automation-companion').value = automation.companion || '';
+        by_id('automation-note').value = automation.note || '';
+    }
     const methods = {
         collection: 'studio.entries(), studio.append(text), studio.clear()',
         download: 'studio.download(text)',
@@ -258,6 +265,11 @@ function refresh(refresh_preview = true) {
         }
         if (draft.places.includes('page')) {
             items.push('Show the on-page panel on ' + draft.scope);
+            if (draft.automation && draft.automation.companion) {
+                items.push('Run the companion recording on ' + draft.automation.companion);
+                items.push(draft.automation.note ? 'Share this note with the companion action: ' + draft.automation.note :
+                    'The companion action receives an empty note.');
+            }
         }
         if (!items.length) {
             items.push('No site or browser permissions needed.');
@@ -428,7 +440,7 @@ function render_preview() {
             read: async function () { return saved; },
             write: async function (key, value) { saved = value; },
             remove: async function () { saved = null; },
-        }, draft.name, true);
+        }, draft.name, true, false, null, draft.automation);
         return;
     }
     const action = current_action(draft.bindings[preview.dataset.place] || PRIMARY_ACTION);
@@ -716,6 +728,13 @@ function start() {
         label.append(checkbox, capability.label, detail);
         by_id(capability.advanced ? 'advanced-choices' : 'capability-choices').append(label);
     }
+    for (const [id, field] of [['automation-device', 'device'], ['automation-companion', 'companion'], ['automation-note', 'note']]) {
+        const control = by_id(id);
+        control.addEventListener('change', function () {
+            const value = field === 'device' ? control.checked : control.value.trim();
+            edit({ automation: { ...draft.automation, [field]: value } });
+        });
+    }
     const starter = by_id('starter');
     for (const [id, entry] of Object.entries(TEMPLATES)) {
         starter.add(new Option(entry.title, id));
@@ -731,7 +750,7 @@ function start() {
     const catalog = by_id('catalog');
     const insert = by_id('insert-part');
     for (const [id, entry] of Object.entries(COMPONENTS)) {
-        if (!entry.singleton) {
+        if (!entry.required && id !== 'heading') {
             catalog.add(new Option(entry.label, id));
         }
     }
@@ -748,6 +767,16 @@ function start() {
             return;
         }
         for (const type of types) {
+            if (COMPONENTS[type].singleton) {
+                let existing = false;
+                for (const block of layout) {
+                    existing = existing || block.type === type;
+                }
+                if (existing) {
+                    status(COMPONENTS[type].label + ' is already in this layout.');
+                    return;
+                }
+            }
             layout.push(make_block(type));
         }
         edit({ layout });

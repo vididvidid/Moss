@@ -3,7 +3,7 @@
 /*
  * mount_recorder(root, store, name) -> controls for recording and replaying clicks
  */
-export function mount_recorder(root, store, name, preview = false, panel = false, before_step = null) {
+export function mount_recorder(root, store, name, preview = false, panel = false, before_step = null, automation = {}) {
     const scope = location.origin + location.pathname;
     const key = 'studio_recording:' + scope;
     const heading = document.createElement('h1');
@@ -38,6 +38,32 @@ export function mount_recorder(root, store, name, preview = false, panel = false
     const undo = document.createElement('button');
     undo.textContent = 'Undo step edit';
     controls.append(record, play, stop, clear, wait, ready, changed, next_label, navigation, undo);
+    const device_picker = document.createElement('select');
+    device_picker.setAttribute('aria-label', 'Recorder device');
+    for (const [value, label] of [['desktop', 'Desktop'], ['mobile', 'Mobile'], ['tablet', 'Tablet']]) {
+        device_picker.add(new Option(label, value));
+    }
+    const orientation = document.createElement('select');
+    orientation.setAttribute('aria-label', 'Recorder orientation');
+    orientation.add(new Option('Portrait', 'portrait'));
+    orientation.add(new Option('Landscape', 'landscape'));
+    const change_device = document.createElement('button');
+    change_device.textContent = 'Apply device';
+    if (automation.device) {
+        controls.append(device_picker, orientation, change_device);
+    }
+    const add_companion = document.createElement('button');
+    add_companion.textContent = 'Add companion step';
+    const prepare_companion = document.createElement('button');
+    prepare_companion.textContent = 'Open companion to record';
+    const close_companion = document.createElement('button');
+    close_companion.textContent = 'Close companion';
+    const is_companion = automation.companion && location.href === automation.companion;
+    if (automation.companion && !is_companion) {
+        const destination = document.createElement('p');
+        destination.textContent = 'Companion: ' + automation.companion + (automation.note ? ' · Shared note: ' + automation.note : ' · No note shared');
+        controls.append(destination, prepare_companion, close_companion, add_companion);
+    }
     root.append(heading, controls, output, list);
     let mode = 'starting';
     let saved;
@@ -48,6 +74,10 @@ export function mount_recorder(root, store, name, preview = false, panel = false
     let start_url = '';
     let last_url = '';
     const history = [];
+    let companion_id = null;
+    let companion_mode = '';
+    let child_job = null;
+    let companion_result = '';
     const excluded = 'input,textarea,select,label,[contenteditable],[role="textbox"],iframe,object,embed';
 
     /*
@@ -62,6 +92,12 @@ export function mount_recorder(root, store, name, preview = false, panel = false
         for (const action of [wait, ready, changed, next_url, navigation]) {
             action.disabled = mode !== 'idle' || !saved || saved.steps.length >= 50;
         }
+        add_companion.disabled = mode !== 'idle' || !saved || saved.steps.length >= 50;
+        prepare_companion.disabled = mode !== 'idle' || companion_id !== null;
+        close_companion.disabled = mode !== 'idle' || companion_id === null;
+        for (const field of [device_picker, orientation, change_device]) {
+            field.disabled = mode !== 'idle';
+        }
         undo.disabled = mode !== 'idle' || !history.length;
         list.replaceChildren();
         const steps = saved ? saved.steps : [];
@@ -70,6 +106,8 @@ export function mount_recorder(root, store, name, preview = false, panel = false
             const row = document.createElement('li');
             if (step.type === 'pause') {
                 row.textContent = 'Pause ' + step.delay + ' ms';
+            } else if (step.type === 'companion') {
+                row.textContent = 'Play the recording at ' + automation.companion;
             } else if (step.type === 'ready') {
                 row.textContent = 'Wait up to 5 seconds for page load';
             } else if (step.type === 'navigation') {
@@ -109,6 +147,10 @@ export function mount_recorder(root, store, name, preview = false, panel = false
         clearTimeout(timer);
         mode = 'idle';
         playback = null;
+        if (child_job) {
+            child_job = null;
+            void job_request('companion.finish', { ok: message === 'Playback complete.', text: message }).catch(function () {});
+        }
         render(message);
     }
 
@@ -141,12 +183,58 @@ export function mount_recorder(root, store, name, preview = false, panel = false
     /*
      * job_request(verb, job) -> send the continuation operation from this tab
      */
-    async function job_request(verb, job) {
-        const response = await chrome.runtime.sendMessage({ kind: 'studio-recorder-job', verb, job });
+    async function job_request(verb, extra = {}) {
+        const response = await chrome.runtime.sendMessage({ kind: 'studio-recorder-job', verb, ...extra });
         if (!response || response.error) {
             throw new Error(response ? response.error : 'Could not reach the recorder worker.');
         }
         return response.job;
+    }
+
+    /*
+     * close_owned_companion() -> clear the handle and close its tab if still open
+     */
+    async function close_owned_companion() {
+        const id = companion_id;
+        companion_id = null;
+        companion_mode = '';
+        if (id !== null) {
+            await job_request('companion.close', { id });
+        }
+    }
+
+    /*
+     * run_companion() -> await the assigned recording, with bounded polling and cleanup
+     */
+    async function run_companion() {
+        if (companion_id !== null) {
+            throw new Error('Close the preparation window before playing.');
+        }
+        const opened = await job_request('companion.open', { setup: false });
+        companion_id = opened.id;
+        companion_mode = opened.how === 'window' ? 'companion window' : 'native split';
+        output.textContent = 'Waiting for the ' + companion_mode + '…';
+        try {
+            const until = performance.now() + 15000;
+            while (mode === 'play' && performance.now() < until) {
+                const state = await job_request('companion.status', { id: opened.id });
+                if (state.state === 'done') {
+                    return state.text;
+                }
+                if (state.state === 'failed' || state.state === 'closed') {
+                    throw new Error(state.text || 'The companion was closed before finishing.');
+                }
+                await new Promise(function (resolve) { setTimeout(resolve, 150); });
+            }
+            if (mode === 'play') {
+                throw new Error('The companion recording timed out.');
+            }
+            return '';
+        } finally {
+            if (companion_id === opened.id) {
+                await close_owned_companion();
+            }
+        }
     }
 
     /*
@@ -203,6 +291,21 @@ export function mount_recorder(root, store, name, preview = false, panel = false
             } else if (location.href !== start_url) {
                 finish('Playback stopped because the URL changed.');
                 return;
+            } else if (step.type === 'companion') {
+                try {
+                    if (!automation.companion || is_companion) {
+                        throw new Error('Configure a companion on the main recording first.');
+                    }
+                    companion_result = await run_companion();
+                    if (mode !== 'play') {
+                        return;
+                    }
+                } catch (error) {
+                    if (mode === 'play') {
+                        finish(error.message);
+                    }
+                    return;
+                }
             } else if (step.type !== 'pause') {
                 const target = document.elementFromPoint(step.x, step.y);
                 if (!(target instanceof HTMLElement) || target === root.getRootNode().host || target.closest(excluded)) {
@@ -211,7 +314,7 @@ export function mount_recorder(root, store, name, preview = false, panel = false
                 }
                 if (before_step) {
                     try {
-                        const allow = await before_step({ text: JSON.stringify({ step: index + 1, x: step.x, y: step.y }) });
+                        const allow = await before_step({ text: JSON.stringify({ step: index + 1, x: step.x, y: step.y, note: child_job ? child_job.note : '', companion_result }) });
                         if (mode !== 'play') {
                             return;
                         }
@@ -231,7 +334,11 @@ export function mount_recorder(root, store, name, preview = false, panel = false
                 const following = playback.steps[index + 1];
                 if (following && following.type === 'navigation') {
                     try {
-                        await job_request('arm', { ...playback, target: following.target, index: index + 2 });
+                        if (child_job) {
+                            finish('A companion recording must stay on its assigned page.');
+                            return;
+                        }
+                        await job_request('arm', { job: { ...playback, target: following.target, index: index + 2 } });
                     } catch (error) {
                         finish(error.message);
                         return;
@@ -260,6 +367,8 @@ export function mount_recorder(root, store, name, preview = false, panel = false
         if (mode === 'play') {
             finish('Playback stopped.');
             await job_request('cancel').catch(function () {});
+            await close_owned_companion().catch(function () {});
+            render('Playback stopped.');
         } else if (mode === 'record') {
             mode = 'saving';
             render('Saving recording…');
@@ -274,7 +383,7 @@ export function mount_recorder(root, store, name, preview = false, panel = false
 
     if (preview) {
         output.textContent = 'Install the export to record and replay clicks on your chosen site.';
-        for (const button of [record, play, stop, clear, wait, ready, changed, next_url, navigation, undo]) {
+        for (const button of [record, play, stop, clear, wait, ready, changed, next_url, navigation, undo, device_picker, orientation, change_device, add_companion, prepare_companion, close_companion]) {
             button.disabled = true;
         }
         return;
@@ -327,6 +436,7 @@ export function mount_recorder(root, store, name, preview = false, panel = false
         start_url = location.href;
         last_url = start_url;
         index = 0;
+        companion_result = '';
         playback = saved;
         mode = 'play';
         render('Playing clicks. Press Escape or Stop to cancel.');
@@ -377,9 +487,56 @@ export function mount_recorder(root, store, name, preview = false, panel = false
             return false;
         });
     }
+    change_device.onclick = async function () {
+        mode = 'saving';
+        render('Switching device view…');
+        try {
+            await job_request(device_picker.value === 'desktop' ? 'device.clear' : 'device.set', {
+                device: device_picker.value, orientation: orientation.value,
+            });
+            finish('Device view set.');
+        } catch (error) {
+            finish(error.message);
+        }
+    };
+    prepare_companion.onclick = async function () {
+        mode = 'saving';
+        render('Opening the companion…');
+        try {
+            const opened = await job_request('companion.open', { setup: true });
+            companion_id = opened.id;
+            finish(opened.how === 'window' ? 'Companion window opened for recording.' : 'Native split opened for recording.');
+        } catch (error) {
+            finish(error.message);
+        }
+    };
+    close_companion.onclick = async function () {
+        try {
+            await close_owned_companion();
+            finish('Companion closed.');
+        } catch (error) {
+            finish(error.message);
+        }
+    };
+    add_companion.onclick = function () { void save_steps([...saved.steps, { type: 'companion' }], true); };
     render('Loading…');
-    Promise.all([store.read(key), job_request('take')]).then(function ([value, job]) {
+    const device = automation.device ? job_request('device.get') : Promise.resolve(null);
+    const companion = is_companion ? job_request('companion.take') : Promise.resolve(null);
+    Promise.all([store.read(key), job_request('take'), device, companion]).then(function ([value, job, view, request]) {
         saved = value;
+        if (view) {
+            device_picker.value = view.mode;
+            orientation.value = view.width > view.height ? 'landscape' : 'portrait';
+        }
+        if (request) {
+            child_job = request;
+            if (!saved || !saved.steps.length || saved.width !== innerWidth || saved.height !== innerHeight) {
+                finish('Record this companion at the same viewport size before playing it.');
+                return;
+            }
+            play.onclick();
+            return;
+        }
         if (job && job.width === innerWidth && job.height === innerHeight && !document.hidden) {
             playback = job;
             start_url = location.href;

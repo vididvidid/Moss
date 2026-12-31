@@ -46,6 +46,13 @@
 <button id="save-layout">Save current layout</button>
 </div>
 </details>
+<details id="automation" hidden>
+<summary>Automation options</summary>
+<label class="capability"><input id="automation-device" type="checkbox"> Device controls
+<small>Include mobile and tablet viewport and touch. Chrome requests debugger access when installing the export.</small></label>
+<label>Companion page URL<input id="automation-companion" type="url" placeholder="https://example.com/companion"></label>
+<label>Note shared with the companion action<input id="automation-note" maxlength="1000"></label>
+</details>
 <details id="capabilities">
 <summary>Browser capabilities</summary>
 <div id="capability-choices"></div>

@@ -5,6 +5,8 @@ import { action_bundle, actions_for, PRIMARY_ACTION, validate_actions } from './
 import { render_block, validate_layout } from './studio-components.js';
 import { allow_download, external_listener, package_capabilities, validate_capabilities } from './studio-capabilities.js';
 import { mount_recorder } from './studio-recorder.js';
+import { attach_device } from './automation-device.js';
+import { attach_split } from './automation-split.js';
 import { recorder_worker } from './studio-recorder-worker.js';
 import { mount_recorder_panel } from './studio-recorder-panel.js';
 
@@ -58,6 +60,7 @@ export const VIEW_CSS = [
     '.studio-form.row :is(h1,output,progress,.studio-section){grid-column:1/-1}',
     '.studio-section,.studio-note{padding:.6rem .8rem;border:1px solid GrayText;border-radius:.55rem}',
     '.studio-form :is(h2,p,ul){margin:.25rem 0} .studio-form dialog{max-width:min(30rem,90vw);border:1px solid GrayText;border-radius:.7rem}',
+    '.studio-form [data-toast]{padding:.6rem .8rem;border-radius:.55rem;background:var(--accent);color:light-dark(white,#143623)}',
     '.studio-form dialog::backdrop{background:#17281fb3}',
     'form.compact{gap:.4rem} form.spacious{gap:1.2rem} output{min-height:1.5em}',
 ].join('\n');
@@ -110,8 +113,30 @@ export function render_view(root, spec, run, save, subscribe) {
         form.append(Object.hasOwn(controls, block.type) ? controls[block.type] : render_block(block));
     }
     root.replaceChildren(form, status);
+    const confirm = form.querySelector('[data-confirm]');
+    const toast = form.querySelector('[data-toast]');
+    let toast_timer;
+    let confirmed = false;
+    if (confirm) {
+        confirm.addEventListener('close', function () {
+            button.focus();
+            if (confirm.returnValue === 'confirm') {
+                confirmed = true;
+                form.requestSubmit(button);
+            }
+        });
+    }
     form.addEventListener('submit', async function (event) {
         event.preventDefault();
+        if (button.disabled || (confirm && confirm.open)) {
+            return;
+        }
+        if (confirm && !confirmed) {
+            confirm.returnValue = '';
+            confirm.showModal();
+            return;
+        }
+        confirmed = false;
         button.disabled = true;
         for (const progress of form.querySelectorAll('progress')) {
             progress.hidden = false;
@@ -128,6 +153,12 @@ export function render_view(root, spec, run, save, subscribe) {
             status.hidden = true;
             if (save) {
                 await save(text);
+            }
+            if (toast) {
+                toast.hidden = false;
+                toast.textContent = toast.dataset.toast;
+                clearTimeout(toast_timer);
+                toast_timer = setTimeout(function () { toast.hidden = true; }, 2500);
             }
         } catch (error) {
             status.hidden = false;
@@ -202,6 +233,33 @@ export function validate_studio(spec) {
     if (shortcut_key && (typeof shortcut_key !== 'string' || !/^(Ctrl|Alt|Command|MacCtrl)\+(Shift\+)?[A-Z0-9]$/.test(shortcut_key))) {
         throw new Error('Shortcut: use a modifier and a letter or digit, such as Ctrl+Shift+Y.');
     }
+    const automation = { device: false, companion: '', note: '' };
+    if (spec.automation !== undefined && spec.kind !== 'recorder') {
+        throw new Error('Automation choices require the click recorder starter.');
+    }
+    if (spec.automation !== undefined) {
+        if (!spec.automation || typeof spec.automation !== 'object' || Array.isArray(spec.automation)) {
+            throw new Error('Automation: choose device or an exact companion URL.');
+        }
+        automation.device = spec.automation.device === true;
+        automation.note = spec.automation.note || '';
+        if (typeof automation.note !== 'string' || automation.note.length > 1000) {
+            throw new Error('Companion note: enter up to 1,000 characters.');
+        }
+        if (spec.automation.companion) {
+            let destination;
+            try {
+                destination = new URL(spec.automation.companion);
+            } catch (error) {
+                throw new Error('Companion URL: enter an exact HTTP or HTTPS page.');
+            }
+            if (!['http:', 'https:'].includes(destination.protocol) || destination.username ||
+                destination.password || destination.hash || destination.href.length > 1000) {
+                throw new Error('Companion URL: use an HTTP or HTTPS page without credentials or fragments.');
+            }
+            automation.companion = destination.href;
+        }
+    }
     const capabilities = validate_capabilities(spec);
     if (spec.places.includes('page')) {
         for (const capability of capabilities) {
@@ -210,7 +268,7 @@ export function validate_studio(spec) {
             }
         }
     }
-    return { ...spec, shortcut_key, capabilities, colors, ...validate_actions(spec, { ...PLACES, external: 'Website messages' }), layout, flow, field_label: spec.field_label || 'Text', field_type, choices };
+    return { ...spec, automation: spec.kind === 'recorder' ? automation : undefined, shortcut_key, capabilities, colors, ...validate_actions(spec, { ...PLACES, external: 'Website messages' }), layout, flow, field_label: spec.field_label || 'Text', field_type, choices };
 }
 
 /*
@@ -303,7 +361,20 @@ export function compile_studio(source) {
         manifest.content_scripts = [{ matches: [spec.scope], js: ['page.js'] }];
         if (recorder) {
             access.set('storage', 'Keep recorded steps locally and continue an explicitly configured page transition.');
-            worker += '(' + recorder_worker.toString() + ')();\n';
+            const automation = spec.automation;
+            if (automation.device) {
+                access.set('debugger', 'Emulate the recorder tab’s viewport and touch. Chrome prompts at installation.');
+            }
+            if (automation.companion) {
+                const destination = new URL(automation.companion);
+                const match = destination.protocol + '//' + destination.hostname + '/*';
+                if (!manifest.content_scripts[0].matches.includes(match)) {
+                    manifest.content_scripts[0].matches.push(match);
+                }
+            }
+            worker += '(' + recorder_worker.toString() + ')(' + JSON.stringify(automation) + ', ' +
+                (automation.device ? attach_device.toString() : 'null') + ', ' +
+                (automation.companion ? attach_split.toString() : 'null') + ');\n';
         }
         const definition = recorder ?
             action_bundle(active_actions(actions, new Set([select('page')]))) + mount_recorder.toString() : action_bundle(active_actions(actions, new Set([select('page')]))) + render_block.toString() + '\n' + render_view.toString();
@@ -311,10 +382,14 @@ export function compile_studio(source) {
             'mount_recorder(main, { read: async function (key) { return (await chrome.storage.local.get(key))[key]; }, ' +
             'write: function (key, value) { return chrome.storage.local.set({ [key]: value }); }, ' +
             'remove: function (key) { return chrome.storage.local.remove(key); } }, ' + JSON.stringify(spec.name) + ', false, ' + has('panel') +
-            ', function (input) { return dispatch_action(' + JSON.stringify(select('page')) + ', input); });' :
+            ', function (input) { return dispatch_action(' + JSON.stringify(select('page')) + ', input); }, ' + JSON.stringify(spec.automation) + ');' :
             'render_view(main, { ...' + sample + ', label: ' + JSON.stringify(label(select('page'))) +
             ' }, function (input) { return dispatch_action(' + JSON.stringify(select('page')) + ', input); });';
         add('page.js', "'use strict';\n(function () {\n" + definition +
+            (recorder && spec.automation.companion ?
+                '\nconst secondary = ' + JSON.stringify(spec.automation.companion) + ';\n' +
+                'if (location.origin === new URL(secondary).origin && location.href !== secondary && !(' +
+                recorder_scope_test.toString() + ')(' + JSON.stringify(spec.scope) + ', location)) { return; }\n' : '') +
             '\nconst host = document.createElement("moss-studio-view");\n' +
             'host.style.cssText = "all:initial!important;position:fixed!important;bottom:12px!important;right:12px!important;z-index:2147483647!important;width:min(22rem,90vw)!important";\n' +
             'const root = host.attachShadow({ mode: "closed" });\n' +
@@ -380,6 +455,30 @@ export function compile_studio(source) {
     const built = project_manifest(project);
     files.unshift({ path: 'manifest.json', content: JSON.stringify(built, null, 4) + '\n' });
     return { manifest: built, project, files, access };
+}
+
+/*
+ * recorder_scope_test(pattern, page) -> match the recorder's primary scope
+ */
+function recorder_scope_test(pattern, page) {
+    const expected = /^([^:]+):\/\/([^/]+)(\/.*)$/.exec(pattern);
+    if (!expected || expected[1] + ':' !== page.protocol) {
+        return false;
+    }
+    const host = expected[2];
+    if (host.startsWith('*.')) {
+        if (page.hostname !== host.slice(2) && !page.hostname.endsWith(host.slice(1))) {
+            return false;
+        }
+    } else if (page.hostname !== host) {
+        return false;
+    }
+    const segments = expected[3].split('*');
+    const quoted = [];
+    for (const segment of segments) {
+        quoted.push(segment.replace(/[-[\]{}()+?.,\\^$|#\s]/g, '\\$&'));
+    }
+    return new RegExp('^' + quoted.join('.*') + '$').test(page.pathname + page.search);
 }
 
 /*

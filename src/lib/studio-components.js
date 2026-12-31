@@ -10,6 +10,9 @@ export const COMPONENTS = {
     list: { label: 'List', text: 'First item\nSecond item' },
     note: { label: 'Status note', text: 'Ready' },
     progress: { label: 'Progress', text: 'Running action' },
+    search_list: { label: 'Searchable list', text: 'First item\nSecond item', detail: 'Search items' },
+    confirm: { label: 'Action confirmation', text: 'Run this action?', detail: 'Confirm that you want to continue.', singleton: true },
+    toast: { label: 'Action toast', text: 'Action completed', singleton: true },
     help: { label: 'Help dialog', text: 'Help', detail: 'Explain how to use this extension.' },
 };
 
@@ -17,6 +20,9 @@ export const PARTS = {
     instructions: { label: 'Instructions and help', types: ['section', 'help'] },
     feedback: { label: 'Status and progress', types: ['note', 'progress'] },
     checklist: { label: 'Section and list', types: ['section', 'list'] },
+    search: { label: 'Search and list', types: ['search_list'] },
+    settings: { label: 'Settings instructions', types: ['section', 'note'] },
+    confirmation: { label: 'Confirm before running', types: ['confirm'] },
 };
 
 /*
@@ -80,6 +86,72 @@ export function render_block(block) {
         progress.setAttribute('aria-label', block.text);
         progress.hidden = true;
         return progress;
+    }
+    if (block.type === 'toast') {
+        const toast = document.createElement('output');
+        toast.setAttribute('role', 'status');
+        toast.dataset.toast = block.text;
+        toast.hidden = true;
+        return toast;
+    }
+    if (block.type === 'search_list') {
+        const wrapper = document.createElement('div');
+        const label = document.createElement('label');
+        label.textContent = block.detail;
+        const input = document.createElement('input');
+        input.type = 'search';
+        label.append(input);
+        const list = document.createElement('ul');
+        const status = document.createElement('output');
+        status.setAttribute('role', 'status');
+        const items = [];
+        for (const line of block.text.split('\n')) {
+            if (line.trim()) {
+                const item = document.createElement('li');
+                item.textContent = line.trim();
+                items.push(item);
+                list.append(item);
+            }
+        }
+        /*
+         * filter_items() -> keep matching entries visible and report the empty state
+         */
+        function filter_items() {
+            const query = input.value.trim().toLowerCase();
+            let remaining = 0;
+            for (const item of items) {
+                item.hidden = !item.textContent.toLowerCase().includes(query);
+                if (!item.hidden) {
+                    remaining++;
+                }
+            }
+            status.textContent = remaining ? '' : 'No matching items.';
+        }
+        input.addEventListener('input', filter_items);
+        filter_items();
+        wrapper.append(label, list, status);
+        return wrapper;
+    }
+    if (block.type === 'confirm') {
+        const dialog = document.createElement('dialog');
+        dialog.dataset.confirm = 'true';
+        const title = document.createElement('h2');
+        title.id = 'confirm-' + block.id;
+        title.textContent = block.text;
+        dialog.setAttribute('aria-labelledby', title.id);
+        const body = document.createElement('p');
+        body.textContent = block.detail;
+        const cancel = document.createElement('button');
+        cancel.type = 'button';
+        cancel.textContent = 'Cancel';
+        cancel.autofocus = true;
+        cancel.addEventListener('click', function () { dialog.close('cancel'); });
+        const accept = document.createElement('button');
+        accept.type = 'button';
+        accept.textContent = 'Continue';
+        accept.addEventListener('click', function () { dialog.close('confirm'); });
+        dialog.append(title, body, cancel, accept);
+        return dialog;
     }
     if (block.type === 'help') {
         const wrapper = document.createElement('div');
