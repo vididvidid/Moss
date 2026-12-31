@@ -35,7 +35,41 @@ export function mount_collection(root) {
     const list = document.createElement('ol');
     const status = document.createElement('p');
     status.setAttribute('role', 'status');
-    root.append(status, list);
+    const backup = document.createElement('button');
+    backup.textContent = 'Download selections';
+    backup.onclick = async function () {
+        const items = await studio_request('items');
+        const url = URL.createObjectURL(new Blob([JSON.stringify({ version: 1, items })], { type: 'application/json' }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'moss-selections.json';
+        link.click();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    };
+    const restore = document.createElement('input');
+    restore.type = 'file';
+    restore.accept = '.json';
+    restore.setAttribute('aria-label', 'Restore selections');
+    restore.onchange = async function () {
+        try {
+            const file = restore.files[0];
+            if (!file || file.size > 2000000) {
+                throw new Error('Choose a collection backup under 2 MB.');
+            }
+            const data = JSON.parse(await file.text());
+            const preview = await studio_request('preview_restore', data);
+            if (confirm('Add ' + preview.added + ' selections? Skip ' + preview.skipped + ' matching IDs.')) {
+                await studio_request('restore', data);
+            }
+        } catch (error) {
+            status.textContent = error.message;
+        } finally {
+            restore.value = '';
+        }
+    };
+    const label = document.createElement('label');
+    label.append('Restore selections', restore);
+    root.append(status, list, backup, label);
 
     /*
      * refresh() -> render saved selections in their current order
@@ -67,4 +101,31 @@ export function mount_collection(root) {
         }
     });
     refresh();
+}
+
+
+/*
+ * merge_collection(items, source) -> validate a backup and merge distinct IDs
+ */
+export function merge_collection(items, source) {
+    if (!source || source.version !== 1 || !Array.isArray(source.items) || source.items.length > 100) {
+        throw new Error('Choose a version 1 collection backup.');
+    }
+    const ids = new Set();
+    for (const item of items) {
+        ids.add(item.id);
+    }
+    const next = items.slice();
+    for (const item of source.items) {
+        if (!item || typeof item.id !== 'string' || !/^[a-z0-9-]{1,80}$/i.test(item.id)) {
+            throw new Error('Invalid selection ID.');
+        }
+        if (!ids.has(item.id)) {
+            append_entry(next, item.text);
+            next.push({ id: item.id, text: item.text });
+            ids.add(item.id);
+        }
+    }
+    const added = next.length - items.length;
+    return { next, added, skipped: source.items.length - added };
 }

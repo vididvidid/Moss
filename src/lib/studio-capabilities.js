@@ -1,6 +1,6 @@
 'use strict';
 
-import { append_entry, collection_items } from './studio-collection.js';
+import { append_entry, collection_items, merge_collection } from './studio-collection.js';
 
 export const CAPABILITIES = {
     collection: { label: 'Local collection', detail: 'Store and retrieve up to 100 text entries on this device.', permission: 'storage' },
@@ -75,7 +75,7 @@ export function capability_client(request) {
  */
 function capability_worker(enabled, native_host) {
     let pending = Promise.resolve();
-    const collection = new Set(['entries', 'append', 'clear', 'items', 'remove']);
+    const collection = new Set(['entries', 'append', 'clear', 'items', 'remove', 'preview_restore', 'restore']);
 
     /*
      * request(method, value) -> operate on the enabled browser capability
@@ -101,7 +101,12 @@ function capability_worker(enabled, native_host) {
                     return receipt.result;
                 }
             }
-            const entries = method === 'append' ? append_entry(items, value) : [];
+            if (method === 'preview_restore') {
+                const preview = merge_collection(items, value);
+                return { added: preview.added, skipped: preview.skipped };
+            }
+            const entries = method === 'restore' ? merge_collection(items, value).next :
+                (method === 'append' ? append_entry(items, value) : []);
             if (method === 'remove') {
                 for (const item of items) {
                     if (item.id !== value) {
@@ -237,7 +242,7 @@ export function package_capabilities(spec, manifest, access, add) {
         return { worker: '', client: '' };
     }
     const common = 'const studio = (' + capability_client.toString() + ')(studio_request);\n';
-    const collection_code = enabled.includes('collection') ? append_entry.toString() + '\n' + collection_items.toString() + '\n' : '';
+    const collection_code = enabled.includes('collection') ? append_entry.toString() + '\n' + collection_items.toString() + '\n' + merge_collection.toString() + '\n' : '';
     const worker = collection_code + 'const studio_request = (' + capability_worker.toString() + ')(' + JSON.stringify(enabled) + ', ' + JSON.stringify(spec.native_host || '') + ');\n' + common +
         'chrome.runtime.onMessage.addListener(function (message, sender, respond) {\n' +
         '    if (!message || message.target !== "studio-capability" || sender.id !== chrome.runtime.id ||\n' +
