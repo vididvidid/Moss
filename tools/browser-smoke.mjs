@@ -465,6 +465,17 @@ async function smoke_studio(temp, origin) {
         await dashboard.getByRole('button', { name: 'Count words' }).click();
         await dashboard.getByText('2 words', { exact: true }).waitFor({ timeout: 5000 });
         console.log('First fresh Studio preview in automation: ' + (Date.now() - started) + ' ms.');
+        const future_file = join(temp, 'future-source.json');
+        const future_bytes = Buffer.from('\uFEFF{\r\n  "version": 2, "name": "Future draft", "unknown": "café"\r\n}\r\n');
+        await writeFile(future_file, future_bytes);
+        await dashboard.locator('#file').setInputFiles(future_file);
+        const future_dialog = dashboard.locator('#future-project');
+        await future_dialog.waitFor();
+        const copied = dashboard.waitForEvent('download');
+        await future_dialog.getByRole('button', { name: 'Save a copy' }).click();
+        assert.deepEqual(await readFile(await (await copied).path()), future_bytes);
+        await dashboard.keyboard.press('Escape');
+        assert.equal(await dashboard.getByLabel('Name', { exact: true }).inputValue(), 'Word counter');
         const trial = dashboard.locator('#preview input');
         await trial.fill('temporary preview input');
         await dashboard.getByRole('button', { name: 'Count words' }).click();

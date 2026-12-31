@@ -1428,7 +1428,7 @@ function start() {
                 if (source && Number.isInteger(source.version) && source.version > 1 && !Object.hasOwn(source, 'origin')) {
                     by_id('future-text').textContent = text;
                     by_id('future-copy').onclick = function () {
-                        download('studio.json', text, 'application/json');
+                        download(file.name, file, 'application/json');
                     };
                     by_id('future-project').showModal();
                 } else if (source && Object.hasOwn(source, 'origin')) {

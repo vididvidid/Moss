@@ -27,3 +27,9 @@ file edits. Preserve the previous build before rebuilding. Check the access
 diff, reopen the project and compare behavior against synthetic input.
 
 This is a local proposal pending independent integration and upgrade testing.
+
+Chrome verified the exact-copy path with a version 2 file containing an
+unknown field, UTF-8 byte order mark, CRLF line endings and non-ASCII text.
+The read-only dialog left the current draft intact. Before the fix, decoding
+and re-encoding the project dropped its byte order mark. Save a copy now
+downloads the original file bytes under its original name.
