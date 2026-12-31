@@ -59,3 +59,9 @@ pointer click after reload. Orca announced recording and playback instructions,
 the viewport mismatch, a timed-out wait, cancellation and the unsupported
 target error. This verifies keyboard activation and feedback for the fixture.
 It leaves keyboard discovery of every control and participant testing open.
+
+The recorder smoke fixture now starts on a fresh page and reaches Record
+through sequential Tab presses before activating it with Enter. Chrome
+passed the fixture with this change. The focus assertion reads the
+shadow root without setting focus. Later recorder steps still use
+direct focus before Enter.

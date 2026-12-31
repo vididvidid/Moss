@@ -679,7 +679,15 @@ async function smoke_recorder(temp, origin) {
             }
             throw new Error('Could not activate recorder control ' + name);
         }
-        await press('Record');
+        for (let attempt = 0; attempt < 12; attempt++) {
+            await page.keyboard.press('Tab');
+            const label = await recorder_eval(cdp, 'function () { return this.activeElement && this.activeElement.textContent; }');
+            if (label === 'Record') {
+                break;
+            }
+        }
+        assert.equal(await recorder_eval(cdp, 'function () { return this.activeElement && this.activeElement.textContent; }'), 'Record');
+        await page.keyboard.press('Enter');
         const protected_field = page.getByLabel('Fixture private field');
         await protected_field.click();
         await protected_field.pressSequentially('synthetic test input');
