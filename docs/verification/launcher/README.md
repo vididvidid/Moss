@@ -69,3 +69,13 @@ After the pager gained a persistent status region, Orca announced “Page 2 of
 3” in the same arrow-key test. It also read the focused page button in this
 run. The automated pointer smoke asserts the status text after changing
 search-result pages.
+
+The L09 follow-up reran the Chrome pointer checks against the current build.
+They covered returning from a tool card, cancelling favorite replacement,
+unpinning, an empty search and a matching search, installing Larger article
+text, and opening Studio from Save something and Automate a task. The
+command fixture verified that inspection had no side effect, a stale tab
+rejected the command, a simulated permission refusal kept the script off,
+and the confirmed command updated the fixture once. The native popup smoke
+covers Hide something and global pause and resume. These checks used
+synthetic scripts and pages. The independent mouse-only comparison is L10.
