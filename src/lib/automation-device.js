@@ -1,5 +1,10 @@
+'use strict';
+
 /* Fixed browser emulation commands for explicitly granted, isolated scripts. */
-moss_host_features.device = function (host) {
+/*
+ * attach_device(host) -> install browser automation handlers
+ */
+export function attach_device(host) {
     'use strict';
     const sessions = new Map();
     const queues = new Map();
@@ -123,4 +128,4 @@ moss_host_features.device = function (host) {
             return null;
         });
     };
-};
+}

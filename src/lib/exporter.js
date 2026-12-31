@@ -9,6 +9,8 @@
  */
 import { build, build_relay, plan, slugify, MOSS_VERSION } from './bundler.js';
 import { file_extension } from './formats.js';
+import { attach_device } from './automation-device.js';
+import { attach_split } from './automation-split.js';
 import { HOST_CORE, host_feature } from '../shared/features.js';
 import { host_policy } from './settings.js';
 
@@ -182,7 +184,12 @@ async function background_source(p, script, code, sources, settings) {
     if (p.host_features.length > 0) {
         out.push(await sources.text(HOST_CORE));
         for (const name of p.host_features) {
-            out.push(await sources.text(host_feature(name)));
+            if (name === 'device' || name === 'split') {
+                const attach = name === 'device' ? attach_device : attach_split;
+                out.push('moss_host_features.' + name + ' = ' + attach.toString() + ';');
+            } else {
+                out.push(await sources.text(host_feature(name)));
+            }
         }
         const info = { id: script.id, name: p.meta.name, grants: p.meta.grant, connect: p.meta.connect };
         const policy = Object.assign(host_policy(settings), { chrome_namespaces: null });

@@ -1,5 +1,10 @@
+'use strict';
+
 /* GM_split — scope companion handles to the opener, child tab and script. */
-moss_host_features.split = function (host) {
+/*
+ * attach_split(host) -> install browser automation handlers
+ */
+export function attach_split(host) {
     'use strict';
     const prefix = 'moss_companion_';
     const lifetime = 30 * 60 * 1000;
@@ -158,4 +163,4 @@ moss_host_features.split = function (host) {
         await chrome.storage.session.remove(prefix + entry.child);
         return chrome.tabs.remove(entry.child).then(function () { return true; }, function () { return false; });
     };
-};
+}

@@ -237,5 +237,8 @@ export function runtime_feature(name) {
  * host_feature(name) -> path of the host file for one feature
  */
 export function host_feature(name) {
+    if (name === 'device' || name === 'split') {
+        return 'src/lib/automation-' + name + '.js';
+    }
     return `src/shared/host/${name}.js`;
 }
