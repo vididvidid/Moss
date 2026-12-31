@@ -45,26 +45,97 @@ function chunk(type, data) {
     return Buffer.concat([length, body, crc]);
 }
 
+// The same four cubic curves as icons/moss.svg, in its 48-unit drawing space.
+const EDGE = [
+    [10, 32, 6, 14, 22, 13, 37, 8],
+    [37, 8, 37, 29, 28, 40, 15, 35],
+    [15, 35, 19, 27, 27, 22, 30, 17],
+    [30, 17, 22, 23, 16, 25, 10, 32],
+];
+
 /*
- * pixel(size, x, y) -> [r, g, b, a] of the leaf icon at (x, y)
+ * curve(a, b, c, d, t) -> one coordinate on a cubic Bezier
  */
-function pixel(size, x, y) {
-    const r = size * 0.22; // corner radius
-    const cx = Math.min(Math.max(x + 0.5, r), size - r);
-    const cy = Math.min(Math.max(y + 0.5, r), size - r);
-    const inside = Math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= r;
-    // leaf: two overlapping circles, with a vein along the diagonal
-    const u = (x + 0.5) / size;
-    const v = (y + 0.5) / size;
-    const leaf = Math.hypot(u - 0.36, v - 0.36) < 0.42 && Math.hypot(u - 0.64, v - 0.64) < 0.42;
-    const vein = leaf && Math.abs(u - v) < 0.035;
-    let rgb = [74, 124, 52];
-    if (vein) {
-        rgb = [46, 82, 34];
-    } else if (leaf) {
-        rgb = [214, 236, 190];
+function curve(a, b, c, d, t) {
+    const s = 1 - t;
+    return s * s * s * a + 3 * s * s * t * b + 3 * s * t * t * c + t * t * t * d;
+}
+
+/*
+ * scan(y) -> horizontal intersections with the leaf and its round stem
+ */
+function scan(y) {
+    const spans = [];
+    for (const [x0, y0, x1, y1, x2, y2, x3, y3] of EDGE) {
+        let px = x0;
+        let py = y0;
+        for (let i = 1; i <= 64; i++) {
+            const x = curve(x0, x1, x2, x3, i / 64);
+            const v = curve(y0, y1, y2, y3, i / 64);
+            if ((v > y) !== (py > y)) {
+                spans.push(px + (x - px) * (y - py) / (v - py));
+            }
+            px = x;
+            py = v;
+        }
     }
-    return [rgb[0], rgb[1], rgb[2], inside ? 255 : 0];
+    spans.sort(function (a, b) { return a - b; });
+    let left = Infinity;
+    let right = -Infinity;
+    for (let i = 0; i <= 256; i++) {
+        const t = i / 256;
+        const x = 9 + 14 * t + 4 * t * t;
+        const dy = y - (39 - 24 * t + 7 * t * t);
+        if (Math.abs(dy) <= 1.2) {
+            const dx = Math.sqrt(1.44 - dy * dy);
+            left = Math.min(left, x - dx);
+            right = Math.max(right, x + dx);
+        }
+    }
+    spans.push(left, right);
+    return spans;
+}
+
+/*
+ * draw(size, raw, row) -> antialiased RGBA rows with a one-byte PNG filter
+ */
+function draw(size, raw, row) {
+    const samples = 8;
+    const scale = 48 / (samples * size);
+    for (let y = 0; y < size; y++) {
+        const coverage = new Uint8Array(size);
+        const leaf = new Uint8Array(size);
+        for (let j = 0; j < samples; j++) {
+            const v = (y * samples + j + 0.5) * scale;
+            const spans = scan(v);
+            const dy = Math.max(0, Math.abs(v - 24) - 12);
+            const inset = 12 - Math.sqrt(144 - dy * dy);
+            for (let i = 0; i < size * samples; i++) {
+                const u = (i + 0.5) * scale;
+                if (u < inset || u > 48 - inset) {
+                    continue;
+                }
+                const pixel = Math.floor(i / samples);
+                coverage[pixel]++;
+                for (let k = 0; k < spans.length; k += 2) {
+                    if (spans[k] <= u && u < spans[k + 1]) {
+                        leaf[pixel]++;
+                        break;
+                    }
+                }
+            }
+        }
+        const t = (y + 0.5) / size;
+        const rgb = [37 - 37 * t, 181 - 64 * t, 149 - 52 * t];
+        for (let x = 0; x < size; x++) {
+            const offset = y * row + 1 + x * 4;
+            const white = leaf[x] / (coverage[x] || 1);
+            for (let i = 0; i < 3; i++) {
+                raw[offset + i] = Math.round(white * 255 + (1 - white) * rgb[i]);
+            }
+            raw[offset + 3] = Math.round(255 * coverage[x] / (samples * samples));
+        }
+    }
 }
 
 /*
@@ -73,17 +144,7 @@ function pixel(size, x, y) {
 function png(size) {
     const row = size * 4 + 1;
     const raw = Buffer.alloc(size * row);
-    for (let y = 0; y < size; y++) {
-        raw[y * row] = 0; // filter: none
-        for (let x = 0; x < size; x++) {
-            const p = pixel(size, x, y);
-            const i = y * row + 1 + x * 4;
-            raw[i] = p[0];
-            raw[i + 1] = p[1];
-            raw[i + 2] = p[2];
-            raw[i + 3] = p[3];
-        }
-    }
+    draw(size, raw, row);
     const header = Buffer.alloc(13);
     header.writeUInt32BE(size, 0);
     header.writeUInt32BE(size, 4);
