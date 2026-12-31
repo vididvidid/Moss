@@ -22,7 +22,11 @@ function increment() {
     activations.value = String(Number(activations.value) + 1);
 }
 
-const controls = core.layer('preview', 'position:fixed;right:1rem;bottom:1rem;display:grid;gap:0.5rem');
+const controls = core.layer('preview',
+    'position:fixed;right:16px;bottom:16px;display:grid;gap:8px;padding:16px;' +
+    'background:var(--bg);border-radius:var(--radius);box-shadow:var(--shadow);' +
+    'max-width:calc(100vw - 32px);max-height:calc(100vh - 32px);overflow:auto;');
+core.style('preview', '.moss-layer-preview form { display:grid; gap:12px; }');
 controls.appendChild(button('Count', increment, { variant: 'primary' }));
 controls.appendChild(button('Toast', function () {
     toast('Preview toast', { timeout: 500 });

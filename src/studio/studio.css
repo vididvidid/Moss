@@ -91,6 +91,7 @@ body > main { display: grid; grid-template-columns: minmax(0,1fr) minmax(360px,4
 #components li { margin-top: 8px; }
 #components :is(input,button) { margin: 4px 4px 0 0; }
 .inspector [data-control=Remove], .inspector #remove-action { color: var(--danger); background: transparent; }
+#places, #capability-choices, #advanced-choices { display: grid; gap: 4px; }
 #places label, .capability { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; cursor: pointer; margin: 0; min-height: 44px; padding: 12px; border-radius: 12px; }
 #places label span { font-weight: 600; }
 #places small, .capability small { display: block; grid-column: 2; }
