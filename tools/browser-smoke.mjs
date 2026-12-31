@@ -667,27 +667,20 @@ async function smoke_recorder(temp, origin) {
         await page.goto(origin + '/recorder.html');
         await page.locator('moss-studio-view').waitFor({ state: 'attached' });
         /*
-         * press(name) -> wait for the named recorder control and activate it
+         * press(name) -> reach the named recorder control by Tab and activate it
          */
         async function press(name) {
-            for (let attempt = 0; attempt < 30; attempt++) {
-                if (await recorder_eval(cdp, 'function (name) { for (const button of this.querySelectorAll("button")) { if (button.textContent === name && !button.disabled) { button.focus(); return true; } } return false; }', name)) {
+            for (let attempt = 0; attempt < 100; attempt++) {
+                await page.keyboard.press('Tab');
+                const label = await recorder_eval(cdp, 'function () { return this.activeElement && this.activeElement.textContent; }');
+                if (label === name) {
                     await page.keyboard.press('Enter');
                     return;
                 }
-                await new Promise(function (resolve) { setTimeout(resolve, 40); });
             }
-            throw new Error('Could not activate recorder control ' + name);
+            throw new Error('Could not reach recorder control by Tab: ' + name);
         }
-        for (let attempt = 0; attempt < 12; attempt++) {
-            await page.keyboard.press('Tab');
-            const label = await recorder_eval(cdp, 'function () { return this.activeElement && this.activeElement.textContent; }');
-            if (label === 'Record') {
-                break;
-            }
-        }
-        assert.equal(await recorder_eval(cdp, 'function () { return this.activeElement && this.activeElement.textContent; }'), 'Record');
-        await page.keyboard.press('Enter');
+        await press('Record');
         const protected_field = page.getByLabel('Fixture private field');
         await protected_field.click();
         await protected_field.pressSequentially('synthetic test input');

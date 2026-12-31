@@ -60,8 +60,8 @@ the viewport mismatch, a timed-out wait, cancellation and the unsupported
 target error. This verifies keyboard activation and feedback for the fixture.
 It leaves keyboard discovery of every control and participant testing open.
 
-The recorder smoke fixture now starts on a fresh page and reaches Record
-through sequential Tab presses before activating it with Enter. Chrome
-passed the fixture with this change. The focus assertion reads the
-shadow root without setting focus. Later recorder steps still use
-direct focus before Enter.
+In a separate Chrome run, sequential Tab presses reached Record, Add pause,
+Wait for page, Move up, Remove, Undo step edit, Play and Wait for URL change.
+Enter activated each control and Escape stopped recording and playback.
+The fixture reads focus inside the closed shadow root to assert the focused
+label. The run verified Chrome keyboard navigation for these controls.
