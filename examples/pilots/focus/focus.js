@@ -15,9 +15,14 @@ chrome.storage.local.get({ task: '' }).then(function (data) {
     field.value = data.task;
 });
 field.onchange = function () {
-    return chrome.storage.local.set({ task: field.value });
+    return chrome.storage.local.set({ task: field.value }).then(function () {
+        document.getElementById('status').textContent = field.value ? 'Task saved.' : 'Task cleared.';
+    });
 };
 document.getElementById('done').onclick = function () {
     field.value = '';
-    return chrome.storage.local.remove('task');
+    return chrome.storage.local.remove('task').then(function () {
+        document.getElementById('status').textContent = 'Task finished.';
+        field.focus();
+    });
 };
