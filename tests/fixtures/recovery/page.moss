@@ -1,0 +1,172 @@
+// ==Moss==
+// name: Word counter
+// version: 1.0.0
+// sandbox: isolated
+// match: https://study.example/*
+// noframes:
+// ==/Moss==
+
+'use strict';
+(function () {
+async function studio_action_0(input) {
+const text = input.text.trim();
+const count = text === '' ? 0 : text.split(/\s+/).length;
+return count === 1 ? '1 word' : count + ' words';
+}
+const dispatch_action = (function dispatch_factory(handlers) {
+    return async function (id, input) {
+        if (!handlers.has(id)) {
+            throw new Error('Unknown action.');
+        }
+        if (!input || typeof input.text !== 'string' || input.text.length > 100000) {
+            throw new Error('Enter text up to 100,000 characters.');
+        }
+        const result = await handlers.get(id)({ text: input.text });
+        if (!['string', 'number', 'boolean'].includes(typeof result)) {
+            throw new Error('Return text, a number or a boolean.');
+        }
+        return result;
+    };
+})(new Map([["primary", studio_action_0]]));
+
+const BLOCK_RENDERERS = {};
+function render_block(block) {
+    return BLOCK_RENDERERS[block.type](block);
+}
+function render_view(root, spec, run, save, subscribe) {
+    const form = document.createElement('form');
+    form.dataset.colors = spec.colors || 'system';
+    form.className = 'studio-form ' + spec.theme + ' ' + (spec.flow || 'stack');
+    const heading = document.createElement('h1');
+    heading.textContent = spec.name;
+    const label = document.createElement('label');
+    label.textContent = spec.field_label || 'Text';
+    const field_type = spec.field_type || 'text';
+    const input = document.createElement(field_type === 'multiline' ? 'textarea' : field_type === 'choice' ? 'select' : 'input');
+    if (field_type === 'toggle') {
+        input.type = 'checkbox';
+    }
+    if (field_type === 'choice') {
+        for (const choice of spec.choices) {
+            input.add(new Option(choice, choice));
+        }
+    }
+    /*
+     * show(value) -> set the bound value when it changes in another view
+     */
+    function show(value) {
+        if (field_type === 'toggle') {
+            input.checked = value === 'true';
+        } else if (field_type !== 'choice' || spec.choices.includes(value)) {
+            input.value = value;
+        }
+    }
+    show(spec.sample);
+    if (subscribe) {
+        subscribe(show);
+    }
+    label.append(input);
+    const button = document.createElement('button');
+    button.textContent = spec.label;
+    const result = document.createElement('output');
+    result.setAttribute('aria-live', 'polite');
+    const status = document.createElement('output');
+    status.setAttribute('role', 'status');
+    status.hidden = true;
+    const controls = { heading, field: label, button, result };
+    for (const block of spec.layout) {
+        if (block.type === 'action_button') {
+            const extra = document.createElement('button');
+            extra.type = 'submit';
+            extra.textContent = block.text;
+            extra.dataset.action = block.action;
+            form.append(extra);
+        } else {
+            form.append(Object.hasOwn(controls, block.type) ? controls[block.type] : render_block(block));
+        }
+    }
+    root.replaceChildren(form, status);
+    const confirm = form.querySelector('[data-confirm]');
+    const toast = form.querySelector('[data-toast]');
+    let toast_timer;
+    let confirmed = false;
+    let submitter = button;
+    let running = false;
+    if (confirm) {
+        confirm.addEventListener('close', function () {
+            submitter.focus();
+            if (confirm.returnValue === 'confirm') {
+                confirmed = true;
+                form.requestSubmit(submitter);
+            }
+        });
+    }
+    form.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        if (running || (confirm && confirm.open)) {
+            return;
+        }
+        submitter = event.submitter || button;
+        if (confirm && !confirmed) {
+            confirm.returnValue = '';
+            confirm.showModal();
+            return;
+        }
+        confirmed = false;
+        running = true;
+        submitter.disabled = true;
+        for (const progress of form.querySelectorAll('progress')) {
+            progress.hidden = false;
+        }
+        status.hidden = false;
+        status.textContent = 'Running…';
+        try {
+            const text = field_type === 'toggle' ? String(input.checked) : input.value;
+            const value = await run({ text }, submitter.dataset.action);
+            if (!['string', 'number', 'boolean'].includes(typeof value)) {
+                throw new Error('Return text, a number or a boolean.');
+            }
+            result.textContent = String(value);
+            status.hidden = true;
+            if (save) {
+                await save(text);
+            }
+            if (toast) {
+                toast.hidden = false;
+                toast.textContent = toast.dataset.toast;
+                clearTimeout(toast_timer);
+                toast_timer = setTimeout(function () { toast.hidden = true; }, 2500);
+            }
+        } catch (error) {
+            status.hidden = false;
+            status.textContent = error.message || String(error);
+        } finally {
+            running = false;
+            submitter.disabled = false;
+            for (const progress of form.querySelectorAll('progress')) {
+                progress.hidden = true;
+            }
+        }
+    });
+}
+const host = document.createElement("moss-studio-view");
+host.style.cssText = "all:initial!important;position:fixed!important;bottom:12px!important;right:12px!important;z-index:2147483647!important;width:min(22rem,90vw)!important";
+const root = host.attachShadow({ mode: "closed" });
+const style = document.createElement("style");
+style.textContent = ":host,:root,:scope{color-scheme:light dark;font:400 16px/1.45 -apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;letter-spacing:-.015em;--studio-radius:12px;--studio-gap:12px}\n:root:has(.studio-form[data-colors=light]),:scope:has(.studio-form[data-colors=light]),main:has(.studio-form[data-colors=light]){color-scheme:light}\n:root:has(.studio-form[data-colors=dark]),:scope:has(.studio-form[data-colors=dark]),main:has(.studio-form[data-colors=dark]){color-scheme:dark}\n:scope,:root,main,.studio-form{color:light-dark(#1c1c1e,#fafafa);background:light-dark(white,#1c1c1e);--studio-accent:light-dark(#0064d9,#7cbbff);--studio-accent-text:light-dark(white,#071525)}\n*{box-sizing:border-box} main{max-width:640px;margin:auto;padding:24px} [hidden]{display:none!important}\nform{display:grid;gap:var(--studio-gap,12px);overflow-wrap:anywhere} h1{font-size:22px;line-height:1.2;letter-spacing:-.035em;margin:0 0 4px;font-weight:600}\nlabel{display:grid;gap:4px;font-size:14px} input,button,textarea,select{font:inherit;font-size:16px;letter-spacing:inherit;min-width:0;max-width:100%;min-height:44px;padding:8px 12px;border:1px solid light-dark(#b8b8c0,#606068);border-radius:var(--studio-radius,12px);color:inherit;background:light-dark(#f2f2f7,#0f0f11)}\ninput[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--studio-accent)} label:has(input[type=checkbox]){display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}\ntextarea{resize:vertical;width:100%} button{background:var(--studio-accent,#0064d9);color:var(--studio-accent-text,white);font-weight:600;cursor:pointer;border-color:transparent;overflow-wrap:anywhere}\nbutton:disabled{opacity:.5;cursor:default} button:hover:enabled{filter:brightness(.92)}\n:focus-visible{outline:3px solid var(--studio-accent,#0064d9);outline-offset:2px}\n.studio-form.row{grid-template-columns:repeat(auto-fit,minmax(min(100%,144px),1fr));align-items:end}\n.studio-form.row :is(h1,output,progress,.studio-section){grid-column:1/-1}\n.studio-section,.studio-note{padding:12px;background:light-dark(#f2f2f7,#303035);border-radius:var(--studio-radius,12px)}\n.studio-form :is(h2,p,ul){margin:4px 0} .studio-form dialog{max-width:min(480px,90vw);border:0;padding:24px;border-radius:20px}\n.studio-form [data-toast]{padding:8px 12px;border-radius:var(--studio-radius,12px);background:var(--studio-accent,#0064d9);color:var(--studio-accent-text,white)}\n.studio-form dialog::backdrop{background:#10101866} .studio-form dialog button{margin:8px 8px 0 0}\nform.compact{--studio-gap:8px} form.spacious{--studio-gap:20px} output{white-space:pre-wrap;overflow-wrap:anywhere;min-height:1.45em}\n.recorder-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:16px 0}.recorder-controls label{width:100%}\n.recorder-controls button:not(:first-child){background:light-dark(#f2f2f7,#303035);color:light-dark(#005fcc,#7cbbff);font-size:14px}\n@media(forced-colors:active){button{border:1px solid ButtonText}}main{border-radius:20px;box-shadow:0 8px 32px #10102426;max-height:calc(100vh - 84px);overflow:auto}button[aria-controls]{margin-bottom:8px}";
+const main = document.createElement("main");
+main.id = "moss-panel";
+const toggle = document.createElement("button");
+toggle.type = "button";
+toggle.textContent = "Hide panel";
+toggle.setAttribute("aria-expanded", "true");
+toggle.setAttribute("aria-controls", main.id);
+toggle.addEventListener("click", function () {
+main.hidden = !main.hidden;
+toggle.textContent = main.hidden ? "Show panel" : "Hide panel";
+toggle.setAttribute("aria-expanded", String(!main.hidden));
+});
+root.append(style, toggle, main);
+render_view(main, { ...{"name":"Word counter","label":"Count words","sample":"hello moss","theme":"system","colors":"system","flow":"stack","layout":[{"id":"heading","type":"heading"},{"id":"field","type":"field"},{"id":"action","type":"button"},{"id":"result","type":"result"}],"field_label":"Text","field_type":"text","choices":["First choice","Second choice"]}, label: "Count words" }, function (input, id) { return dispatch_action(id || "primary", input); });
+document.documentElement.append(host);
+})();

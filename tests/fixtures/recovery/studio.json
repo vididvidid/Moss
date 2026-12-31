@@ -1,0 +1,13 @@
+{
+    "version": 1,
+    "name": "Word counter",
+    "label": "Count words",
+    "places": [
+        "page",
+        "popup"
+    ],
+    "sample": "hello moss",
+    "scope": "https://study.example/*",
+    "theme": "system",
+    "code": "const text = input.text.trim();\nconst count = text === '' ? 0 : text.split(/\\s+/).length;\nreturn count === 1 ? '1 word' : count + ' words';"
+}
