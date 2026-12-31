@@ -5,8 +5,8 @@
  */
 function ordered_entries(entries) {
     return entries.sort(function (a, b) {
-        const x = JSON.stringify([a.name, a.reason]);
-        const y = JSON.stringify([b.name, b.reason]);
+        const x = JSON.stringify([a.name, a.scope, a.reason]);
+        const y = JSON.stringify([b.name, b.scope, b.reason]);
         return x < y ? -1 : Number(x > y);
     });
 }
@@ -45,7 +45,7 @@ export function build_report(result) {
     };
     for (const [field, list] of Object.entries(fields)) {
         for (const name of result.manifest[field] || []) {
-            list.push({ name: name, reason: reasons.get(name) || 'manifest.' + field });
+            list.push({ name: name, scope: field.startsWith('optional_') ? 'optional' : 'required', reason: reasons.get(name) || 'manifest.' + field });
         }
     }
     const matches = new Set();
@@ -55,7 +55,14 @@ export function build_report(result) {
         }
     }
     for (const pattern of matches) {
-        hosts.push({ name: pattern, reason: plan ? 'script match rules' : 'manifest.content_scripts.matches' });
+        hosts.push({ name: pattern, scope: 'content-script', reason: plan ? 'script match rules' : 'manifest.content_scripts.matches' });
+    }
+    const external = result.manifest.externally_connectable || {};
+    for (const pattern of external.matches || []) {
+        hosts.push({ name: pattern, scope: 'external', reason: 'Incoming website messages' });
+    }
+    if (result.native_host) {
+        permissions.push({ name: result.native_host, scope: 'native-host', reason: 'Native companion' });
     }
     return { version: 1, files: files.sort(), modules: modules.sort(), permissions: ordered_entries(permissions), hosts: ordered_entries(hosts) };
 }

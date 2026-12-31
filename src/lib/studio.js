@@ -496,7 +496,7 @@ export function compile_studio(source) {
     const project = validate_project({ version: 1, manifest, entries });
     const built = project_manifest(project);
     files.unshift({ path: 'manifest.json', content: JSON.stringify(built, null, 4) + '\n' });
-    return { manifest: built, project, files, access };
+    return { manifest: built, project, files, access, native_host: spec.capabilities.includes('native') ? spec.native_host : undefined };
 }
 
 /*
