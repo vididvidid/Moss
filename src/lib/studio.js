@@ -334,9 +334,6 @@ export function compile_studio(source) {
     const recorder = spec.kind === 'recorder';
     if (recorder && has('panel')) {
         add('panel.html', SHELL);
-        if (has('panel') && spec.capabilities.includes('collection') && !has('shortcut')) {
-            view += 'if (location.pathname === "/panel.html") { (' + mount_collection.toString() + ')(document.body); }\n';
-        }
         add('view.js', "'use strict';\n(" + mount_recorder_panel.toString() + ')();\n');
         add('view.css', VIEW_CSS + '\noutput{display:block}');
     }
