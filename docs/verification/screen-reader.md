@@ -70,3 +70,13 @@ The same Tab-based fixture passed with Orca enabled. The speech log included
 the panel toggle, playback instructions, the timed-out wait and “Playback
 stopped”. The rapid Tab sequence did not yield a separate speech sample for
 every control.
+
+## Keyboard activation in the offline Studio catalog
+
+The ten-starter fixture passed with Orca enabled at native Chrome 200% zoom,
+320 CSS pixels, forced colors and RTL. The nine enabled preview actions were
+reached with Tab and run with Enter. The speech log included “Show saved
+selections”, “No saved selections”, the text result “Sample text”, “2 words”
+and “Scheduled check completed”. The fixture verified visible results for all
+nine actions. The log did not contain a distinct result announcement for
+every starter, so individual speech coverage remains open.
