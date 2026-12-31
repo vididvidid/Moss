@@ -841,6 +841,15 @@ async function smoke_modern_collector(temp, origin) {
             await select_with_menu(fixture, 'A repeated quote');
             await panel.getByText(count + ' saved', { exact: true }).waitFor({ timeout: 5000 });
         }
+        const backup = join(temp, 'collection.json');
+        const download = panel.waitForEvent('download');
+        await panel.getByRole('button', { name: 'Download selections' }).click();
+        await (await download).saveAs(backup);
+        const before = await panel.evaluate(function () { return chrome.storage.local.get(null); });
+        panel.once('dialog', function (dialog) { dialog.dismiss(); });
+        await panel.getByLabel('Restore selections').setInputFiles(backup);
+        await panel.waitForFunction(function () { return !document.querySelector('input[type=file]').value; });
+        assert.deepEqual(await panel.evaluate(function () { return chrome.storage.local.get(null); }), before);
         await panel.close();
         const reopened = await context.newPage();
         await reopened.goto(base + '/panel.html');
@@ -852,6 +861,9 @@ async function smoke_modern_collector(temp, origin) {
         await restored.goto(base + '/panel.html');
         await restored.getByText('A repeated quote').waitFor({ timeout: 5000 });
         await restored.getByText('1 saved', { exact: true }).waitFor({ timeout: 5000 });
+        restored.once('dialog', function (dialog) { dialog.accept(); });
+        await restored.getByLabel('Restore selections').setInputFiles(backup);
+        await restored.getByText('2 saved', { exact: true }).waitFor({ timeout: 5000 });
     } finally {
         await context.close();
     }
