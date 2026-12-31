@@ -22,7 +22,25 @@
     const message = document.createElement('div');
     message.textContent = candidates.length ? 'Choose a section' : 'No suitable sections here';
     root.append(message);
-    const outlines = new Map();
+    let selected = null;
+
+    /*
+     * hide(section) -> show a reversible change for this document
+     */
+    function hide(section) {
+        document.removeEventListener('click', choose, true);
+        for (const candidate of candidates) {
+            candidate.removeAttribute('data-moss-selectable');
+        }
+        selected = section;
+        selected.setAttribute('data-moss-hidden', '');
+        const undo = document.createElement('button');
+        undo.textContent = 'Undo';
+        undo.onclick = close;
+        message.textContent = 'Section hidden until reload';
+        root.replaceChildren(message, undo);
+        undo.focus();
+    }
 
     /*
      * close() -> restore the page and the previous focus
@@ -30,8 +48,11 @@
     function close() {
         document.removeEventListener('keydown', keyboard, true);
         document.removeEventListener('click', choose, true);
-        for (const section of outlines.keys()) {
-            section.removeAttribute("data-moss-selectable");
+        if (selected) {
+            selected.removeAttribute('data-moss-hidden');
+        }
+        for (const section of candidates) {
+            section.removeAttribute('data-moss-selectable');
         }
         panel.remove();
         previous.focus({ preventScroll: true });
@@ -56,26 +77,28 @@
             if (section.contains(event.target)) {
                 event.preventDefault();
                 event.stopImmediatePropagation();
-                close();
+                hide(section);
                 return;
             }
         }
     }
 
     for (const section of candidates) {
-        outlines.set(section, section.getAttribute('style'));
-        section.setAttribute("data-moss-selectable", "");
+
+        section.setAttribute('data-moss-selectable', '');
         const button = document.createElement('button');
-        button.textContent = section.getAttribute('aria-label') || 'Section ' + outlines.size;
-        button.onclick = close;
+        button.textContent = section.getAttribute('aria-label') || 'Section ' + (candidates.indexOf(section) + 1);
+        button.onclick = function () {
+            hide(section);
+        };
         root.append(button);
     }
     const cancel = document.createElement('button');
     cancel.textContent = 'Cancel';
     cancel.onclick = close;
     root.append(cancel);
-    const style = document.createElement("style");
-    style.textContent = "[data-moss-selectable]{outline:3px solid #0064d9!important}";
+    const style = document.createElement('style');
+    style.textContent = '[data-moss-selectable]{outline:3px solid #0064d9!important}[data-moss-hidden]{display:none!important}';
     panel.append(style);
     document.body.append(panel);
     document.addEventListener('keydown', keyboard, true);
