@@ -43,6 +43,7 @@ apply.onclick = async function () {
     }
     await chrome.storage.local.set({ sample_records: remaining });
     const removed = review.matches.length;
+    document.getElementById('preview').focus();
     range.onchange();
     status.textContent = removed + ' sample records removed.';
 };
