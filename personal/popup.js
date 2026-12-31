@@ -1,5 +1,7 @@
 'use strict';
 
+import { read_recipe } from './recipe.js';
+
 document.getElementById('pick').onclick = async function () {
     try {
         const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -51,6 +53,38 @@ async function show_rules() {
         const title = document.createElement('p');
         title.textContent = rule.name + (rule.enabled ? '' : ' · Paused');
         list.append(title);
+        const editor = document.createElement('details');
+        const summary = document.createElement('summary');
+        summary.textContent = 'Edit name';
+        const field = document.createElement('input');
+        field.value = rule.name;
+        field.maxLength = 80;
+        field.setAttribute('aria-label', 'Rule name');
+        editor.append(summary, field);
+        for (const action of ['Save name', 'Restore previous name']) {
+            const button = document.createElement('button');
+            button.textContent = action;
+            button.disabled = action === 'Restore previous name' && !rule.previous;
+            button.onclick = async function () {
+                const name = action === 'Save name' ? field.value.trim() : rule.previous;
+                try {
+                    read_recipe({ version: 1, name, origin, kind: rule.kind });
+                    const current = (await chrome.storage.local.get(key))[key] || [];
+                    for (const item of current) {
+                        if (item.id === rule.id) {
+                            item.previous = item.name;
+                            item.name = name;
+                        }
+                    }
+                    await chrome.storage.local.set({ [key]: current });
+                    await show_rules();
+                } catch (error) {
+                    document.getElementById('status').textContent = error.message;
+                }
+            };
+            editor.append(button);
+        }
+        list.append(editor);
         for (const action of [rule.enabled ? 'Pause and show' : 'Resume', 'Forget']) {
             const button = document.createElement('button');
             button.textContent = action;
