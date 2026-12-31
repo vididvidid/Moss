@@ -233,6 +233,23 @@ async function smoke_launcher(temp, origin) {
         assert.equal(await dashboard.evaluate(async function () {
             return (await chrome.storage.local.get('settings')).settings['general.on_switch'];
         }), 'all');
+        await switcher.setViewportSize({ width: 320, height: 720 });
+        await switcher.emulateMedia({ colorScheme: 'dark' });
+        await switcher.evaluate(function () { document.documentElement.dir = 'rtl'; });
+        await switcher.locator('[data-view=all]').click();
+        const search = switcher.getByRole('searchbox');
+        await search.click();
+        await search.fill('Tool 19');
+        const tile = switcher.locator('#tool-tool19');
+        assert.equal(await tile.locator('.icon img').count(), 0);
+        assert.match(await tile.locator('.icon').textContent(), /^T/);
+        await tile.click();
+        await switcher.locator('.back').click();
+        assert.equal(await search.inputValue(), 'Tool 19');
+        assert.equal(await switcher.evaluate(function () {
+            return matchMedia('(prefers-color-scheme: dark)').matches &&
+                document.documentElement.scrollWidth <= innerWidth;
+        }), true);
     } finally {
         await context.close();
     }

@@ -29,3 +29,9 @@ Chrome at 200% zoom retained the complete name of a truncated tool in
 its accessibility tree. The check used the keyboard, RTL and forced colors.
 Orca 46.1 announced the main content, the extensions group and the Focus
 button in the 20-tool grid. See the [screen-reader notes](../screen-reader.md).
+
+In a 320 px dark RTL extension page, mouse clicks opened the library, selected
+a search result and returned to the results with the query intact. The result
+had no icon image and displayed its first-letter fallback. The page fit the
+viewport without horizontal scrolling. Search text was entered by the browser
+harness.
