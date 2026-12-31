@@ -97,3 +97,25 @@ async function restore() {
 
 chrome.runtime.onStartup.addListener(restore);
 chrome.runtime.onInstalled.addListener(restore);
+
+chrome.permissions.onRemoved.addListener(async function (removed) {
+    for (const pattern of removed.origins || []) {
+        if (!pattern.startsWith('https://')) {
+            continue;
+        }
+        const site = new URL(pattern);
+        const id = 'site-' + site.hostname;
+        const key = 'rules:' + site.origin;
+        const rules = (await chrome.storage.local.get(key))[key] || [];
+        for (const rule of rules) {
+            rule.enabled = false;
+        }
+        if (rules.length) {
+            await chrome.storage.local.set({ [key]: rules });
+        }
+        const registered = await chrome.scripting.getRegisteredContentScripts({ ids: [id] });
+        if (registered.length) {
+            await chrome.scripting.unregisterContentScripts({ ids: [id] });
+        }
+    }
+});
