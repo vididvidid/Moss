@@ -23,6 +23,7 @@ const preview_collections = new Map();
 const undo = [];
 const redo = [];
 let project_id = 'original';
+let saved_source = null;
 let projects = ['original'];
 let selected_action = PRIMARY_ACTION;
 let draft = validate_studio(structuredClone(STARTER));
@@ -164,6 +165,7 @@ function refresh_projects() {
 function switch_project(id) {
     const next = load_draft(id);
     project_id = id;
+    saved_source = localStorage.getItem(project_key(id));
     localStorage.setItem(PROJECT_ACTIVE, id);
     selected_action = PRIMARY_ACTION;
     selected_parts.clear();
@@ -179,10 +181,19 @@ function switch_project(id) {
 function save_draft(next, sync = false, refresh_preview = true) {
     draft = next;
     try {
-        localStorage.setItem(project_key(project_id), JSON.stringify(draft));
-        status('');
+        const key = project_key(project_id);
+        const source = JSON.stringify(draft);
+        if (localStorage.getItem(key) !== saved_source) {
+            by_id('save-state').textContent = 'Changed in another tab. Download source before reopening.';
+        } else {
+            by_id('save-state').textContent = 'Saving…';
+            localStorage.setItem(key, source);
+            saved_source = source;
+            by_id('save-state').textContent = 'Saved';
+            status('');
+        }
     } catch (error) {
-        status('Could not save this draft locally. Download the source to keep it.');
+        by_id('save-state').textContent = 'Save failed. Download source to keep your changes.';
     }
     const option = by_id('project').selectedOptions[0];
     if (option && option.value === project_id) {
@@ -761,6 +772,7 @@ function start() {
         if (projects.includes(active)) {
             project_id = active;
         }
+        saved_source = localStorage.getItem(project_key(project_id));
         draft = load_draft(project_id);
     } catch (error) {
         status('The saved draft could not be opened.');
@@ -1088,6 +1100,11 @@ function start() {
             by_id('starter').focus();
         } catch (error) {
             status('Could not create a draft. ' + error.message);
+        }
+    });
+    window.addEventListener('storage', function (event) {
+        if (event.key === project_key(project_id) && event.newValue !== saved_source) {
+            by_id('save-state').textContent = 'Changed in another tab. Download source before reopening.';
         }
     });
     refresh_projects();
