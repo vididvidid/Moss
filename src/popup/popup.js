@@ -245,8 +245,10 @@ async function run_action(item) {
     if (!script || !script.enabled || !(await store.load_moss_enabled())) {
         throw new Error('This tool is off. Reopen Moss to check its status.');
     }
-    await current_tab();
-    const result = await chrome.runtime.sendMessage({ type: 'menu.run', conn: item.conn, id: item.id });
+    const active = await current_tab();
+    const result = await chrome.runtime.sendMessage({
+        type: 'menu.run', conn: item.conn, id: item.id, tab_id: active.id, script_id: item.script_id, caption: item.caption,
+    });
     if (!result || !result.ok || !result.value) {
         throw new Error('This command is no longer available. Reopen Moss.');
     }

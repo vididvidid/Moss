@@ -885,6 +885,15 @@ const HANDLERS = {
         return host.list_menus(msg.tab_id);
     },
     'menu.run': function (msg) {
+        if (msg.tab_id !== undefined) {
+            for (const command of host.list_menus(msg.tab_id)) {
+                if (command.conn === msg.conn && command.id === msg.id &&
+                    command.script_id === msg.script_id && command.caption === msg.caption) {
+                    return host.run_menu(msg.conn, msg.id);
+                }
+            }
+            return false;
+        }
         return host.run_menu(msg.conn, msg.id);
     },
     'errors.clear': function (msg) {
