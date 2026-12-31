@@ -139,3 +139,4 @@ body > main { display: grid; grid-template-columns: minmax(0,1fr) minmax(360px,4
 #preview .inspected { outline: 2px solid var(--accent); outline-offset: 4px; }
 #test-result { display: block; margin-top: 12px; white-space: pre-wrap; }
 #last-result { white-space: pre-wrap; }
+#comparison { display: block; white-space: pre-wrap; margin-top: 12px; }

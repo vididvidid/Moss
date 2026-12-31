@@ -45,7 +45,7 @@ function status(message) {
 /*
  * run_sample(code, input, check) -> result from the restricted runner
  */
-function run_sample(code, input, check = false) {
+function run_sample(code, input, check = false, compare = false) {
     const project = project_id;
     const entries = preview_collections.get(project) || [];
     return new Promise(function (resolve, reject) {
@@ -58,7 +58,7 @@ function run_sample(code, input, check = false) {
             clearTimeout(timer);
             channel.port1.close();
             if (event.data.ok) {
-                if (!check && Array.isArray(event.data.entries)) {
+                if (!check && !compare && Array.isArray(event.data.entries)) {
                     if (project !== project_id || entries !== (preview_collections.get(project) || entries)) {
                         reject(new Error('The preview changed. Try again.'));
                         return;
@@ -1093,6 +1093,45 @@ function start() {
     by_id('add-heading').addEventListener('click', function () {
         edit({ layout: [{ id: crypto.randomUUID(), type: 'heading' }, ...draft.layout] });
     });
+    const proposed = by_id('proposed-code');
+    const accept = by_id('accept-code');
+    const comparison = by_id('comparison');
+    let reviewed = null;
+    proposed.oninput = function () {
+        reviewed = null;
+        accept.disabled = true;
+        comparison.textContent = '';
+    };
+    by_id('compare').onclick = async function () {
+        const action = current_action();
+        const candidate = proposed.value;
+        const project = project_id;
+        const sample = draft.kind === 'recorder' ? '{"step":1,"x":100,"y":100}' : 'hello moss';
+        accept.disabled = true;
+        reviewed = null;
+        try {
+            const original = await run_sample(action.code, { text: sample }, false, true);
+            const next = await run_sample(candidate, { text: sample }, false, true);
+            if (project === project_id && current_action().id === action.id && current_action().code === action.code && proposed.value === candidate) {
+                comparison.textContent = 'Current · ' + original + '\nProposed · ' + next;
+                reviewed = { project, action, candidate };
+                accept.disabled = false;
+            }
+        } catch (error) {
+            comparison.textContent = error.message;
+        }
+    };
+    accept.onclick = function () {
+        if (reviewed && reviewed.project === project_id && current_action().id === reviewed.action.id &&
+            current_action().code === reviewed.action.code && proposed.value === reviewed.candidate) {
+            edit_action('code', proposed.value);
+            by_id('code').value = proposed.value;
+            proposed.value = '';
+            proposed.oninput();
+        } else {
+            status('The action changed. Compare again.');
+        }
+    };
     by_id('task').addEventListener('click', async function () {
         try {
             const action = current_action();

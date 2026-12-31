@@ -139,6 +139,13 @@
 <p id="last-result"></p>
 <label>Expected result for the sample<input id="task-expected" maxlength="250" placeholder="Example · 2 words"></label>
 <button id="task">Copy action task</button>
+<details id="compare-action">
+<summary>Compare proposed code</summary>
+<label>Proposed action body<textarea rows="6" id="proposed-code" spellcheck="false" maxlength="50000"></textarea></label>
+<button id="compare">Compare locally</button>
+<output id="comparison" aria-live="polite"></output>
+<button id="accept-code" disabled>Use proposed code</button>
+</details>
 </details>
 </section>
 </main>

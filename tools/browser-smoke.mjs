@@ -313,14 +313,14 @@ async function smoke_studio(temp, origin) {
         await dashboard.getByText('1 word', { exact: true }).waitFor();
         await dashboard.getByLabel('Add a component or group').selectOption('feedback');
         await dashboard.getByRole('button', { name: 'Add part' }).click();
-        await dashboard.locator('#logic summary').click();
+        await dashboard.locator('#logic > summary').click();
         await dashboard.locator('#code').fill('await new Promise(function (resolve) { setTimeout(resolve, 650); }); return "Finished";');
         await dashboard.getByRole('button', { name: 'Count words' }).click();
         await dashboard.getByRole('button', { name: 'Continue', exact: true }).click();
         await dashboard.getByRole('progressbar').waitFor({ state: 'visible' });
         await dashboard.getByText('Finished', { exact: true }).waitFor();
         await dashboard.getByRole('progressbar').waitFor({ state: 'hidden' });
-        await dashboard.locator('#logic summary').click();
+        await dashboard.locator('#logic > summary').click();
 
         await dashboard.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
         await dashboard.setViewportSize({ width: 720, height: 800 });
@@ -344,7 +344,7 @@ async function smoke_studio(temp, origin) {
         await dashboard.setViewportSize({ width: 1100, height: 850 });
         await dashboard.locator('#starter').selectOption('popup');
 
-        await dashboard.locator('#logic summary').click();
+        await dashboard.locator('#logic > summary').click();
         await dashboard.getByRole('button', { name: 'Add action' }).click();
         await dashboard.getByLabel('Toolbar popup action').selectOption({ label: 'New action' });
         await dashboard.locator('#preview').getByRole('button', { name: 'New action' }).click();
@@ -358,9 +358,9 @@ async function smoke_studio(temp, origin) {
         await dashboard.getByText(/Choose a different action for Run action/).waitFor();
 
         await dashboard.locator('#starter').selectOption('popup');
-        await dashboard.locator('#logic summary').click();
+        await dashboard.locator('#logic > summary').click();
 
-        await dashboard.locator('#logic summary').click();
+        await dashboard.locator('#logic > summary').click();
         for (const [code, result] of [
             ['const value = 1;\nconst broken = ;', /^Action line 2:/],
             ['while (true) {}', 'Action timed out.'],
@@ -374,7 +374,7 @@ async function smoke_studio(temp, origin) {
         assert.equal(await dashboard.locator('#preview output b').count(), 0);
         await dashboard.reload();
         assert.equal(await dashboard.locator('#code').inputValue(), 'return "<b>sample</b>";');
-        await dashboard.locator('#logic summary').click();
+        await dashboard.locator('#logic > summary').click();
         await dashboard.getByLabel('Expected result for the sample').fill('<b>sample</b>');
         await dashboard.getByRole('button', { name: 'Copy action task' }).click();
         await dashboard.getByText('Action task copied.', { exact: true }).waitFor();
