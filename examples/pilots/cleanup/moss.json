@@ -1,0 +1,8 @@
+{
+    "version": 1,
+    "manifest": {"manifest_version":3,"name":"Moss Cleanup Preview","version":"1.0.0","permissions":["storage"]},
+    "entries": [
+        {"role":"popup","source":"popup.html","output":"popup.html"},
+        {"role":"asset","source":"popup.js","output":"popup.js"}
+    ]
+}
