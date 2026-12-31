@@ -6,6 +6,7 @@ import { COMPONENTS, make_block, PARTS } from '../lib/studio-components.js';
 import { CAPABILITIES } from '../lib/studio-capabilities.js';
 import { mount_recorder } from '../lib/studio-recorder.js';
 import { TEMPLATES, template_source } from '../lib/studio-templates.js';
+import { glyph } from '../lib/glyphs.js';
 import { zip } from '../lib/zip.js';
 
 const STORAGE = 'moss-studio-draft';
@@ -15,7 +16,7 @@ const GROUP_STORAGE = 'moss-studio-groups';
 const selected_parts = new Set();
 const LAYOUT_STORAGE = 'moss-studio-layouts';
 const LAYOUT_FIELDS = ['layout', 'flow', 'theme', 'colors', 'field_label', 'field_type', 'choices'];
-const FIELDS = ['name', 'label', 'field_label', 'field_type', 'theme', 'colors', 'flow', 'scope', 'image_url', 'shortcut_key', 'native_host', 'external_origin'];
+const FIELDS = ['name', 'sample', 'label', 'field_label', 'field_type', 'theme', 'colors', 'flow', 'scope', 'image_url', 'shortcut_key', 'native_host', 'external_origin'];
 const undo = [];
 const redo = [];
 let project_id = 'original';
@@ -194,6 +195,13 @@ function edit(patch, sync, refresh_preview) {
 function refresh(refresh_preview = true) {
     const recorder = draft.kind === 'recorder';
     by_id('automation').hidden = !recorder;
+    by_id('appearance').hidden = recorder;
+    by_id('starter-description').textContent = 'A starter replaces this draft. Undo brings it back.';
+    const labels = [];
+    for (const id of draft.places) {
+        labels.push(PLACES[id]);
+    }
+    by_id('place-summary').textContent = labels.length > 1 ? labels.length + ' places' : labels[0];
     if (recorder) {
         const automation = draft.automation || {};
         by_id('automation-device').checked = automation.device === true;
@@ -475,6 +483,9 @@ function render_components() {
 function render_preview() {
     const preview = by_id('preview');
     preview.dataset.place = by_id('preview-place').value;
+    by_id('preview-hint').textContent = draft.kind === 'recorder' ?
+        'Try recording here. Install the extension to record on your site.' :
+        'Test input stays in the preview. Install the extension to use browser features.';
     if (draft.kind === 'recorder') {
         preview.replaceChildren();
         const scope = document.createElement('div');
@@ -489,18 +500,6 @@ function render_preview() {
     }
     const action = current_action(draft.bindings[preview.dataset.place] || PRIMARY_ACTION);
     render_view(preview, { ...draft, label: action.label }, async function (input, id) {
-        if (input.text !== draft.sample && input.text.length <= 4000) {
-            undo.push(draft);
-            redo.length = 0;
-            draft = { ...draft, sample: input.text };
-            try {
-                localStorage.setItem(project_key(project_id), JSON.stringify(draft));
-            } catch (error) {
-                status('Could not save the sample locally.');
-            }
-            by_id('undo').disabled = false;
-            by_id('redo').disabled = true;
-        }
         return run_sample(current_action(id || action.id).code, input);
     });
 }
@@ -711,6 +710,21 @@ function install_groups() {
  * start() -> wire the local Studio editor
  */
 function start() {
+    for (const item of document.querySelectorAll('[data-glyph]')) {
+        item.prepend(glyph(item.dataset.glyph));
+    }
+    const menu = by_id('files');
+    document.addEventListener('click', function (event) {
+        if (!menu.contains(event.target) || event.target.closest('button')) {
+            menu.open = false;
+        }
+    });
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && menu.open) {
+            menu.open = false;
+            menu.querySelector('summary').focus();
+        }
+    });
     const sheet = new CSSStyleSheet();
     sheet.replaceSync('@scope (#preview) {\n' + VIEW_CSS + '\n}');
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
@@ -882,7 +896,6 @@ function start() {
         if (starter.value) {
             const choice = starter.value;
             edit(validate_studio(template_source(choice, STARTER)), true);
-            by_id('starter-description').textContent = TEMPLATES[choice].description;
             starter.value = '';
         }
     });
@@ -983,6 +996,7 @@ function start() {
         download('studio.json', JSON.stringify(draft, null, 4) + '\n', 'application/json');
     });
     by_id('file').addEventListener('change', async function (event) {
+        menu.open = false;
         try {
             const file = event.target.files[0];
             if (file && file.size <= 150000) {
@@ -1053,7 +1067,6 @@ function start() {
                 fresh.scope = site.replace(/:[0-9]+$/, '') + '/*';
             }
             save_draft(validate_studio(fresh), true);
-            by_id('starter-description').textContent = TEMPLATES[requested].description;
         }
     }
 }

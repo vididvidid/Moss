@@ -52,21 +52,27 @@ export const RECORDER_STARTER = {
 const SHELL = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Moss extension</title><link rel="stylesheet" href="view.css"><main></main><script src="view.js"></script></html>';
 
 export const VIEW_CSS = [
-    ':host,:root,:scope{color-scheme:light dark;font:15px/1.5 system-ui;--studio-accent:light-dark(#215a40,#a9dabb);--studio-accent-text:light-dark(white,#143623);--studio-radius:.55rem;--studio-gap:.75rem}',
-    '*{box-sizing:border-box} main{max-width:40rem;margin:auto;padding:1.25rem}',
-    'form{display:grid;gap:var(--studio-gap,.75rem);overflow-wrap:anywhere} h1{font-size:1.35rem;margin:0}',
-    'label{display:grid;gap:.35rem} input,button,textarea,select{font:inherit;min-width:0;padding:.55rem .75rem;border:1px solid GrayText;border-radius:var(--studio-radius,.55rem)}',
-    'textarea{resize:vertical;width:100%} button{background:var(--studio-accent,#215a40);color:var(--studio-accent-text,white);font-weight:600;cursor:pointer;border-color:transparent}',
-    ':focus-visible{outline:2px solid var(--studio-accent,#215a40);outline-offset:3px}',
-    '.studio-form[data-colors=light]{color-scheme:light} .studio-form[data-colors=dark]{color-scheme:dark}',
-    '.studio-form[data-colors]:not([data-colors=system]){background:Canvas;color:CanvasText;padding:.55rem;border-radius:var(--studio-radius,.55rem)}',
-    '.studio-form.row{grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));align-items:end}',
+    ':host,:root,:scope{color-scheme:light dark;font:400 16px/1.45 -apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;letter-spacing:-.015em;--studio-radius:12px;--studio-gap:12px}',
+    ':root:has(.studio-form[data-colors=light]),:scope:has(.studio-form[data-colors=light]),main:has(.studio-form[data-colors=light]){color-scheme:light}',
+    ':root:has(.studio-form[data-colors=dark]),:scope:has(.studio-form[data-colors=dark]),main:has(.studio-form[data-colors=dark]){color-scheme:dark}',
+    ':scope,:root,main,.studio-form{color:light-dark(#1c1c1e,#fafafa);background:light-dark(white,#1c1c1e);--studio-accent:light-dark(#0064d9,#7cbbff);--studio-accent-text:light-dark(white,#071525)}',
+    '*{box-sizing:border-box} main{max-width:640px;margin:auto;padding:24px} [hidden]{display:none!important}',
+    'form{display:grid;gap:var(--studio-gap,12px);overflow-wrap:anywhere} h1{font-size:22px;line-height:1.2;letter-spacing:-.035em;margin:0 0 4px;font-weight:600}',
+    'label{display:grid;gap:4px;font-size:14px} input,button,textarea,select{font:inherit;font-size:16px;letter-spacing:inherit;min-width:0;max-width:100%;min-height:44px;padding:8px 12px;border:1px solid light-dark(#b8b8c0,#606068);border-radius:var(--studio-radius,12px);color:inherit;background:light-dark(#f2f2f7,#0f0f11)}',
+    'input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--studio-accent)} label:has(input[type=checkbox]){display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}',
+    'textarea{resize:vertical;width:100%} button{background:var(--studio-accent,#0064d9);color:var(--studio-accent-text,white);font-weight:600;cursor:pointer;border-color:transparent;overflow-wrap:anywhere}',
+    'button:disabled{opacity:.5;cursor:default} button:hover:enabled{filter:brightness(.92)}',
+    ':focus-visible{outline:3px solid var(--studio-accent,#0064d9);outline-offset:2px}',
+    '.studio-form.row{grid-template-columns:repeat(auto-fit,minmax(min(100%,144px),1fr));align-items:end}',
     '.studio-form.row :is(h1,output,progress,.studio-section){grid-column:1/-1}',
-    '.studio-section,.studio-note{padding:.6rem .8rem;border:1px solid GrayText;border-radius:var(--studio-radius,.55rem)}',
-    '.studio-form :is(h2,p,ul){margin:.25rem 0} .studio-form dialog{max-width:min(30rem,90vw);border:1px solid GrayText;border-radius:.7rem}',
-    '.studio-form [data-toast]{padding:.6rem .8rem;border-radius:var(--studio-radius,.55rem);background:var(--studio-accent,#215a40);color:var(--studio-accent-text,white)}',
-    '.studio-form dialog::backdrop{background:#17281fb3}',
-    'form.compact{--studio-gap:.4rem} form.spacious{--studio-gap:1.2rem} output{min-height:1.5em}',
+    '.studio-section,.studio-note{padding:12px;background:light-dark(#f2f2f7,#303035);border-radius:var(--studio-radius,12px)}',
+    '.studio-form :is(h2,p,ul){margin:4px 0} .studio-form dialog{max-width:min(480px,90vw);border:0;padding:24px;border-radius:20px}',
+    '.studio-form [data-toast]{padding:8px 12px;border-radius:var(--studio-radius,12px);background:var(--studio-accent,#0064d9);color:var(--studio-accent-text,white)}',
+    '.studio-form dialog::backdrop{background:#10101866} .studio-form dialog button{margin:8px 8px 0 0}',
+    'form.compact{--studio-gap:8px} form.spacious{--studio-gap:20px} output{white-space:pre-wrap;overflow-wrap:anywhere;min-height:1.45em}',
+    '.recorder-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:16px 0}.recorder-controls label{width:100%}',
+    '.recorder-controls button:not(:first-child){background:light-dark(#f2f2f7,#303035);color:light-dark(#005fcc,#7cbbff);font-size:14px}',
+    '@media(forced-colors:active){button{border:1px solid ButtonText}}',
 ].join('\n');
 
 /*
@@ -328,7 +334,7 @@ export function compile_studio(source) {
     if (recorder && has('panel')) {
         add('panel.html', SHELL);
         add('view.js', "'use strict';\n(" + mount_recorder_panel.toString() + ')();\n');
-        add('view.css', VIEW_CSS + '\nbutton{margin:.45rem .35rem .45rem 0} output{display:block}');
+        add('view.css', VIEW_CSS + '\noutput{display:block}');
     }
     const worker_actions = new Set();
     for (const [place, placement] of Object.entries(PLACEMENTS)) {
@@ -364,7 +370,7 @@ export function compile_studio(source) {
             view += 'render_view(root, spec, run_action);\n';
         }
         add('view.js', "'use strict';\n" + action_bundle(active_actions(actions, action_ids)) + capabilities.client + view);
-        add('view.css', VIEW_CSS + '\nbody{min-width:min(18rem,95vw);margin:0}');
+        add('view.css', VIEW_CSS + '\nbody{min-width:min(336px,100vw);margin:0}');
     }
     if (has('panel')) {
         access.set('sidePanel', PLACEMENTS.panel.access);
@@ -420,7 +426,7 @@ export function compile_studio(source) {
             'host.style.cssText = "all:initial!important;position:fixed!important;bottom:12px!important;right:12px!important;z-index:2147483647!important;width:min(22rem,90vw)!important";\n' +
             'const root = host.attachShadow({ mode: "closed" });\n' +
             'const style = document.createElement("style");\nstyle.textContent = ' +
-            JSON.stringify(VIEW_CSS + 'main{border-radius:12px;background:Canvas;color:CanvasText;border:1px solid GrayText}') +
+            JSON.stringify(VIEW_CSS + 'main{border-radius:20px;box-shadow:0 8px 32px #10102426;max-height:calc(100vh - 84px);overflow:auto}button[aria-controls]{margin-bottom:8px}') +
             ';\nconst main = document.createElement("main");\nmain.id = "moss-panel";\n' +
             'const toggle = document.createElement("button");\n' +
             'toggle.type = "button";\ntoggle.textContent = "Hide panel";\n' +
@@ -594,7 +600,7 @@ async function page_dispatch(id, tab, selection, require_selection = false) {
                 host.style.cssText = 'all:initial!important;position:fixed!important;bottom:16px!important;right:16px!important;z-index:2147483647!important';
                 const shadow = host.attachShadow({ mode: 'closed' });
                 const output = document.createElement('output');
-                output.style.cssText = 'display:block;max-width:min(24rem,85vw);overflow-wrap:anywhere;background:#213c2d;color:white;padding:12px;border-radius:8px;font:14px/1.4 system-ui,sans-serif';
+                output.style.cssText = 'display:block;max-width:min(24rem,85vw);overflow-wrap:anywhere;background:#1c1c1e;color:white;padding:12px 16px;border-radius:12px;font:14px/1.4 system-ui,sans-serif';
                 output.setAttribute('role', 'status');
                 output.textContent = message;
                 shadow.append(output);

@@ -128,6 +128,12 @@ async function smoke_studio(temp, origin) {
         await dashboard.getByRole('button', { name: 'Count words' }).click();
         await dashboard.getByText('2 words', { exact: true }).waitFor({ timeout: 5000 });
         console.log('First fresh Studio preview in automation: ' + (Date.now() - started) + ' ms.');
+        const trial = dashboard.locator('#preview input');
+        await trial.fill('temporary preview input');
+        await dashboard.getByRole('button', { name: 'Count words' }).click();
+        await dashboard.getByText('3 words', { exact: true }).waitFor();
+        await dashboard.reload();
+        assert.equal(await trial.inputValue(), 'hello moss');
         const label = dashboard.getByLabel('Action label', { exact: true });
         await label.fill('Check phrase');
         await label.blur();
@@ -137,6 +143,7 @@ async function smoke_studio(temp, origin) {
         await dashboard.getByRole('button', { name: 'Redo', exact: true }).click();
         await dashboard.getByRole('button', { name: 'Check phrase' }).waitFor();
         await dashboard.getByRole('button', { name: 'Undo', exact: true }).click();
+        await dashboard.locator('#placement > summary').click();
         await dashboard.locator('#places input[value="toolbar"]').click();
         assert.equal(await dashboard.locator('#places input[value="toolbar"]').isChecked(), false);
         await dashboard.getByText(/Toolbar popup and Toolbar click share the extension icon/).waitFor();
@@ -199,6 +206,7 @@ async function smoke_studio(temp, origin) {
         await dashboard.getByRole('button', { name: 'Add part' }).click();
         await dashboard.getByRole('searchbox', { name: 'Search items' }).fill('missing');
         await dashboard.getByText('No matching items.').waitFor();
+        await dashboard.locator('#appearance > summary').click();
         await dashboard.getByLabel('Input control').selectOption('toggle');
         await dashboard.locator('#preview input[type="checkbox"]').check();
         await dashboard.getByRole('button', { name: 'Count words' }).click();
@@ -272,6 +280,7 @@ async function smoke_studio(temp, origin) {
         await dashboard.getByRole('button', { name: 'Copy action task' }).click();
         await dashboard.getByText('Action task copied.', { exact: true }).waitFor();
         const saved_source = dashboard.waitForEvent('download');
+        await dashboard.locator('#files > summary').click();
         await dashboard.getByRole('button', { name: 'Download source' }).click();
         const saved_path = join(temp, 'saved-studio.json');
         await (await saved_source).saveAs(saved_path);
@@ -284,6 +293,7 @@ async function smoke_studio(temp, origin) {
         await (await pending).saveAs(archive);
         execFileSync('unzip', ['-q', archive, '-d', output]);
         const project_download = dashboard.waitForEvent('download');
+        await dashboard.locator('#files > summary').click();
         await dashboard.getByRole('button', { name: 'Download developer project' }).click();
         const project_archive = join(temp, 'studio-project.zip');
         const project = join(temp, 'studio-project');
@@ -295,10 +305,12 @@ async function smoke_studio(temp, origin) {
             assert.deepEqual(await readFile(join(output, file)), await readFile(join(project_build, file)));
         }
 
+        await dashboard.locator('#placement > summary').click();
         await dashboard.locator('#places input[value="page"]').check();
         await dashboard.locator('#scope').fill('http://127.0.0.1/*');
         await dashboard.locator('#scope').blur();
         const script_file = dashboard.waitForEvent('download');
+        await dashboard.locator('#files > summary').click();
         await dashboard.locator('#export-moss').click();
         const script_path = join(temp, 'studio-page.moss');
         await (await script_file).saveAs(script_path);

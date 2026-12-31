@@ -9,6 +9,7 @@ export function mount_recorder(root, store, name, preview = false, panel = false
     const heading = document.createElement('h1');
     heading.textContent = name;
     const controls = document.createElement('div');
+    controls.className = 'recorder-controls';
     const record = document.createElement('button');
     record.textContent = 'Record';
     const play = document.createElement('button');
