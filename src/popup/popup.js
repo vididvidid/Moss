@@ -615,8 +615,15 @@ async function main() {
         page = recent.page;
     }
     pause.hidden = false;
+    /*
+     * return_to_pause() -> restore the launcher and focus the updated global action
+     */
+    function return_to_pause() {
+        render();
+        pause.focus();
+    }
     pause.addEventListener('click', async function () {
-        back();
+        back(return_to_pause);
         const label = enabled ? 'Pause all' : 'Resume all';
         const mode = settings['general.on_switch'];
         const message = mode === 'all' ? 'Chrome will reload all matching pages. Save your work first.' :
@@ -626,13 +633,13 @@ async function main() {
             control(label + ' scripts', 'btn primary', async function () {
                 await store.save_moss_enabled(!enabled);
                 enabled = !enabled;
-                render();
+                return_to_pause();
             }));
         if (mode !== 'nothing') {
             screen_area.append(control(label + ' without reloading', 'btn', async function () {
                 await chrome.storage.local.set({ moss_enabled: !enabled, skip_switch_reload: crypto.randomUUID() });
                 enabled = !enabled;
-                render();
+                return_to_pause();
             }));
             const reply = await chrome.runtime.sendMessage({ type: 'switch.preview' });
             if (reply && reply.ok) {

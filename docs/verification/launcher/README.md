@@ -57,3 +57,10 @@ At native Chrome 200% zoom, the extension page had a 320 CSS pixel viewport
 with forced colors and RTL active. Header, navigation and visible content
 controls fit horizontally on On this site, All extensions and Create. Tab
 reached Search extensions, and typing a query brought up the matching tool.
+
+Cancelling or completing a global pause or resume now returns focus to the
+header control. The browser smoke checked both paths. In a separate narrow
+forced-colors keyboard run, Orca announced Search extensions, Pause all,
+the confirmation button, Resume all and “All Moss scripts are paused”.
+The arrow key changed pages in Chrome, but the speech log did not include
+the new page number.

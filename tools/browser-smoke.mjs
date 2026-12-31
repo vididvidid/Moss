@@ -313,6 +313,7 @@ async function smoke_launcher(temp, origin) {
         await resume.click();
         await switcher.getByRole('heading', { name: 'Resume all Moss scripts?' }).waitFor();
         await switcher.locator('.back').click();
+        assert.equal(await switcher.evaluate(function () { return document.activeElement.id; }), 'pause');
         assert.equal(await dashboard.evaluate(async function () {
             return (await chrome.storage.local.get('moss_enabled')).moss_enabled;
         }), false);
@@ -321,6 +322,9 @@ async function smoke_launcher(temp, origin) {
         await dashboard.waitForFunction(async function () {
             return (await chrome.storage.local.get('moss_enabled')).moss_enabled === true;
         });
+        await switcher.waitForFunction(function () {
+            return document.activeElement.id === 'pause' && document.activeElement.textContent === 'Pause all';
+        }, null, { timeout: 5000 });
         assert.equal(await other.locator('input').inputValue(), 'Synthetic unsaved text');
         await switcher.getByRole('button', { name: 'Create', exact: true }).click();
         await switcher.getByRole('button', { name: /Hide something/ }).click();
