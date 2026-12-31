@@ -25,3 +25,15 @@ read the recorder's installation guidance. Its preview controls are disabled,
 so the Studio hint now directs users to the installed extension for recording.
 This check exercised focused action names. End-to-end keyboard and speech
 testing for the installed recorder and the standalone pilot packages remains open.
+
+## Standalone pilot controls
+
+The tab session, focus page, monitor, translation demo and cleanup preview
+each fit the 320 CSS pixel viewport at 200% zoom with RTL and forced colors.
+The audit loaded each unpacked extension in a separate disposable profile,
+then focused its enabled controls and captured Orca's speech output. Orca
+read labels including Save open tabs, Finish task, Restore my previous new tab,
+English phrase, Translate, Age and Preview cleanup. Some controls were read
+during the initial page announcement or in the next focus sample, so these log
+samples establish label exposure. They leave activation, resulting status
+announcements and conditional controls to be checked in a keyboard-only run.
