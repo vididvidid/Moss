@@ -37,3 +37,10 @@ English phrase, Translate, Age and Preview cleanup. Some controls were read
 during the initial page announcement or in the next focus sample, so these log
 samples establish label exposure. They leave activation, resulting status
 announcements and conditional controls to be checked in a keyboard-only run.
+
+The next keyboard run saved and finished a focus task, then cancelled and
+retried an offline translation. Both actions returned focus to a usable
+control. Orca announced “Task finished” and “Hola”. Chrome showed “Task
+saved” and “Cancelled”, but those strings did not appear in the matching
+speech log. The remaining pilot actions still need an activation and
+status pass.
