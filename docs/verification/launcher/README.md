@@ -98,3 +98,9 @@ rejected the command, a simulated permission refusal kept the script off,
 and the confirmed command updated the fixture once. The native popup smoke
 covers Hide something and global pause and resume. These checks used
 synthetic scripts and pages. The independent mouse-only comparison is L10.
+
+The rollback rehearsal paused Moss in the grid, switched the preference to
+Classic list, and verified that Chrome pointed the toolbar to the list. The
+list opened with Moss still paused and resumed it without reloading. Scripts,
+favorites and an unsaved fixture field survived. This rehearses the rollback
+for E05. The default switch remains gated on the independent comparison.

@@ -364,6 +364,28 @@ async function smoke_launcher(temp, origin) {
         await switcher.keyboard.press('ControlOrMeta+a');
         await switcher.keyboard.type('Tool 19');
         await switcher.locator('#tool-tool19').waitFor();
+        await switcher.getByRole('button', { name: 'Pause all', exact: true }).click();
+        await switcher.getByRole('button', { name: 'Pause all without reloading' }).click();
+        await dashboard.waitForFunction(async function () {
+            return (await chrome.storage.local.get('moss_enabled')).moss_enabled === false;
+        });
+        const before_rollback = await dashboard.evaluate(async function () {
+            const { settings, scripts, launcher } = await chrome.storage.local.get(['settings', 'scripts', 'launcher']);
+            await chrome.storage.local.set({ settings: { ...settings, 'popup.layout': 'list', 'general.on_switch': 'nothing' } });
+            return { scripts, launcher };
+        });
+        await dashboard.waitForFunction(async function () {
+            return (await chrome.action.getPopup({})).endsWith('/popup/list.html');
+        });
+        await switcher.goto(new URL('popup/list.html', worker.url()).href);
+        await switcher.locator('#off-banner').waitFor();
+        assert.equal(await switcher.locator('#moss-enabled').isChecked(), false);
+        await switcher.locator('#moss-enabled').click();
+        await switcher.locator('#off-banner').waitFor({ state: 'hidden' });
+        assert.deepEqual(await dashboard.evaluate(function () {
+            return chrome.storage.local.get(['scripts', 'launcher']);
+        }), before_rollback);
+        assert.equal(await other.locator('input').inputValue(), 'Synthetic unsaved text');
     } finally {
         await context.close();
     }
