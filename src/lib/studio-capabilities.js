@@ -75,7 +75,7 @@ export function capability_client(request) {
  */
 function capability_worker(enabled, native_host) {
     let pending = Promise.resolve();
-    const collection = new Set(['entries', 'append', 'clear']);
+    const collection = new Set(['entries', 'append', 'clear', 'items', 'remove']);
 
     /*
      * request(method, value) -> operate on the enabled browser capability
@@ -86,6 +86,9 @@ function capability_worker(enabled, native_host) {
             const stored = data.studio_entries || [];
             const operations = data.studio_operations || [];
             const items = collection_items(stored);
+            if (method === 'items') {
+                return items;
+            }
             if (method === 'entries') {
                 const texts = [];
                 for (const item of items) {
@@ -98,7 +101,14 @@ function capability_worker(enabled, native_host) {
                     return receipt.result;
                 }
             }
-            const entries = method === 'clear' ? [] : append_entry(items, value);
+            const entries = method === 'append' ? append_entry(items, value) : [];
+            if (method === 'remove') {
+                for (const item of items) {
+                    if (item.id !== value) {
+                        entries.push(item);
+                    }
+                }
+            }
             if (method === 'append') {
                 entries[0] = { id: operation, text: value };
             }

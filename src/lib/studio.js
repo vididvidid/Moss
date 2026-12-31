@@ -1,6 +1,7 @@
 'use strict';
 
 import { project_manifest, validate_project } from './project.js';
+import { mount_collection } from './studio-collection.js';
 import { action_bundle, actions_for, PRIMARY_ACTION, validate_actions } from './studio-actions.js';
 import { component_bundle, render_block, validate_layout } from './studio-components.js';
 import { allow_download, external_listener, package_capabilities, validate_capabilities } from './studio-capabilities.js';
@@ -333,6 +334,9 @@ export function compile_studio(source) {
     const recorder = spec.kind === 'recorder';
     if (recorder && has('panel')) {
         add('panel.html', SHELL);
+        if (has('panel') && spec.capabilities.includes('collection') && !has('shortcut')) {
+            view += 'if (location.pathname === "/panel.html") { (' + mount_collection.toString() + ')(document.body); }\n';
+        }
         add('view.js', "'use strict';\n(" + mount_recorder_panel.toString() + ')();\n');
         add('view.css', VIEW_CSS + '\noutput{display:block}');
     }
@@ -368,6 +372,9 @@ export function compile_studio(source) {
                 '});\n});\n});\n';
         } else {
             view += 'render_view(root, spec, run_action);\n';
+        }
+        if (has('panel') && spec.capabilities.includes('collection') && !has('shortcut')) {
+            view += 'if (location.pathname === "/panel.html") { (' + mount_collection.toString() + ')(document.body); }\n';
         }
         add('view.js', "'use strict';\n" + action_bundle(active_actions(actions, action_ids)) + capabilities.client + view);
         add('view.css', VIEW_CSS + '\nbody{min-width:min(336px,100vw);margin:0}');

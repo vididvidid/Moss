@@ -27,3 +27,44 @@ export function collection_items(stored) {
     }
     return items;
 }
+
+/*
+ * mount_collection(root) -> refresh a panel and remove an individual saved item
+ */
+export function mount_collection(root) {
+    const list = document.createElement('ol');
+    const status = document.createElement('p');
+    status.setAttribute('role', 'status');
+    root.append(status, list);
+
+    /*
+     * refresh() -> render saved selections in their current order
+     */
+    async function refresh() {
+        const items = await studio_request('items');
+        list.replaceChildren();
+        status.textContent = items.length ? items.length + ' saved' : 'No saved selections yet.';
+        for (const item of items) {
+            const row = document.createElement('li');
+            const remove = document.createElement('button');
+            remove.textContent = 'Undo';
+            remove.setAttribute('aria-label', 'Undo selection ' + (list.children.length + 1));
+            remove.onclick = async function () {
+                try {
+                    await studio_request('remove', item.id);
+                } catch (error) {
+                    status.textContent = error.message;
+                }
+            };
+            row.append(document.createTextNode(item.text), remove);
+            list.append(row);
+        }
+    }
+
+    chrome.storage.onChanged.addListener(function (changes, area) {
+        if (area === 'local' && changes.studio_entries) {
+            refresh();
+        }
+    });
+    refresh();
+}
