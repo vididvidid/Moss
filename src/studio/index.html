@@ -19,6 +19,7 @@
       <summary title="Project files" aria-label="Project files" data-glyph="more"></summary>
       <div>
         <label class="file">Open source<input id="file" type="file" accept=".json"></label>
+        <button id="recovery">Earlier versions</button>
         <button id="source">Download source</button>
         <button id="export-project">Download developer project</button>
         <button id="export-moss" hidden>Download .moss</button>
@@ -124,6 +125,11 @@
 </details>
 </section>
 </main>
+<dialog id="recovery-dialog">
+  <h2>Earlier versions</h2>
+  <div id="versions"></div>
+  <form method="dialog"><button class="btn">Close</button></form>
+</dialog>
 <dialog id="recipe-review">
   <h2>Personal recipe</h2>
   <p id="recipe-name"></p>

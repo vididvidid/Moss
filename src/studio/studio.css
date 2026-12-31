@@ -124,7 +124,9 @@ body > main { display: grid; grid-template-columns: minmax(0,1fr) minmax(360px,4
 @media (max-height: 700px) {
     .stage { position: static; max-height: none; overflow: visible; }
 }
-#recipe-review { max-width: min(440px, 90vw); padding: 24px; color: var(--fg); background: var(--bg); border: 0; border-radius: 20px; overflow-wrap: anywhere; }
-#recipe-review::backdrop { background: #10101866; }
+#recovery-dialog, #recipe-review { max-width: min(440px, 90vw); padding: 24px; color: var(--fg); background: var(--bg); border: 0; border-radius: 20px; overflow-wrap: anywhere; }
+#recovery-dialog::backdrop, #recipe-review::backdrop { background: #10101866; }
 #save-state { margin: 0; padding: 8px 24px; font-size: 14px; color: var(--muted); }
 #save-state:empty { display: none; }
+
+#versions { display: grid; gap: 8px; margin-bottom: 16px; }

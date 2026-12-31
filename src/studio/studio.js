@@ -187,6 +187,12 @@ function save_draft(next, sync = false, refresh_preview = true) {
             by_id('save-state').textContent = 'Changed in another tab. Download source before reopening.';
         } else {
             by_id('save-state').textContent = 'Saving…';
+            if (saved_source && saved_source !== source) {
+                const history_key = key + ':history';
+                const versions = JSON.parse(localStorage.getItem(history_key) || '[]');
+                versions.unshift({ version: 1, saved: Date.now(), source: saved_source });
+                localStorage.setItem(history_key, JSON.stringify(versions.slice(0, 8)));
+            }
             localStorage.setItem(key, source);
             saved_source = source;
             by_id('save-state').textContent = 'Saved';
@@ -1039,6 +1045,37 @@ function start() {
             save_draft(redo.pop(), true);
         }
     });
+    by_id('recovery').onclick = function () {
+        const list = by_id('versions');
+        list.replaceChildren();
+        const versions = JSON.parse(localStorage.getItem(project_key(project_id) + ':history') || '[]');
+        for (const version of versions) {
+            const row = document.createElement('div');
+            const restore = document.createElement('button');
+            restore.className = 'btn';
+            restore.textContent = 'Restore ' + new Date(version.saved).toLocaleString();
+            restore.onclick = function () {
+                try {
+                    edit(validate_studio(JSON.parse(version.source)), true);
+                    by_id('recovery-dialog').close();
+                } catch (error) {
+                    status(error.message);
+                }
+            };
+            const copy = document.createElement('button');
+            copy.className = 'btn';
+            copy.textContent = 'Download';
+            copy.onclick = function () {
+                download('studio.json', version.source, 'application/json');
+            };
+            row.append(restore, copy);
+            list.append(row);
+        }
+        if (!versions.length) {
+            list.textContent = 'No earlier versions yet.';
+        }
+        by_id('recovery-dialog').showModal();
+    };
     by_id('source').addEventListener('click', function () {
         download('studio.json', JSON.stringify(draft, null, 4) + '\n', 'application/json');
     });
