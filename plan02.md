@@ -8,7 +8,7 @@ A student opens a lecture. They want search, captions and the player. The recomm
 
 **The long-term goal is to make a personal browser tool as easy to change as a spreadsheet formula.** A reader can make a change directly. A hobbyist can combine a few actions. A developer can write one function and produce a standalone extension. A company can inspect, approve and maintain the result. Each path shares the same underlying behavior. People can stop at any level and still own something useful.
 
-[Customer and first experiment](#who-is-this-for) · [Evidence and decisions](#1-what-keeps-going-wrong) · [Studio experience](#4-the-first-five-minutes-in-studio) · [Engine](#8-one-engine-for-studio-the-cli-and-other-tools) · [Delivery sequence](#9-implementation-sequence) · [Ship criteria](#10-how-to-decide-whether-to-ship) · [Ten-year plan](#11-ten-year-stewardship)
+[Launcher design](#the-new-launcher) · [Customer and first experiment](#who-is-this-for) · [Evidence and decisions](#1-what-keeps-going-wrong) · [Studio experience](#4-the-first-five-minutes-in-studio) · [Engine](#8-one-engine-for-studio-the-cli-and-other-tools) · [Delivery sequence](#9-implementation-sequence) · [Ship criteria](#10-how-to-decide-whether-to-ship) · [Ten-year plan](#11-ten-year-stewardship)
 
 ## Who is this for?
 
@@ -35,21 +35,68 @@ The strongest starting hypothesis is a pattern of behavior. **I need this websit
 
 Test the outcome wording against **Build a browser extension** with the same demonstration. Record which promise people understand, what they expect access to mean and whether they come back. Count a participant who solves the problem with a site setting as evidence against adding a feature. Forum reactions alone cannot establish a market. Treat the person who uses it, the person who installs it and a possible buyer as separate roles. No pricing assumption enters the first pilot.
 
-### The first screen lives on the page
+### The new launcher
 
-~~~
-Moss                                  study.example
+**Open Moss and recognize what you need by its place, picture and name.** The user's three-frame sketch replaces the proposed scrolling manager popup. Keep the first-use personal task simple. Let the same design grow when someone has twenty tools.
 
-What would you change here?
-[ Hide a section ]
+[Open the clickable offline study](docs/launcher-sketch.html) in a browser. Try paging, choosing a favorite, searching for “quote”, then opening Create. The study uses 20 sample tools, in-memory controls and no network. Reset restores the example. It demonstrates navigation and pinning. It cannot run, pause or install real extensions.
 
-On this site
-Recommendations          Hidden       Show again
+![The same compact Moss window in three states. Six tools and three favorites, grouped library with search, and four ways to create.](docs/launcher-views.png)
 
-Pause changes here                    All changes
-~~~
+**One window, three destinations.** Show only one at a time. The top strip always stays in the same position. Opening Moss starts on the current site. Close and reopen on the same tab to return to its last site page. A new site starts on page one. Never reopen an old search or a sensitive confirmation automatically.
 
-On first use omit the empty list and pause control. While selecting, replace the popup with an outline on the page, **Choose this section**, **Choose a larger area** and **Cancel**. Offer an equivalent keyboard list of named regions. Escape restores the original view. Do not activate an underlying link while selecting it.
+| View | What appears | What stays out of the way |
+| --- | --- | --- |
+| **On this site** | Short host name, up to six labeled tiles, previous/next and page dots when needed, up to three favorites along the bottom | Other sites, unmatched tools, separate command lists, technical modes and background logs |
+| **All extensions** | Two columns of named folders with up to four miniature icons each. Search stays at the bottom. Click a folder for its tools. | Installation order, URLs, settings and a second level of folders |
+| **Create** | **Hide something**, **Improve this page**, **Save something**, **Automate a task** | Blank code editor, browser APIs, project formats and permission setup |
+
+“All extensions” covers tools managed by Moss, including disabled ones. Installed standalone Chrome extensions, Studio drafts and modules stay outside this inventory. Adding a launcher must require no new browser permission. Use the personal build's own saved changes in its library and call it **All changes** if people confuse the scope. Keep **Pause all** scoped to Moss with an accessible name and a visible **Resume all** state. Warn before an action would reload pages.
+
+#### The six plus three rule
+
+- Default to three columns and two rows as drawn. Reserve a quieter bottom tray for **up to three user-chosen favorites**. A favorite appears once on this screen. It stays in its library folder. Never auto-fill empty slots, rotate by usage or change positions when a tool runs.
+- **18 application icons is an absolute ceiling per frame, including favorites.** The default shows at most nine. The four folder previews show at most 16 miniature icons with no tray. Resist adding a density control until a real user needs one.
+- Use stable tool IDs and saved order. New items go last. Preserve the existing order on migration. Pinning a fourth offers a choice of three to replace or Cancel. Removing a pin leaves the tool installed. Keep global favorites in their slots on other sites. Mark an incompatible one **Unavailable here** and allow inspecting it without executing it or widening access.
+- Initial target is 368 × 536 CSS px, fitting down to 320 px wide. Use system type, 52 px icons and 45 px favorites with legible 13 px captions. Each icon and label form one generous mouse target. Permit two-line names, expose the full name to assistive technology and in details. At large text sizes show fewer rows before shrinking a target. Allow scrolling when needed for accessibility.
+- Show a recognizable local icon or a consistent initial with a shape. Resolve duplicate names in details. Avoid network requests just to draw a tile. Keep color inside icons and reserve the surrounding green for selection and confirmation. No bouncing badges or automatic carousels.
+- Clickable arrows and position indicators are sufficient with a mouse. No swipe, drag, hover discovery, long press or right-click is required. Left and Right change pages outside text fields. Give each indicator a name such as **Page 2 of 3**. For many pages use a compact current/total control and arrows. Preserve focus and announce the new page. Hide paging when there is one page.
+
+| Example on one site | Grid pages | Favorites | Expected response |
+| --- | --- | --- | --- |
+| No tools | None | None | One useful first action, **Hide a section** in the personal pilot or **Create for this site** in the manager |
+| Two tools | 2 | None | Keep large targets. Omit empty placeholders and arrows. |
+| Nine tools with three pinned | 6 | 3 | All visible, no pager |
+| Twenty with three pinned | 6, 6, 5 | Same 3 on every page | Seventeen unique grid items. No duplicates with the tray. |
+| Twenty with no pins | 6, 6, 6, 2 | None | Four pages. Library is always one click away. |
+| One hundred | Six per page by default | Up to 3 | Search directly by name, action or category. Keep paging controls bounded. |
+
+#### How the complexity stays hidden
+
+1. **Find.** Prefer an existing user folder. For unfiled tools start with Focus, Reading, Saving and Utilities. Use explicit recipe categories and a predictable fallback for imports. Do not infer interests from browsing. Page extra folders four at a time. Search the entire local inventory as the user types, including disabled items, aliases and command captions. Show matches in the same grid. Slash focuses search. Escape clears it. Back restores the query, folder, page and focused item.
+2. **Use.** One tile per tool. A clearly labeled, reversible action with a single known command can run directly and offer Undo. A multi-action tool opens its own small card with the most useful action first. An unfamiliar script opens details. Never toggle, run arbitrary code, grant access or erase data merely because a user tried to inspect an icon. Avoid turning the entire popup into a control panel.
+3. **Adjust.** Each tool has a mouse-visible path to **Details** through its library tile, including tools that run directly from the site grid. Provide Pin, Enable or Disable and **More**. Put access, editor, status, commands and errors inside the relevant tool. Use **Open Moss** from the brand menu for the full manager. Leave the site grid intact on return.
+4. **Create.** Show one working example after a choice. Hide → select a section. Improve → adjust text size. Save → try a quote. Automate → preview two sample clicks. Offer **Customize** after the result. In the one-task personal pilot expose only working actions. Keep full Studio and scripts available from the manager. Never ship placeholder actions as working tools.
+5. **Recover.** A failed operation gets one line with a concrete next step. If work needs an open page, use a panel or full editor before someone types a long draft. Keep critical access changes, destructive consequences and unsaved work visible.
+
+| User sees | What Moss knows | Next step |
+| --- | --- | --- |
+| **Nothing here yet** | No eligible tools on an ordinary site | Create for this site or open the library |
+| **This page can’t be changed** | Chrome blocks access to this page | Try a sample page. Keep the library usable. |
+| **Moss is paused** | Global stop is active | Resume all without changing individual enablement |
+| **Off** or **Needs access** | Disabled or missing an identified grant | Explain the scope in the card. Require an explicit choice. |
+| **Reload this tab** | Existing code is still active | Reload or Later. Respect saved reload preferences and explain affected tabs. |
+| **Couldn’t run** | A registration or command failed | Retry after showing the cause. Keep raw details behind More. |
+| **No matches** | The search returned nothing | Clear search without losing the library |
+| **Choose again** | A saved page section no longer matches | Leave the page alone and offer to repair the rule |
+
+**Connection to existing code.** Adapt [popup data and events](src/popup/popup.js) before changing [the markup](src/popup/popup.html). Preserve match/exclude evaluation, disabled-item preferences on the site view, background scope, live command routing by script ID, reload behavior, troubleshooting and dashboard deep links. A match shows eligibility. Only claim **Running** when the runtime confirms it. Recheck the active tab before executing a command. Changing tabs, removing a script or losing a connection must never send an action to a different page.
+
+**Apply the same approach beyond the popup.** The dashboard opens with one recent project and Create. The editor gives the result the most room. Settings are searchable and scoped to the selected object. Build offers one recommended destination with others a click away. The full manager remains available to people who deliberately want lists, bulk editing or diagnostics. Every extra control needs a task and a clear place to return to.
+
+### First use on a page
+
+While selecting, replace the popup with an outline on the page, **Choose this section**, **Choose a larger area** and **Cancel**. Offer an equivalent keyboard list of named regions. Escape restores the original view. Do not activate an underlying link while selecting it.
 
 | Moment | What Moss says or does | What could go wrong |
 | --- | --- | --- |
@@ -159,7 +206,7 @@ This table covers the creator catalog. The personal-change pilot comes first. De
 | [Collector starter](src/lib/studio-templates.js) combines five placements and binds clear to options | Start new collectors with menu and panel. Put **Clear saved items…** in the collection with count and confirmation. | Existing bindings on import, with a review warning for destructive actions |
 | Studio puts logic below components and access at the bottom | Keep **Edit action** beside the selected result and an access summary beside **Build** | Full source, exact grants and isolated sample runner |
 | Source, developer project, extension and .moss downloads occupy two areas | One **Build** sheet organized by destination. Project backup stays in File. | Every existing file type |
-| [Popup](src/popup/popup.html) combines global state, page scripts and access warnings | Lead with current site and available actions. Label global control **All Moss scripts**. The personal utility has a separate site-only popup. | Global emergency stop and individual choices |
+| [Popup](src/popup/popup.html) combines global state, page scripts and access warnings | Use the [three-view launcher](#the-new-launcher). Separate the site grid, grouped library and creation tasks. Keep **Pause all** visible. | Global emergency stop and individual choices |
 | [Studio CSS](src/studio/studio.css) defines a separate palette and large title while [manager tokens](src/ui-tokens.css) already exist | Share typography, focus, spacing and semantic colors. Keep project styling independent. | Light, dark, system and editor size preferences |
 
 ## 4. The first five minutes in Studio
@@ -241,7 +288,7 @@ Side panel           │ A highlighted    A highlighted│
 - At 760–1119 px use a collapsible outline and one inspector drawer. Below 760 px switch among **Preview**, **Parts** and **Action** with persistent selection. Close drawers with Escape and return focus to the opener.
 - **Try it** activates controls. **Edit** selects them. A visible mode label prevents accidental execution. The outline gives every selectable item a keyboard route. Reorder with Move up/down as well as drag.
 - **Edit action** replaces the center with a wide code editor and a collapsible sample/result pane. Back restores the exact preview state. Keep an explicit **Run sample** button. Never execute a side effect on each keystroke.
-- The manager toolbar popup starts with the site name, one likely action, then running scripts and a link to **Open Moss**. For blocked pages show why and a safe example to try. Keep global pause visible with a clear scope. For long lists provide search.
+- The toolbar follows the [launcher design](#the-new-launcher). Keep Studio controls off the site grid. Open the full manager deliberately from the Moss menu.
 - Settings groups are **Running scripts**, **Appearance**, **Editor**, **Updates**, **Backups** and **Connections**. Search by old terms as well. Show current value, default, effect and reset per group. Exclude saved credentials from generated settings and logs. Warn authors to inspect their own source for embedded secrets.
 
 ## 6. Choose by behavior
@@ -353,14 +400,14 @@ Show access as **feature → reason → scope → when → remove**. Compare wit
 
 ## 9. Implementation sequence
 
-Start with **N01**. Each ID below is a separate reviewable change or research record. Keep this plan's IDs when creating issues. At each code step, run the targeted check plus repository tests. Record Node, Chromium and human results separately. Keep the old route usable. A research step only closes with real observations. N01 and A02 can run alongside the baseline and data protection work.
+Start with **N01**. Each ID below is a separate reviewable change or research record. Keep this plan’s IDs when creating issues. At each code step, run the targeted check plus repository tests. Record Node, Chromium and human results separately. Keep the old route usable. For the manager redesign, start L01 alongside the baseline. A research step only closes with real observations. N01 and A02 can run alongside the baseline and data protection work.
 
 | Order | What to demonstrate | Work to pull | Decision |
 | --- | --- | --- | --- |
 | 1 | A reader hides one section, revisits the page and restores it | N01–N10 | Decide whether to continue, repair or test the cleaner. No full dashboard rewrite yet. |
 | 2 | An existing creator can trust the result and recover a mistake | A01–A04, R01–R09, D06, E04, E07–E08 | Prioritize trial-data leakage and silent loss immediately, independently of recruitment. |
 | 3 | A working change becomes editable without starting over | N11–N12 if validated, B01–B07, C01–C04, C08, D01–D04, E01–E03 | Show the actual user change plus the Studio collector on a clean profile. |
-| 4 | Existing work still runs and can be supported | C05–C07, C09, D05, E05–E06, E09–E11, F09–F10 | Keep the previous route until parity and migration checks pass. |
+| 4 | Existing work still runs and can be supported | L01–L10, C05–C07, C09, D05, E05–E06, E09–E11, F09–F10 | Keep the previous route until parity and migration checks pass. |
 | 5 | A second audience gets sustained value | Select F01–F08 by observed tasks. Run G01–G10 for a real team pilot. | Each addition must remove observed work. Recheck F09 after every catalog change. |
 | 6 | Another tool can use the same engine | H01–H06 | Promise stability only after outside adoption and upgrade tests. |
 
@@ -385,6 +432,23 @@ Start with **N01**. Each ID below is a separate reviewable change or research re
 - [ ] A02 Run the [existing first-use protocol](docs/studio.md#first-time-usability-check) with three independent newcomers. Record misses and assistance separately from automation.
 - [ ] A03 Freeze representative studio.json, .moss and developer ZIP fixtures. Reopen and compare output behavior and permissions.
 - [ ] A04 Add a reversible design switch. Verify switching back retains unsaved work or offers a recovery copy.
+
+### L. Replace the manager list with the launcher
+
+The offline study is a design reference. These items cover production work and real usability checks. Each step must preserve the current manager route behind the reversible switch in A04.
+
+- [ ] L01 Capture the old popup with 0, 2, 9, 20 and 100 tools. Record time and mistakes finding a named tool, pausing and executing a command.
+- [ ] L02 Normalize scripts, actual runtime status and live commands by stable ID. Verify site matches, exclusions, disabled preferences, background tools, duplicate names and removed commands.
+- [ ] L03 Add the fixed header and three destinations. Check tab changes, unsupported pages, global stop, Resume and keyboard focus.
+- [ ] L04 Build the six-tile grid and pager. Test counts from the example table, last page deletion, page restoration and the 18-icon ceiling.
+- [ ] L05 Persist order and three favorite IDs locally. Test cancel, replace, unpin, uninstall, restricted sites and restart without reshuffling or losing tools.
+- [ ] L06 Build the grouped library with folder previews and bottom search. Test aliases, disabled tools, command names, zero results and Back after search.
+- [ ] L07 Connect tool cards and commands. Verify one invocation per click, no execution on inspection, a denied grant, a stale tab and an explicitly confirmed destructive fixture.
+- [ ] L08 Connect the four Create choices to working examples. Check that a personal build offers only supported tasks and no executable imports.
+- [ ] L09 Verify long names, missing icons, dark and forced colors, right-to-left text, keyboard-only input, screen reader, 200% zoom and 320 px width. Require mouse paths for every primary operation.
+- [ ] L10 Compare the new launcher against the existing list in a fresh 20-tool session. Publish the results and any regressions before changing the default.
+
+**Launcher study.** Recruit six non-programmers, three script users and three maintainers. Alternate which layout comes first using equivalent named tools. Ask each person to find a familiar tool, discover one by its purpose, pin it, open it again, pause everything and undo a mistaken choice. Use mouse-only trials and separate keyboard and assistive technology checks. Record success, time, clicks, help, mistaken activations and what each person believes Pause affects. Proposed gate — at least 10 of 12 find a named tool unaided in 10 seconds, all 12 can stop Moss, nobody triggers an unintended change, and median retrieval time improves over the list. Publish results per group. If a group regresses, revise the affected view and repeat. This study is separate from the seven-day personal utility pilot.
 
 ### R. Fix fidelity and data loss in the current Studio
 
@@ -435,7 +499,7 @@ Start with **N01**. Each ID below is a separate reviewable change or research re
 - [ ] E02 Add the destination sheet. Verify all four files reopen or install as advertised.
 - [ ] E03 Add the unpacked install checklist and update path. Test on a clean profile and after a second build.
 - [ ] E04 Move destructive collection actions behind a scoped confirmation. Cancel, verify counts and test keyboard focus.
-- [ ] E05 Redesign the manager popup around current site and running status. Verify global stop remains discoverable.
+- [ ] E05 Switch the manager default only after L01–L10 pass. Keep rollback and verify global stop after migration.
 - [ ] E06 Add affected-tab preview and reload choice. Preserve explicit existing preferences. Check a second tab with unsaved text.
 - [ ] E07 Add versioned project recovery snapshots, bounded retention and export before migration. Restore in a different profile.
 - [ ] E08 Add separate collection backup and restore preview with duplicate handling. Verify cancellation makes zero writes.
