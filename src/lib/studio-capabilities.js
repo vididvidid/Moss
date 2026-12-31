@@ -1,12 +1,12 @@
 'use strict';
 
 export const CAPABILITIES = {
-    collection: { label: 'Local collection', detail: 'Store and retrieve up to 100 text entries on this device.' },
-    download: { label: 'Download text', detail: 'Ask for Downloads access when the user chooses Allow downloads.' },
-    html: { label: 'Read an HTML title', detail: 'Parse text locally in an offscreen document.' },
-    native: { label: 'Native companion', detail: 'Connect to one installed native host.', advanced: true },
+    collection: { label: 'Local collection', detail: 'Store and retrieve up to 100 text entries on this device.', permission: 'storage' },
+    download: { label: 'Download text', detail: 'Ask for Downloads access when the user chooses Allow downloads.', permission: 'downloads (optional)' },
+    html: { label: 'Read an HTML title', detail: 'Parse text locally in an offscreen document.', permission: 'offscreen' },
+    native: { label: 'Native companion', detail: 'Connect to one installed native host.', permission: 'nativeMessaging', advanced: true },
     external: { label: 'Website messages', detail: 'Allow one HTTPS origin to invoke a selected action.', advanced: true },
-    image_rule: { label: 'Block one image URL', detail: 'Add an exact browser request rule for the chosen image.' },
+    image_rule: { label: 'Block one image URL', detail: 'Add an exact browser request rule for the chosen image.', permission: 'declarativeNetRequest' },
 };
 
 /*

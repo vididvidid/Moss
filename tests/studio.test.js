@@ -3,7 +3,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Script } from 'node:vm';
-import { STARTER, compile_studio, studio_action } from '../src/lib/studio.js';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { template_source } from '../src/lib/studio-templates.js';
+import { RECORDER_STARTER, STARTER, compile_studio, studio_action, validate_studio } from '../src/lib/studio.js';
 
 /*
  * run(text) -> starter result
@@ -39,6 +44,13 @@ test('Studio combines surfaces and strips removed capabilities', function () {
     const panel = compile_studio({ ...spec, places: ['panel'] });
     assert.deepEqual(panel.manifest.permissions, ['sidePanel']);
     assert.equal(panel.manifest.content_scripts, undefined);
+    assert.equal(panel.manifest.action.default_popup, undefined);
+    const popup = compile_studio({ ...spec, places: ['popup'] });
+    assert.equal(popup.manifest.side_panel, undefined);
+    assert.equal(popup.manifest.permissions, undefined);
+    const shortcut = compile_studio({ ...spec, places: ['shortcut'] });
+    assert.equal(shortcut.manifest.commands['studio-action'].suggested_key, undefined);
+    assert.equal(popup.manifest.commands, undefined);
     assert.throws(function () { compile_studio({ ...spec, places: ['toolbar', 'popup'] }); }, /same browser action/);
     assert.throws(function () { compile_studio({ ...spec, places: ['popup', 'popup'] }); }, /distinct/);
     assert.throws(function () { compile_studio({ ...spec, scope: '<all_urls>' }); }, /scope/);
@@ -65,4 +77,125 @@ test('Studio routes separate actions to placements and omits unused bodies', fun
     assert.throws(function () { compile_studio({ ...spec, actions: [spec.actions[0], spec.actions[0]] }); }, /actions\[1\]\.id/);
     new Script(files['worker.js']);
     new Script(files['view.js']);
+});
+
+test('Studio source older than the action and capabilities catalogs still builds', function () {
+    const spec = validate_studio(STARTER);
+    assert.deepEqual(spec.actions, []);
+    assert.deepEqual(spec.bindings, {});
+    assert.deepEqual(spec.capabilities, []);
+    assert.equal(spec.colors, 'system');
+    assert.deepEqual(compile_studio(spec).files, compile_studio(STARTER).files);
+});
+
+test('Studio CLI leaves a successful export intact after a failed rebuild', function (t) {
+    const temporary = mkdtempSync(join(tmpdir(), 'moss-studio-rollback-'));
+    t.after(function () { rmSync(temporary, { recursive: true, force: true }); });
+    const input = join(temporary, 'studio.json');
+    const output = join(temporary, 'build');
+    const args = ['tools/moss.js', 'build', input, '--out', output];
+    writeFileSync(input, JSON.stringify(STARTER));
+    const built = spawnSync(process.execPath, args, { encoding: 'utf8' });
+    assert.equal(built.status, 0, built.stderr);
+    const previous = readFileSync(join(output, 'view.js'));
+    writeFileSync(input, JSON.stringify({ ...STARTER, code: 'return ; x = ;' }));
+    const failed = spawnSync(process.execPath, args, { encoding: 'utf8' });
+    assert.notEqual(failed.status, 0);
+    assert.deepEqual(readFileSync(join(output, 'view.js')), previous);
+});
+
+test('Recorder adds debugger access only with device controls and scopes the companion', function () {
+    const basic = compile_studio(RECORDER_STARTER);
+    assert.deepEqual(basic.manifest.permissions, ['storage']);
+    const advanced = compile_studio({
+        ...RECORDER_STARTER, automation: { device: true, companion: 'https://second.example.test/path', note: 'Example' },
+    });
+    assert.ok(advanced.manifest.permissions.includes('debugger'));
+    assert.deepEqual(advanced.manifest.content_scripts[0].matches, [RECORDER_STARTER.scope, 'https://second.example.test/*']);
+    assert.throws(function () {
+        compile_studio({ ...RECORDER_STARTER, automation: { companion: 'https://user:secret@second.example.test/' } });
+    }, /without credentials/);
+});
+
+test('Action buttons keep their handlers in view bundles and reject missing bindings', function () {
+    const base = validate_studio(STARTER);
+    const layout = [...base.layout, { id: 'extra-button', text: 'Alternate', type: 'action_button', action: 'second' }];
+    const spec = { ...base, layout, actions: [{ id: 'second', label: 'Alternate', code: 'return "alternate result";' }] };
+    const exported = compile_studio(spec);
+    for (const file of exported.files) {
+        if (file.path === 'view.js') {
+            assert.match(file.content, /alternate result/);
+        }
+    }
+    assert.throws(function () { compile_studio({ ...spec, actions: [] }); }, /layout\[4\]\.action/);
+});
+
+test('Selection menu and toolbar dispatch to current web documents and handle empty or restricted input', async function () {
+    const spec = { ...STARTER, places: ['menu', 'toolbar'], code: 'return input.text.toUpperCase();' };
+    const events = {};
+    const calls = [];
+    let restricted = false;
+    let selection = '';
+    const chrome = {
+        runtime: { onInstalled: { addListener: function (callback) { events.installed = callback; } } },
+        contextMenus: {
+            removeAll: function (callback) { callback(); },
+            create: function (options) { events.menu = options; },
+            onClicked: { addListener: function (callback) { events.menu_click = callback; } },
+        },
+        action: { onClicked: { addListener: function (callback) { events.action_click = callback; } } },
+        scripting: {
+            executeScript: async function (details) {
+                if (restricted) {
+                    throw new Error('Restricted page');
+                }
+                calls.push(details);
+                return [{ documentId: 'fixture-document', result: selection }];
+            },
+        },
+    };
+    const files = compile_studio(spec).files;
+    for (const file of files) {
+        if (file.path === 'worker.js') {
+            new Script(file.content).runInNewContext({ chrome, console: { error: function () {} } });
+        }
+    }
+    events.installed();
+    assert.deepEqual(Array.from(events.menu.contexts), ['selection']);
+    events.menu_click({ menuItemId: 'studio-action', selectionText: '' }, { id: 4 });
+    await new Promise(function (resolve) { setImmediate(resolve); });
+    assert.equal(calls[1].args[0], 'Select some text first.');
+    assert.deepEqual(Array.from(calls[1].target.documentIds), ['fixture-document']);
+    selection = 'fixture';
+    events.action_click({ id: 4 });
+    await new Promise(function (resolve) { setImmediate(resolve); });
+    assert.equal(calls[3].args[0], 'FIXTURE');
+    restricted = true;
+    events.action_click({ id: 5 });
+    await new Promise(function (resolve) { setImmediate(resolve); });
+    assert.equal(calls.length, 4);
+});
+
+test('Studio packages only the component renderers used by a project', function () {
+    const base = validate_studio(STARTER);
+    const before = compile_studio(base);
+    const expanded = compile_studio({
+        ...base, layout: [...base.layout, { id: 'find', type: 'search_list', text: 'Visible value', detail: 'Find' }],
+    });
+    for (const result of [before, expanded]) {
+        for (const file of result.files) {
+            if (file.path === 'view.js') {
+                assert.equal(file.content.includes('function render_search_list'), result === expanded);
+                assert.doesNotMatch(file.content, /function render_help/);
+                new Script(file.content);
+            }
+        }
+    }
+});
+
+test('Studio selection collector uses the same required permissions as the developer example', function () {
+    const starter = compile_studio(template_source('collector', STARTER));
+    const manual = JSON.parse(readFileSync(new URL('../examples/selection-collector/moss.json', import.meta.url), 'utf8'));
+    assert.deepEqual([...starter.manifest.permissions].sort(), [...manual.manifest.permissions].sort());
+    assert.equal(starter.manifest.optional_permissions, undefined);
 });

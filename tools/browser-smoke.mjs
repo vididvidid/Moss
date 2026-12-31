@@ -123,9 +123,40 @@ async function smoke_studio(temp, origin) {
         const worker = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
         const dashboard = await context.newPage();
         await dashboard.goto(new URL('dashboard/index.html', worker.url()).href);
+        const started = Date.now();
         await dashboard.getByRole('link', { name: '+ Extension' }).click();
         await dashboard.getByRole('button', { name: 'Count words' }).click();
         await dashboard.getByText('2 words', { exact: true }).waitFor({ timeout: 5000 });
+        console.log('First fresh Studio preview in automation: ' + (Date.now() - started) + ' ms.');
+        const label = dashboard.getByLabel('Action label', { exact: true });
+        await label.fill('Check phrase');
+        await label.blur();
+        await dashboard.getByRole('button', { name: 'Check phrase' }).waitFor();
+        await dashboard.getByRole('button', { name: 'Undo', exact: true }).click();
+        await dashboard.getByRole('button', { name: 'Count words' }).waitFor();
+        await dashboard.getByRole('button', { name: 'Redo', exact: true }).click();
+        await dashboard.getByRole('button', { name: 'Check phrase' }).waitFor();
+        await dashboard.getByRole('button', { name: 'Undo', exact: true }).click();
+        await dashboard.locator('#places input[value="toolbar"]').click();
+        assert.equal(await dashboard.locator('#places input[value="toolbar"]').isChecked(), false);
+        await dashboard.getByText(/Toolbar popup and Toolbar click share the extension icon/).waitFor();
+        let sandbox;
+        for (const frame of dashboard.frames()) {
+            if (frame.url().endsWith('/sandbox.html')) {
+                sandbox = frame;
+            }
+        }
+        assert.equal(await sandbox.evaluate(function () {
+            return new Promise(function (resolve) {
+                const channel = new MessageChannel();
+                channel.port1.onmessage = function () { resolve(false); };
+                window.dispatchEvent(new MessageEvent('message', {
+                    source: window, data: { kind: 'moss-studio-action', code: 'return "forged";' }, ports: [channel.port2],
+                }));
+                setTimeout(function () { channel.port1.close(); resolve(true); }, 350);
+            });
+        }), true);
+
         await dashboard.getByRole('button', { name: 'New project' }).click();
         await dashboard.getByLabel('Name', { exact: true }).fill('Second draft');
         await dashboard.getByLabel('Name', { exact: true }).blur();
@@ -149,11 +180,76 @@ async function smoke_studio(temp, origin) {
         await dashboard.getByRole('dialog').waitFor();
         await dashboard.keyboard.press('Escape');
         assert.equal(await dashboard.getByRole('dialog').count(), 0);
+        assert.equal(await dashboard.evaluate(function () { return document.activeElement.textContent; }), 'Help');
+        await dashboard.getByRole('checkbox', { name: /^Include Section/ }).check();
+        await dashboard.getByRole('checkbox', { name: /^Include Help dialog/ }).check();
+        await dashboard.getByLabel('Group name').fill('Reusable help');
+        await dashboard.getByRole('button', { name: 'Save selected components' }).click();
+        await dashboard.getByRole('button', { name: 'Insert saved group' }).click();
+        assert.equal(await dashboard.locator('#preview').getByRole('button', { name: 'Help', exact: true }).count(), 2);
+        await dashboard.getByRole('button', { name: 'Undo', exact: true }).click();
+        assert.equal(await dashboard.locator('#preview').getByRole('button', { name: 'Help', exact: true }).count(), 1);
+        await dashboard.getByLabel('Add a component or group').selectOption('confirmation');
+        await dashboard.getByRole('button', { name: 'Add part' }).click();
+        await dashboard.getByRole('button', { name: 'Count words' }).press('Enter');
+        await dashboard.getByRole('dialog', { name: 'Run this action?' }).waitFor();
+        await dashboard.getByRole('button', { name: 'Continue', exact: true }).press('Enter');
+        await dashboard.getByText('2 words', { exact: true }).waitFor();
+        await dashboard.getByLabel('Add a component or group').selectOption('search');
+        await dashboard.getByRole('button', { name: 'Add part' }).click();
+        await dashboard.getByRole('searchbox', { name: 'Search items' }).fill('missing');
+        await dashboard.getByText('No matching items.').waitFor();
+        await dashboard.getByLabel('Input control').selectOption('toggle');
+        await dashboard.locator('#preview input[type="checkbox"]').check();
+        await dashboard.getByRole('button', { name: 'Count words' }).click();
+        await dashboard.getByRole('button', { name: 'Continue', exact: true }).click();
+        await dashboard.getByText('1 word', { exact: true }).waitFor();
+        await dashboard.getByLabel('Add a component or group').selectOption('feedback');
+        await dashboard.getByRole('button', { name: 'Add part' }).click();
+        await dashboard.locator('#logic summary').click();
+        await dashboard.locator('#code').fill('await new Promise(function (resolve) { setTimeout(resolve, 650); }); return "Finished";');
+        await dashboard.getByRole('button', { name: 'Count words' }).click();
+        await dashboard.getByRole('button', { name: 'Continue', exact: true }).click();
+        await dashboard.getByRole('progressbar').waitFor({ state: 'visible' });
+        await dashboard.getByText('Finished', { exact: true }).waitFor();
+        await dashboard.getByRole('progressbar').waitFor({ state: 'hidden' });
+        await dashboard.locator('#logic summary').click();
+
+        await dashboard.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+        await dashboard.setViewportSize({ width: 720, height: 800 });
+        await dashboard.evaluate(function () { return chrome.tabs.setZoom(2); });
+        await dashboard.waitForFunction(function () { return devicePixelRatio >= 2; });
+        assert.equal(await dashboard.evaluate(function () { return document.documentElement.scrollWidth <= innerWidth; }), true);
+        const long_label = 'Read the selected text and open its extended summary directly from the popup';
+        await dashboard.getByLabel('Action label', { exact: true }).fill(long_label);
+        await dashboard.getByLabel('Action label', { exact: true }).blur();
+        const narrow_button = dashboard.locator('#preview').getByRole('button', { name: long_label });
+        await narrow_button.waitFor();
+        assert.equal(await narrow_button.evaluate(function (button) { return button.scrollWidth <= button.clientWidth; }), true);
+        const field = dashboard.getByRole('searchbox', { name: 'Search items' });
+        await field.focus();
+        assert.equal(await field.evaluate(function (input) {
+            const style = getComputedStyle(input);
+            return style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) >= 2;
+        }), true);
+        await dashboard.evaluate(function () { return chrome.tabs.setZoom(1); });
+        await dashboard.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
+        await dashboard.setViewportSize({ width: 1100, height: 850 });
+        await dashboard.locator('#starter').selectOption('popup');
+
         await dashboard.locator('#logic summary').click();
         await dashboard.getByRole('button', { name: 'Add action' }).click();
         await dashboard.getByLabel('Toolbar popup action').selectOption({ label: 'New action' });
         await dashboard.locator('#preview').getByRole('button', { name: 'New action' }).click();
         await dashboard.locator('#preview output').getByText('hello moss', { exact: true }).waitFor();
+        await dashboard.getByLabel('Toolbar popup action').selectOption('primary');
+        await dashboard.getByLabel('Add a component or group').selectOption('action_button');
+        await dashboard.getByRole('button', { name: 'Add part' }).click();
+        await dashboard.locator('#preview').getByRole('button', { name: 'Run action', exact: true }).click();
+        await dashboard.locator('#preview output').getByText('hello moss', { exact: true }).waitFor();
+        await dashboard.getByRole('button', { name: 'Remove action', exact: true }).click();
+        await dashboard.getByText(/Choose a different action for Run action/).waitFor();
+
         await dashboard.locator('#starter').selectOption('popup');
         await dashboard.locator('#logic summary').click();
 
@@ -171,6 +267,10 @@ async function smoke_studio(temp, origin) {
         assert.equal(await dashboard.locator('#preview output b').count(), 0);
         await dashboard.reload();
         assert.equal(await dashboard.locator('#code').inputValue(), 'return "<b>sample</b>";');
+        await dashboard.locator('#logic summary').click();
+        await dashboard.getByLabel('Expected result for the sample').fill('<b>sample</b>');
+        await dashboard.getByRole('button', { name: 'Copy action task' }).click();
+        await dashboard.getByText('Action task copied.', { exact: true }).waitFor();
         const saved_source = dashboard.waitForEvent('download');
         await dashboard.getByRole('button', { name: 'Download source' }).click();
         const saved_path = join(temp, 'saved-studio.json');
@@ -216,7 +316,10 @@ async function smoke_studio(temp, origin) {
         await fixture.goto(origin + '/smoke.html');
         await fixture.locator('moss-studio-view').waitFor({ state: 'attached', timeout: 5000 });
         const cdp = await context.newCDPSession(fixture);
+        await fixture.addStyleTag({ content: 'button { display:none !important; color:red !important; }' });
+        assert.equal(await recorder_eval(cdp, 'function () { return getComputedStyle(this.querySelector("button")).display !== "none"; }'), true);
         assert.equal(await recorder_control(cdp, 'Hide panel'), true);
+        assert.equal(await recorder_eval(cdp, 'function () { return this.querySelector("main").hidden; }'), true);
         assert.equal(await recorder_control(cdp, 'Show panel'), true);
         assert.equal(await recorder_control(cdp, 'Count words'), true);
 
@@ -397,8 +500,12 @@ async function smoke_recorder(temp, origin) {
             throw new Error('Could not activate recorder control ' + name);
         }
         await press('Record');
+        const protected_field = page.getByLabel('Fixture private field');
+        await protected_field.click();
+        await protected_field.pressSequentially('synthetic test input');
         await page.getByRole('button', { name: 'Fixture click' }).click();
-        await press('Stop');
+        assert.equal(await recorder_eval(cdp, 'function () { return this.querySelectorAll("ol > li").length; }'), 1);
+        await page.keyboard.press('Escape');
         for (let attempt = 0; attempt < 30; attempt++) {
             const state = await cdp.send('DOM.getDocument', { depth: -1, pierce: true });
             if (count_text(state.root, 'Recording saved.')) {
@@ -410,7 +517,31 @@ async function smoke_recorder(temp, origin) {
         await page.locator('moss-studio-view').waitFor({ state: 'attached' });
         await press('Add pause');
         await press('Wait for page');
+        await press('Move up');
+        await press('Remove');
         await press('Undo step edit');
+        assert.equal(await recorder_eval(cdp, 'function () { return this.querySelectorAll("ol > li").length; }'), 3);
+        const viewport = await page.evaluate(function () { return { width: innerWidth, height: innerHeight }; });
+        await page.setViewportSize({ width: viewport.width - 70, height: viewport.height });
+        await press('Play');
+        assert.equal(await recorder_eval(cdp, 'function () { return this.querySelector("output").textContent; }'),
+            'Restore the recorded viewport size before playing.');
+        await page.setViewportSize(viewport);
+        await press('Wait for URL change');
+        await press('Play');
+        let message;
+        for (let i = 0; i < 70; i++) {
+            message = await recorder_eval(cdp, 'function () { return this.querySelector("output").textContent; }');
+            if (message.includes('timed out')) {
+                break;
+            }
+            await new Promise(function (resolve) { setTimeout(resolve, 100); });
+        }
+        assert.match(message, /Wait timed out/);
+        await press('Undo step edit');
+        await press('Play');
+        await page.keyboard.press('Escape');
+        assert.match(await recorder_eval(cdp, 'function () { return this.querySelector("output").textContent; }'), /Playback stopped/);
         await press('Play');
         await page.getByText('Click counted', { exact: true }).waitFor({ timeout: 5000 });
     } finally {
@@ -482,7 +613,7 @@ async function smoke_studio_preferences(temp) {
     const input = join(temp, 'studio-preferences.json');
     const output = join(temp, 'studio-preferences');
     await writeFile(input, JSON.stringify({
-        ...STARTER, places: ['popup', 'options', 'panel'], field_type: 'choice',
+        ...STARTER, places: ['popup', 'options', 'panel', 'alarm'], field_type: 'choice',
         choices: ['hello moss', 'saved text choice'],
     }));
     build(input, output);
@@ -496,12 +627,26 @@ async function smoke_studio_preferences(temp) {
         const base = 'chrome-extension://' + id + '/';
         await popup.goto(base + 'popup.html');
         await options.goto(base + 'options.html');
+        await popup.evaluate(function () {
+            globalThis.preference_changes = 0;
+            chrome.storage.onChanged.addListener(function (changes) {
+                if (changes.sample) {
+                    globalThis.preference_changes++;
+                }
+            });
+        });
+        const internals = await context.newPage();
+        await internals.goto('chrome://serviceworker-internals/');
+        const row = internals.locator('.serviceworker-item:has-text(' + JSON.stringify(base.slice(0, -1)) + ')');
+        await row.getByRole('button', { name: 'Stop', exact: true }).click();
+        await row.getByText('STOPPED', { exact: false }).first().waitFor();
         await options.getByLabel('Text').selectOption('saved text choice');
         await options.getByRole('button', { name: 'Count words' }).click();
         await options.getByText('3 words', { exact: true }).waitFor({ timeout: 5000 });
         await popup.waitForFunction(function () {
             return document.querySelector('select').value === 'saved text choice';
         });
+        assert.equal(await popup.evaluate(function () { return globalThis.preference_changes; }), 1);
         await popup.reload();
         await popup.waitForFunction(function () {
             const input = document.querySelector('select');
@@ -509,6 +654,25 @@ async function smoke_studio_preferences(temp) {
         });
     } finally {
         await context.close();
+    }
+}
+
+/*
+ * select_with_menu(page, text) -> invoke the extension item in Chromium's native menu
+ */
+async function select_with_menu(page, text) {
+    await page.bringToFront();
+    await page.locator('#sample').evaluate(function (element, value) {
+        element.tabIndex = 0;
+        element.textContent = value;
+        element.focus();
+        window.getSelection().selectAllChildren(element);
+    }, text);
+    const tool = join(ROOT, 'tools/browser-keys.py');
+    execFileSync('python3', [tool, 'Shift_L', 'F10']);
+    await new Promise(function (resolve) { setTimeout(resolve, 350); });
+    for (const key of ['End', 'Up', 'Return']) {
+        execFileSync('python3', [tool, key]);
     }
 }
 
@@ -521,6 +685,12 @@ async function smoke_studio_catalog(temp, origin) {
     const spec = template_source('collector', STARTER);
     spec.capabilities.push('html', 'download', 'image_rule');
     spec.image_url = origin + '/blocked.svg';
+    spec.actions.push({ id: 'download', label: 'Try download', code: 'return await studio.download(input.text);' });
+    spec.layout = [
+        { id: 'heading', type: 'heading' }, { id: 'field', type: 'field' },
+        { id: 'action', type: 'button' }, { id: 'result', type: 'result' },
+        { id: 'download', type: 'action_button', text: 'Try download', action: 'download' },
+    ];
     spec.actions.push({ id: 'parse', label: 'Read title', code: 'return await studio.title("<title>Local sample title</title>");' });
     spec.places.push('newtab');
     spec.bindings.newtab = 'parse';
@@ -546,12 +716,32 @@ async function smoke_studio_catalog(temp, origin) {
         const view = await context.newPage();
         await view.goto(base + '/popup.html');
         await select_and_save(fixture, 'A modular extension');
-        await fixture.getByText('Selection saved', { exact: true }).waitFor({ timeout: 5000 });
+        await fixture.locator('moss-studio-toast').waitFor({ state: 'attached', timeout: 5000 });
+        const toast_cdp = await context.newCDPSession(fixture);
+        const toast = await toast_cdp.send('DOM.getDocument', { depth: -1, pierce: true });
+        assert.equal(count_text(toast.root, 'Selection saved'), 1);
+        await toast_cdp.detach();
+        await fixture.locator('moss-studio-toast').waitFor({ state: 'detached', timeout: 5000 });
+        await select_with_menu(fixture, 'Saved through the context menu');
+        await fixture.locator('moss-studio-toast').waitFor({ state: 'attached', timeout: 5000 });
+        await view.bringToFront();
+        await view.getByRole('button', { name: 'Open side panel' }).click();
+        await view.waitForFunction(async function () {
+            const contexts = await chrome.runtime.getContexts({ contextTypes: ['SIDE_PANEL'] });
+            return contexts.length === 1;
+        }, undefined, { timeout: 5000 });
+        const panel = await context.newPage();
+        await panel.goto(base + '/panel.html');
+        await panel.getByRole('button', { name: 'Show saved selections' }).click();
+        await panel.getByText(/Saved through the context menu/).waitFor({ timeout: 5000 });
         await view.getByRole('button', { name: 'Show saved selections' }).click();
-        await view.getByText('A modular extension', { exact: true }).waitFor({ timeout: 5000 });
+        await view.getByText(/A modular extension/).waitFor({ timeout: 5000 });
         assert.equal(await view.evaluate(function () {
             return chrome.permissions.contains({ permissions: ['downloads'] });
         }), false);
+        await view.getByRole('button', { name: 'Try download' }).click();
+        await view.getByText('Open an extension view and choose Allow downloads.').waitFor();
+        await view.getByText(/A modular extension/).waitFor();
         const newtab = await context.newPage();
         await newtab.goto('chrome://newtab');
         await newtab.getByRole('button', { name: 'Read title' }).click();
@@ -653,6 +843,20 @@ async function smoke_studio_alarm(temp) {
 }
 
 /*
+ * activate_visual_recorder(cdp, label, device) -> wait for controls to finish loading
+ */
+async function activate_visual_recorder(cdp, label, device = '') {
+    for (let attempt = 0; attempt < 40; attempt++) {
+        const ready = await recorder_eval(cdp, 'function (values) { for (const button of this.querySelectorAll("button")) { if (button.textContent === values.label && !button.disabled) { if (values.device) { this.querySelector("select").value = values.device; } button.click(); return true; } } return false; }', { label, device });
+        if (ready) {
+            return;
+        }
+        await new Promise(function (resolve) { setTimeout(resolve, 60); });
+    }
+    throw new Error('Recorder control did not become ready: ' + label);
+}
+
+/*
  * smoke_visual_automation(temp, origin) -> exercise the recorder's opt-in browser adapters
  */
 async function smoke_visual_automation(temp, origin) {
@@ -674,16 +878,14 @@ async function smoke_visual_automation(temp, origin) {
         await page.goto(origin + '/navigate.html');
         await page.locator('moss-studio-view').waitFor({ state: 'attached' });
         const cdp = await context.newCDPSession(page);
-        await recorder_eval(cdp, 'function () { this.querySelector("select").value = "mobile"; }');
-        assert.equal(await recorder_control(cdp, 'Apply device'), true);
+        await activate_visual_recorder(cdp, 'Apply device', 'mobile');
         await page.waitForFunction(function () { return screen.width === 390 && navigator.maxTouchPoints === 5; });
         await page.locator('moss-studio-view').waitFor({ state: 'attached' });
-        await recorder_eval(cdp, 'function () { this.querySelector("select").value = "desktop"; }');
-        assert.equal(await recorder_control(cdp, 'Apply device'), true);
+        await activate_visual_recorder(cdp, 'Apply device', 'desktop');
         await page.waitForFunction(function () { return navigator.maxTouchPoints !== 5; });
         await page.locator('moss-studio-view').waitFor({ state: 'attached' });
         const pending = context.waitForEvent('page');
-        assert.equal(await recorder_control(cdp, 'Open companion to record'), true);
+        await activate_visual_recorder(cdp, 'Open companion to record');
         const child = await pending;
         await child.waitForURL(destination.href);
         await child.locator('moss-studio-view').waitFor({ state: 'attached' });
@@ -698,12 +900,12 @@ async function smoke_visual_automation(temp, origin) {
             await chrome.storage.local.set(storage);
         }, [[destination.href, child_size, [{ x: 50, y: 25, delay: 0 }]],
             [page.url(), parent_size, [{ type: 'companion' }]]]);
-        assert.equal(await recorder_control(cdp, 'Close companion'), true);
+        await activate_visual_recorder(cdp, 'Close companion');
         await child.waitForEvent('close');
         await page.reload();
         await page.locator('moss-studio-view').waitFor({ state: 'attached' });
         const playback = context.waitForEvent('page');
-        assert.equal(await recorder_control(cdp, 'Play'), true);
+        await activate_visual_recorder(cdp, 'Play');
         const played = await playback;
         await played.waitForEvent('close');
         await page.waitForFunction(function () {
@@ -732,7 +934,7 @@ async function serve() {
         '/arrive.html': '<!doctype html><button style="position:fixed;top:10px;left:10px;width:100px;height:35px" onclick="this.textContent=\'Arrived \' + ++this.dataset.count" data-count="0">Arrived 0</button>',
         '/blocked.svg': '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>',
         '/allowed.svg': '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>',
-        '/recorder.html': '<!doctype html><button onclick="this.textContent=\'Click counted\'">Fixture click</button>',
+        '/recorder.html': '<!doctype html><button onclick="this.textContent=\'Click counted\'">Fixture click</button><label>Fixture private field<input type="password"></label>',
         '/moss-toast.html': await readFile(join(ROOT, 'examples/page-toast/moss-toast.html')),
         '/smoke.html': await readFile(join(ROOT, 'examples/selection-collector/smoke.html')),
     };

@@ -48,3 +48,10 @@ details + details{margin-top:12px}
 .studio-form output{white-space:pre-wrap}
 .project-picker{display:flex;align-items:center;gap:8px;margin:0}
 .project-picker select{max-width:min(15rem,55vw)}
+#places label small{display:block;color:var(--muted);line-height:1.25;margin-top:3px}
+#places label span{min-width:0;overflow-wrap:anywhere}
+#places label{align-items:flex-start}
+#places label input{flex-shrink:0}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}

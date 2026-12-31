@@ -2,7 +2,7 @@
 
 import { project_manifest, validate_project } from './project.js';
 import { action_bundle, actions_for, PRIMARY_ACTION, validate_actions } from './studio-actions.js';
-import { render_block, validate_layout } from './studio-components.js';
+import { component_bundle, render_block, validate_layout } from './studio-components.js';
 import { allow_download, external_listener, package_capabilities, validate_capabilities } from './studio-capabilities.js';
 import { mount_recorder } from './studio-recorder.js';
 import { attach_device } from './automation-device.js';
@@ -10,17 +10,22 @@ import { attach_split } from './automation-split.js';
 import { recorder_worker } from './studio-recorder-worker.js';
 import { mount_recorder_panel } from './studio-recorder-panel.js';
 
-export const PLACES = {
-    popup: 'Toolbar popup',
-    panel: 'Side panel',
-    menu: 'Right-click menu',
-    page: 'On the page',
-    options: 'Settings page',
-    newtab: 'New tab',
-    shortcut: 'Keyboard shortcut',
-    toolbar: 'Toolbar click',
-    alarm: 'Scheduled task',
+export const PLACEMENTS = {
+    popup: { label: 'Toolbar popup', hint: 'Open from the extension icon', view: 'popup' },
+    panel: { label: 'Side panel', hint: 'Keep a view alongside the website', view: 'asset', access: 'Open the browser side panel.' },
+    menu: { label: 'Right-click menu', hint: 'Act on selected text', trigger: 'selection', access: 'Show an action when text is selected.' },
+    page: { label: 'On the page', hint: 'Show a floating panel on a site you choose', view: 'content' },
+    options: { label: 'Settings page', hint: 'Remember an input across extension views', view: 'options', access: 'Save the text field across extension views.' },
+    newtab: { label: 'New tab', hint: 'Replace the new-tab page', view: 'asset' },
+    shortcut: { label: 'Keyboard shortcut', hint: 'Act on the current selection from the keyboard', trigger: 'command' },
+    toolbar: { label: 'Toolbar click', hint: 'Run immediately from the icon', trigger: 'click' },
+    alarm: { label: 'Scheduled task', hint: 'Run periodically in the background', trigger: 'alarm', access: 'Run the action every 15 minutes.' },
 };
+
+export const PLACES = {};
+for (const [id, placement] of Object.entries(PLACEMENTS)) {
+    PLACES[id] = placement.label;
+}
 
 export const STARTER = {
     version: 1,
@@ -44,25 +49,24 @@ export const RECORDER_STARTER = {
     ...STARTER, name: 'Click recorder', kind: 'recorder', places: ['page'], code: 'return true;',
 };
 
-const VISUAL = ['popup', 'panel', 'options', 'newtab', 'page'];
 const SHELL = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Moss extension</title><link rel="stylesheet" href="view.css"><main></main><script src="view.js"></script></html>';
 
 export const VIEW_CSS = [
-    ':host,:root{color-scheme:light dark;font:15px/1.5 system-ui;--accent:light-dark(#215a40,#a9dabb)}',
+    ':host,:root,:scope{color-scheme:light dark;font:15px/1.5 system-ui;--studio-accent:light-dark(#215a40,#a9dabb);--studio-accent-text:light-dark(white,#143623);--studio-radius:.55rem;--studio-gap:.75rem}',
     '*{box-sizing:border-box} main{max-width:40rem;margin:auto;padding:1.25rem}',
-    'form{display:grid;gap:.75rem;overflow-wrap:anywhere} h1{font-size:1.35rem;margin:0}',
-    'label{display:grid;gap:.35rem} input,button,textarea,select{font:inherit;min-width:0;padding:.55rem .75rem;border:1px solid GrayText;border-radius:.55rem}',
-    'textarea{resize:vertical;width:100%} button{background:var(--accent);color:light-dark(white,#143623);font-weight:600;cursor:pointer;border-color:transparent}',
-    ':focus-visible{outline:2px solid var(--accent);outline-offset:3px}',
+    'form{display:grid;gap:var(--studio-gap,.75rem);overflow-wrap:anywhere} h1{font-size:1.35rem;margin:0}',
+    'label{display:grid;gap:.35rem} input,button,textarea,select{font:inherit;min-width:0;padding:.55rem .75rem;border:1px solid GrayText;border-radius:var(--studio-radius,.55rem)}',
+    'textarea{resize:vertical;width:100%} button{background:var(--studio-accent,#215a40);color:var(--studio-accent-text,white);font-weight:600;cursor:pointer;border-color:transparent}',
+    ':focus-visible{outline:2px solid var(--studio-accent,#215a40);outline-offset:3px}',
     '.studio-form[data-colors=light]{color-scheme:light} .studio-form[data-colors=dark]{color-scheme:dark}',
-    '.studio-form[data-colors]:not([data-colors=system]){background:Canvas;color:CanvasText;padding:.55rem;border-radius:.55rem}',
+    '.studio-form[data-colors]:not([data-colors=system]){background:Canvas;color:CanvasText;padding:.55rem;border-radius:var(--studio-radius,.55rem)}',
     '.studio-form.row{grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));align-items:end}',
     '.studio-form.row :is(h1,output,progress,.studio-section){grid-column:1/-1}',
-    '.studio-section,.studio-note{padding:.6rem .8rem;border:1px solid GrayText;border-radius:.55rem}',
+    '.studio-section,.studio-note{padding:.6rem .8rem;border:1px solid GrayText;border-radius:var(--studio-radius,.55rem)}',
     '.studio-form :is(h2,p,ul){margin:.25rem 0} .studio-form dialog{max-width:min(30rem,90vw);border:1px solid GrayText;border-radius:.7rem}',
-    '.studio-form [data-toast]{padding:.6rem .8rem;border-radius:.55rem;background:var(--accent);color:light-dark(white,#143623)}',
+    '.studio-form [data-toast]{padding:.6rem .8rem;border-radius:var(--studio-radius,.55rem);background:var(--studio-accent,#215a40);color:var(--studio-accent-text,white)}',
     '.studio-form dialog::backdrop{background:#17281fb3}',
-    'form.compact{gap:.4rem} form.spacious{gap:1.2rem} output{min-height:1.5em}',
+    'form.compact{--studio-gap:.4rem} form.spacious{--studio-gap:1.2rem} output{min-height:1.5em}',
 ].join('\n');
 
 /*
@@ -110,34 +114,46 @@ export function render_view(root, spec, run, save, subscribe) {
     status.hidden = true;
     const controls = { heading, field: label, button, result };
     for (const block of spec.layout) {
-        form.append(Object.hasOwn(controls, block.type) ? controls[block.type] : render_block(block));
+        if (block.type === 'action_button') {
+            const extra = document.createElement('button');
+            extra.type = 'submit';
+            extra.textContent = block.text;
+            extra.dataset.action = block.action;
+            form.append(extra);
+        } else {
+            form.append(Object.hasOwn(controls, block.type) ? controls[block.type] : render_block(block));
+        }
     }
     root.replaceChildren(form, status);
     const confirm = form.querySelector('[data-confirm]');
     const toast = form.querySelector('[data-toast]');
     let toast_timer;
     let confirmed = false;
+    let submitter = button;
+    let running = false;
     if (confirm) {
         confirm.addEventListener('close', function () {
-            button.focus();
+            submitter.focus();
             if (confirm.returnValue === 'confirm') {
                 confirmed = true;
-                form.requestSubmit(button);
+                form.requestSubmit(submitter);
             }
         });
     }
     form.addEventListener('submit', async function (event) {
         event.preventDefault();
-        if (button.disabled || (confirm && confirm.open)) {
+        if (running || (confirm && confirm.open)) {
             return;
         }
+        submitter = event.submitter || button;
         if (confirm && !confirmed) {
             confirm.returnValue = '';
             confirm.showModal();
             return;
         }
         confirmed = false;
-        button.disabled = true;
+        running = true;
+        submitter.disabled = true;
         for (const progress of form.querySelectorAll('progress')) {
             progress.hidden = false;
         }
@@ -145,7 +161,7 @@ export function render_view(root, spec, run, save, subscribe) {
         status.textContent = 'Running…';
         try {
             const text = field_type === 'toggle' ? String(input.checked) : input.value;
-            const value = await run({ text });
+            const value = await run({ text }, submitter.dataset.action);
             if (!['string', 'number', 'boolean'].includes(typeof value)) {
                 throw new Error('Return text, a number or a boolean.');
             }
@@ -164,7 +180,8 @@ export function render_view(root, spec, run, save, subscribe) {
             status.hidden = false;
             status.textContent = error.message || String(error);
         } finally {
-            button.disabled = false;
+            running = false;
+            submitter.disabled = false;
             for (const progress of form.querySelectorAll('progress')) {
                 progress.hidden = true;
             }
@@ -314,9 +331,9 @@ export function compile_studio(source) {
         add('view.css', VIEW_CSS + '\nbutton{margin:.45rem .35rem .45rem 0} output{display:block}');
     }
     const worker_actions = new Set();
-    for (const place of VISUAL) {
-        if (!recorder && has(place) && place !== 'page') {
-            add(place + '.html', SHELL, ['popup', 'options'].includes(place) ? place : 'asset');
+    for (const [place, placement] of Object.entries(PLACEMENTS)) {
+        if (!recorder && has(place) && placement.view && placement.view !== 'content') {
+            add(place + '.html', SHELL, placement.view);
             view_actions.set(place, { id: select(place), label: label(select(place)) });
         }
     }
@@ -325,14 +342,18 @@ export function compile_studio(source) {
         for (const action of view_actions.values()) {
             action_ids.add(action.id);
         }
-        view = render_block.toString() + '\n' + render_view.toString() + '\nconst spec = ' + sample + ';\nconst root = document.querySelector("main");\n' +
+        include_layout_actions(spec.layout, action_ids);
+        view = component_bundle(spec.layout) + render_view.toString() + '\nconst spec = ' + sample + ';\nconst root = document.querySelector("main");\n' +
             'const placement = ' + JSON.stringify(Object.fromEntries(view_actions)) + '[location.pathname.slice(1, -5)];\n' +
-            'spec.label = placement.label;\nconst run_action = function (input) { return dispatch_action(placement.id, input); };\n';
+            'spec.label = placement.label;\nconst run_action = function (input, id) { return dispatch_action(id || placement.id, input); };\n';
+        if (has('popup') && has('panel')) {
+            view += 'if (location.pathname === "/popup.html") { (' + side_panel_button.toString() + ')(); }\n';
+        }
         if (spec.capabilities.includes('download')) {
             view += allow_download.toString() + '\nallow_download(document.body);\n';
         }
         if (has('options')) {
-            access.set('storage', 'Save the text field across extension views.');
+            access.set('storage', PLACEMENTS.options.access);
             view += 'chrome.storage.local.get("sample").then(function (saved) {\n' +
                 'if (typeof saved.sample === "string") { spec.sample = saved.sample; }\n' +
                 'render_view(root, spec, run_action, function (sample) { return chrome.storage.local.set({ sample }); }, function (show) {\n' +
@@ -346,13 +367,13 @@ export function compile_studio(source) {
         add('view.css', VIEW_CSS + '\nbody{min-width:min(18rem,95vw);margin:0}');
     }
     if (has('panel')) {
-        access.set('sidePanel', 'Open the browser side panel.');
+        access.set('sidePanel', PLACEMENTS.panel.access);
         manifest.side_panel = { default_path: 'panel.html' };
         if (!has('popup') && !has('toolbar')) {
             manifest.action = {};
             worker += 'chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(console.error);\n';
         }
-        manifest.minimum_chrome_version = '114';
+        manifest.minimum_chrome_version = has('popup') ? '116' : '114';
     }
     if (has('newtab')) {
         manifest.chrome_url_overrides = { newtab: 'newtab.html' };
@@ -376,19 +397,24 @@ export function compile_studio(source) {
                 (automation.device ? attach_device.toString() : 'null') + ', ' +
                 (automation.companion ? attach_split.toString() : 'null') + ');\n';
         }
-        const definition = recorder ?
-            action_bundle(active_actions(actions, new Set([select('page')]))) + mount_recorder.toString() : action_bundle(active_actions(actions, new Set([select('page')]))) + render_block.toString() + '\n' + render_view.toString();
+        const page_actions = new Set([select('page')]);
+        if (!recorder) {
+            include_layout_actions(spec.layout, page_actions);
+        }
+        const bundle = action_bundle(active_actions(actions, page_actions));
+        const definition = recorder ? bundle + mount_recorder.toString() :
+            bundle + component_bundle(spec.layout) + render_view.toString();
         const mount = recorder ?
             'mount_recorder(main, { read: async function (key) { return (await chrome.storage.local.get(key))[key]; }, ' +
             'write: function (key, value) { return chrome.storage.local.set({ [key]: value }); }, ' +
             'remove: function (key) { return chrome.storage.local.remove(key); } }, ' + JSON.stringify(spec.name) + ', false, ' + has('panel') +
             ', function (input) { return dispatch_action(' + JSON.stringify(select('page')) + ', input); }, ' + JSON.stringify(spec.automation) + ');' :
             'render_view(main, { ...' + sample + ', label: ' + JSON.stringify(label(select('page'))) +
-            ' }, function (input) { return dispatch_action(' + JSON.stringify(select('page')) + ', input); });';
+            ' }, function (input, id) { return dispatch_action(id || ' + JSON.stringify(select('page')) + ', input); });';
         add('page.js', "'use strict';\n(function () {\n" + definition +
             (recorder && spec.automation.companion ?
                 '\nconst secondary = ' + JSON.stringify(spec.automation.companion) + ';\n' +
-                'if (location.origin === new URL(secondary).origin && location.href !== secondary && !(' +
+                'if (location.href !== secondary && !(' +
                 recorder_scope_test.toString() + ')(' + JSON.stringify(spec.scope) + ', location)) { return; }\n' : '') +
             '\nconst host = document.createElement("moss-studio-view");\n' +
             'host.style.cssText = "all:initial!important;position:fixed!important;bottom:12px!important;right:12px!important;z-index:2147483647!important;width:min(22rem,90vw)!important";\n' +
@@ -411,10 +437,10 @@ export function compile_studio(source) {
     }
     if (has('menu')) {
         worker_actions.add(select('menu'));
-        access.set('contextMenus', 'Show an action when text is selected.');
+        access.set('contextMenus', PLACEMENTS.menu.access);
         worker += 'chrome.runtime.onInstalled.addListener(function () { chrome.contextMenus.removeAll(function () {\n' +
             'chrome.contextMenus.create({ id: "studio-action", title: ' + JSON.stringify(label(select('menu'))) + ', contexts: ["selection"], documentUrlPatterns: ["http://*/*","https://*/*"] });\n}); });\n' +
-            'chrome.contextMenus.onClicked.addListener(function (info, tab) { if (info.menuItemId === "studio-action") { page_dispatch(' + JSON.stringify(select('menu')) + ', tab, info.selectionText); } });\n';
+            'chrome.contextMenus.onClicked.addListener(function (info, tab) { if (info.menuItemId === "studio-action") { page_dispatch(' + JSON.stringify(select('menu')) + ', tab, info.selectionText, true); } });\n';
     }
     if (has('shortcut')) {
         worker_actions.add(select('shortcut'));
@@ -431,7 +457,7 @@ export function compile_studio(source) {
     }
     if (has('alarm')) {
         worker_actions.add(select('alarm'));
-        access.set('alarms', 'Run the action every 15 minutes.');
+        access.set('alarms', PLACEMENTS.alarm.access);
         access.set('storage', 'Keep the most recent scheduled result locally.');
         worker += 'chrome.alarms.onAlarm.addListener(async function (alarm) {\n' +
             'if (alarm.name === "studio-action") {\ntry {\nconst value = await dispatch_action(' + JSON.stringify(select('alarm')) + ', { text: ' + JSON.stringify(spec.sample) +
@@ -455,6 +481,29 @@ export function compile_studio(source) {
     const built = project_manifest(project);
     files.unshift({ path: 'manifest.json', content: JSON.stringify(built, null, 4) + '\n' });
     return { manifest: built, project, files, access };
+}
+
+/*
+ * side_panel_button() -> open the project's actual Chrome side panel from the popup
+ */
+function side_panel_button() {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = 'Open side panel';
+    button.disabled = true;
+    const status = document.createElement('output');
+    status.setAttribute('role', 'status');
+    chrome.windows.getCurrent().then(function (browser_window) {
+        button.disabled = false;
+        button.addEventListener('click', function () {
+            chrome.sidePanel.open({ windowId: browser_window.id }).catch(function (error) {
+                status.textContent = error.message;
+            });
+        });
+    }).catch(function (error) {
+        status.textContent = error.message;
+    });
+    document.body.append(button, status);
 }
 
 /*
@@ -501,6 +550,17 @@ export function studio_userscript(source) {
 }
 
 /*
+ * include_layout_actions(layout, ids) -> include each visible extra-button handler
+ */
+function include_layout_actions(layout, ids) {
+    for (const block of layout) {
+        if (block.type === 'action_button') {
+            ids.add(block.action);
+        }
+    }
+}
+
+/*
  * active_actions(actions, ids) -> action bodies used in the generated context
  */
 function active_actions(actions, ids) {
@@ -514,30 +574,32 @@ function active_actions(actions, ids) {
 }
 
 /*
- * page_dispatch(id, tab, selection) -> run a user-triggered action and announce its result
+ * page_dispatch(id, tab, selection, require_selection) -> run a user-triggered action and announce its result
  */
-async function page_dispatch(id, tab, selection) {
+async function page_dispatch(id, tab, selection, require_selection = false) {
     if (!tab || tab.id === undefined) {
         return;
     }
     try {
         const target = { tabId: tab.id };
-        let text = selection;
-        if (text === undefined) {
-            const results = await chrome.scripting.executeScript({
-                target, func: function () { return String(window.getSelection()); },
-            });
-            text = results[0].result;
-        }
-        const result = await dispatch_action(id, { text });
+        const [source] = await chrome.scripting.executeScript({
+            target, func: function () { return String(window.getSelection()); },
+        });
+        const text = selection === undefined ? source.result : selection;
+        const result = require_selection && !text.trim() ? 'Select some text first.' : await dispatch_action(id, { text });
+        const destination = source.documentId ? { ...target, documentIds: [source.documentId] } : target;
         await chrome.scripting.executeScript({
-            target, args: [String(result)], func: function (message) {
+            target: destination, args: [String(result)], func: function (message) {
+                const host = document.createElement('moss-studio-toast');
+                host.style.cssText = 'all:initial!important;position:fixed!important;bottom:16px!important;right:16px!important;z-index:2147483647!important';
+                const shadow = host.attachShadow({ mode: 'closed' });
                 const output = document.createElement('output');
-                output.style.cssText = 'all:initial!important;position:fixed!important;bottom:16px!important;right:16px!important;background:#213c2d!important;color:white!important;padding:12px!important;z-index:2147483647!important';
+                output.style.cssText = 'display:block;max-width:min(24rem,85vw);overflow-wrap:anywhere;background:#213c2d;color:white;padding:12px;border-radius:8px;font:14px/1.4 system-ui,sans-serif';
                 output.setAttribute('role', 'status');
                 output.textContent = message;
-                document.documentElement.append(output);
-                setTimeout(function () { output.remove(); }, 3500);
+                shadow.append(output);
+                document.documentElement.append(host);
+                setTimeout(function () { host.remove(); }, 3500);
             },
         });
     } catch (error) {

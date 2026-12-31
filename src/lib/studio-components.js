@@ -1,6 +1,7 @@
 'use strict';
 
 export const COMPONENTS = {
+    action_button: { label: 'Extra action button', text: 'Run action' },
     heading: { label: 'Heading', singleton: true },
     field: { label: 'Input', singleton: true, required: true },
     button: { label: 'Action button', singleton: true, required: true },
@@ -78,129 +79,195 @@ export function validate_layout(layout, default_layout) {
 }
 
 /*
- * render_block(block) -> one isolated DOM component
+ * render_progress(block) -> create the progress component
  */
-export function render_block(block) {
-    if (block.type === 'progress') {
-        const progress = document.createElement('progress');
-        progress.setAttribute('aria-label', block.text);
-        progress.hidden = true;
-        return progress;
+function render_progress(block) {
+    const progress = document.createElement('progress');
+    progress.setAttribute('aria-label', block.text);
+    progress.hidden = true;
+    return progress;
+}
+
+/*
+ * render_toast(block) -> create the toast component
+ */
+function render_toast(block) {
+    const toast = document.createElement('output');
+    toast.setAttribute('role', 'status');
+    toast.dataset.toast = block.text;
+    toast.hidden = true;
+    return toast;
+}
+
+/*
+ * render_search_list(block) -> create the search list component
+ */
+function render_search_list(block) {
+    const wrapper = document.createElement('div');
+    const label = document.createElement('label');
+    label.textContent = block.detail;
+    const input = document.createElement('input');
+    input.type = 'search';
+    label.append(input);
+    const list = document.createElement('ul');
+    const status = document.createElement('output');
+    status.setAttribute('role', 'status');
+    const items = [];
+    for (const line of block.text.split('\n')) {
+        if (line.trim()) {
+            const item = document.createElement('li');
+            item.textContent = line.trim();
+            items.push(item);
+            list.append(item);
+        }
     }
-    if (block.type === 'toast') {
-        const toast = document.createElement('output');
-        toast.setAttribute('role', 'status');
-        toast.dataset.toast = block.text;
-        toast.hidden = true;
-        return toast;
-    }
-    if (block.type === 'search_list') {
-        const wrapper = document.createElement('div');
-        const label = document.createElement('label');
-        label.textContent = block.detail;
-        const input = document.createElement('input');
-        input.type = 'search';
-        label.append(input);
-        const list = document.createElement('ul');
-        const status = document.createElement('output');
-        status.setAttribute('role', 'status');
-        const items = [];
-        for (const line of block.text.split('\n')) {
-            if (line.trim()) {
-                const item = document.createElement('li');
-                item.textContent = line.trim();
-                items.push(item);
-                list.append(item);
+    /*
+     * filter_items() -> keep matching entries visible and report the empty state
+     */
+    function filter_items() {
+        const query = input.value.trim().toLowerCase();
+        let remaining = 0;
+        for (const item of items) {
+            item.hidden = !item.textContent.toLowerCase().includes(query);
+            if (!item.hidden) {
+                remaining++;
             }
         }
-        /*
-         * filter_items() -> keep matching entries visible and report the empty state
-         */
-        function filter_items() {
-            const query = input.value.trim().toLowerCase();
-            let remaining = 0;
-            for (const item of items) {
-                item.hidden = !item.textContent.toLowerCase().includes(query);
-                if (!item.hidden) {
-                    remaining++;
-                }
-            }
-            status.textContent = remaining ? '' : 'No matching items.';
+        status.textContent = remaining ? '' : 'No matching items.';
+    }
+    input.addEventListener('input', filter_items);
+    filter_items();
+    wrapper.append(label, list, status);
+    return wrapper;
+}
+
+/*
+ * render_confirm(block) -> create the confirm component
+ */
+function render_confirm(block) {
+    const dialog = document.createElement('dialog');
+    dialog.dataset.confirm = 'true';
+    const title = document.createElement('h2');
+    title.id = 'confirm-' + block.id;
+    title.textContent = block.text;
+    dialog.setAttribute('aria-labelledby', title.id);
+    const body = document.createElement('p');
+    body.textContent = block.detail;
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.textContent = 'Cancel';
+    cancel.autofocus = true;
+    cancel.addEventListener('click', function () { dialog.close('cancel'); });
+    const accept = document.createElement('button');
+    accept.type = 'button';
+    accept.textContent = 'Continue';
+    accept.addEventListener('click', function () { dialog.close('confirm'); });
+    dialog.append(title, body, cancel, accept);
+    return dialog;
+}
+
+/*
+ * render_help(block) -> create the help component
+ */
+function render_help(block) {
+    const wrapper = document.createElement('div');
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.textContent = block.text;
+    const dialog = document.createElement('dialog');
+    const label = document.createElement('h2');
+    label.id = 'help-' + block.id;
+    label.textContent = block.text;
+    dialog.setAttribute('aria-labelledby', label.id);
+    const body = document.createElement('p');
+    body.textContent = block.detail;
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.textContent = 'Close';
+    close.autofocus = true;
+    open.addEventListener('click', function () { dialog.showModal(); });
+    close.addEventListener('click', function () { dialog.close(); });
+    dialog.addEventListener('close', function () { open.focus(); });
+    dialog.append(label, body, close);
+    wrapper.append(open, dialog);
+    return wrapper;
+}
+
+/*
+ * render_section(block) -> create the section component
+ */
+function render_section(block) {
+    const section = document.createElement('section');
+    section.className = 'studio-section';
+    const heading = document.createElement('h2');
+    heading.textContent = block.text;
+    const description = document.createElement('p');
+    description.textContent = block.detail;
+    section.append(heading, description);
+    return section;
+}
+
+/*
+ * render_list(block) -> create the list component
+ */
+function render_list(block) {
+    const list = document.createElement('ul');
+    for (const line of block.text.split('\n')) {
+        if (line.trim()) {
+            const item = document.createElement('li');
+            item.textContent = line.trim();
+            list.append(item);
         }
-        input.addEventListener('input', filter_items);
-        filter_items();
-        wrapper.append(label, list, status);
-        return wrapper;
     }
-    if (block.type === 'confirm') {
-        const dialog = document.createElement('dialog');
-        dialog.dataset.confirm = 'true';
-        const title = document.createElement('h2');
-        title.id = 'confirm-' + block.id;
-        title.textContent = block.text;
-        dialog.setAttribute('aria-labelledby', title.id);
-        const body = document.createElement('p');
-        body.textContent = block.detail;
-        const cancel = document.createElement('button');
-        cancel.type = 'button';
-        cancel.textContent = 'Cancel';
-        cancel.autofocus = true;
-        cancel.addEventListener('click', function () { dialog.close('cancel'); });
-        const accept = document.createElement('button');
-        accept.type = 'button';
-        accept.textContent = 'Continue';
-        accept.addEventListener('click', function () { dialog.close('confirm'); });
-        dialog.append(title, body, cancel, accept);
-        return dialog;
-    }
-    if (block.type === 'help') {
-        const wrapper = document.createElement('div');
-        const open = document.createElement('button');
-        open.type = 'button';
-        open.textContent = block.text;
-        const dialog = document.createElement('dialog');
-        const label = document.createElement('h2');
-        label.id = 'help-' + block.id;
-        label.textContent = block.text;
-        dialog.setAttribute('aria-labelledby', label.id);
-        const body = document.createElement('p');
-        body.textContent = block.detail;
-        const close = document.createElement('button');
-        close.type = 'button';
-        close.textContent = 'Close';
-        close.autofocus = true;
-        open.addEventListener('click', function () { dialog.showModal(); });
-        close.addEventListener('click', function () { dialog.close(); });
-        dialog.addEventListener('close', function () { open.focus(); });
-        dialog.append(label, body, close);
-        wrapper.append(open, dialog);
-        return wrapper;
-    }
-    if (block.type === 'section') {
-        const section = document.createElement('section');
-        section.className = 'studio-section';
-        const heading = document.createElement('h2');
-        heading.textContent = block.text;
-        const description = document.createElement('p');
-        description.textContent = block.detail;
-        section.append(heading, description);
-        return section;
-    }
-    if (block.type === 'list') {
-        const list = document.createElement('ul');
-        for (const line of block.text.split('\n')) {
-            if (line.trim()) {
-                const item = document.createElement('li');
-                item.textContent = line.trim();
-                list.append(item);
-            }
-        }
-        return list;
-    }
+    return list;
+}
+
+/*
+ * render_text(block) -> create a text or status component
+ */
+function render_text(block) {
     const paragraph = document.createElement('p');
     if (block.type === 'note') {
         paragraph.className = 'studio-note';
     }
     paragraph.textContent = block.text;
     return paragraph;
+}
+
+const BLOCK_RENDERERS = {
+    progress: render_progress,
+    toast: render_toast,
+    search_list: render_search_list,
+    confirm: render_confirm,
+    help: render_help,
+    section: render_section,
+    list: render_list,
+    text: render_text,
+    note: render_text,
+};
+
+/*
+ * render_block(block) -> one isolated DOM component
+ */
+export function render_block(block) {
+    return BLOCK_RENDERERS[block.type](block);
+}
+
+/*
+ * component_bundle(layout) -> emit only the renderers selected in the project
+ */
+export function component_bundle(layout) {
+    const types = new Set();
+    const functions = new Set();
+    const bindings = [];
+    for (const block of layout) {
+        const renderer = BLOCK_RENDERERS[block.type];
+        if (renderer && !types.has(block.type)) {
+            types.add(block.type);
+            functions.add(renderer.toString());
+            bindings.push(JSON.stringify(block.type) + ': ' + renderer.name);
+        }
+    }
+    return [...functions].join('\n') + '\nconst BLOCK_RENDERERS = {' + bindings.join(',') +
+        '};\n' + render_block.toString() + '\n';
 }

@@ -33,6 +33,12 @@ export function validate_actions(spec, places) {
             throw new Error('bindings.' + place + ': choose an existing placement and action.');
         }
     }
+    const layout = spec.layout || [];
+    for (let i = 0; i < layout.length; i++) {
+        if (layout[i].type === 'action_button' && !ids.has(layout[i].action)) {
+            throw new Error('layout[' + i + '].action: choose an existing action.');
+        }
+    }
     return { actions, bindings };
 }
 

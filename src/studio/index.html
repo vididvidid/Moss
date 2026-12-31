@@ -35,6 +35,7 @@
 <summary>Components</summary>
 <label>Layout direction<select id="flow"><option value="stack">Stack</option><option value="row">Row</option></select></label>
 <ol id="components"></ol>
+<label>Search components<input id="part-search" type="search" placeholder="Button, list, confirmation…"></label>
 <label>Add a component or group<select id="catalog"><option value="">Choose a part…</option></select></label>
 <button id="insert-part" disabled>Add part</button>
 <button id="add-text">Add text</button>
@@ -44,6 +45,10 @@
 <select id="saved-layout"><option value="">Choose a layout…</option></select>
 <button id="apply-layout" disabled>Apply layout</button>
 <button id="save-layout">Save current layout</button>
+<label>Group name<input id="group-name" maxlength="80" placeholder="Example · Help and status"></label>
+<button id="save-group">Save selected components</button>
+<label>Saved group<select id="saved-group"><option value="">Choose a group…</option></select></label>
+<button id="insert-group" disabled>Insert saved group</button>
 </div>
 </details>
 <details id="automation" hidden>
@@ -77,6 +82,7 @@
 <p id="action-usage">Read <code>input.text</code> and return text, a number or a boolean.</p><p id="action-api"></p>
 <textarea id="code" rows="8" spellcheck="false"></textarea>
 <button id="test-action">Test action</button>
+<label>Expected result for the sample<input id="task-expected" maxlength="250" placeholder="Example · 2 words"></label>
 <button id="task">Copy action task</button>
 </details>
 <footer>
