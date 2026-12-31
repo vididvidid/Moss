@@ -788,6 +788,43 @@ async function select_with_menu(page, text) {
 }
 
 /*
+ * smoke_modern_collector(temp, origin) -> save identical quotes and undo one after reopening
+ */
+async function smoke_modern_collector(temp, origin) {
+    const input = join(temp, 'modern.json');
+    const output = join(temp, 'modern');
+    const profile = join(temp, 'modern-profile');
+    await writeFile(input, JSON.stringify(template_source('collector', STARTER)));
+    build(input, output);
+    let context = await launch(profile, output);
+    try {
+        const worker = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
+        const base = 'chrome-extension://' + new URL(worker.url()).hostname;
+        const fixture = context.pages()[0];
+        await fixture.goto(origin + '/smoke.html');
+        const panel = await context.newPage();
+        await panel.goto(base + '/panel.html');
+        for (const count of [1, 2]) {
+            await select_with_menu(fixture, 'A repeated quote');
+            await panel.getByText(count + ' saved', { exact: true }).waitFor({ timeout: 5000 });
+        }
+        await panel.close();
+        const reopened = await context.newPage();
+        await reopened.goto(base + '/panel.html');
+        await reopened.getByRole('button', { name: 'Undo selection 2' }).click();
+        await reopened.getByText('1 saved', { exact: true }).waitFor({ timeout: 5000 });
+        await context.close();
+        context = await launch(profile, output);
+        const restored = await context.newPage();
+        await restored.goto(base + '/panel.html');
+        await restored.getByText('A repeated quote').waitFor({ timeout: 5000 });
+        await restored.getByText('1 saved', { exact: true }).waitFor({ timeout: 5000 });
+    } finally {
+        await context.close();
+    }
+}
+
+/*
  * smoke_studio_catalog(temp, origin) -> exercise collector shortcuts and an offscreen parser
  */
 async function smoke_studio_catalog(temp, origin) {
@@ -1088,6 +1125,8 @@ try {
     console.log('Side-panel playback continued once after a configured full-page navigation.');
     await smoke_studio_preferences(temp);
     console.log('Studio preferences synchronized across open views and persisted.');
+    await smoke_modern_collector(temp, origin);
+    console.log('Two-place collector, repeated selections, Undo and restart passed.');
     await smoke_studio_catalog(temp, origin);
     console.log('Studio collector, optional access, request rule, new tab and offscreen parser passed.');
     await smoke_studio_connections(temp);
