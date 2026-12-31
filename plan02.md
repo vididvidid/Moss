@@ -1,30 +1,132 @@
-# Moss 02 — Build the extension you wish existed
+# Moss 02 — Keep the parts of the web you came for
 
-**Design proposal · 31 December 2026 · Chromium first · 2027–2037**
+**Product strategy and delivery plan · 2027–2037 and beyond · Revised 31 December 2026**
 
-A reader wants to save a paragraph without leaving the article. They choose **Save selected text**, try it on a sample article, and see the paragraph appear beside it. They can keep that behavior or change one function. Moss already knows how to create the menu, panel, storage and package. The first screen should prove it.
+**First customer to test — someone who uses the same sites to study or read several days a week, gets distracted by one recurring section and has no desire to write code.** They can point to the problem. They want the useful part of the site to keep working tomorrow.
 
-The decade-long promise is ownership. A person who builds a small tool today should be able to understand it, change it, move it and recover it ten years from now. A person who installs it should know when it runs, what it touches and how to stop it.
+A student opens a lecture. They want search, captions and the player. The recommendations pull them away. They open Moss, choose **Hide a section**, point at the recommendations and see the page without them. **Remember on this site** makes the choice stick. Next week they want it back. **Show again** is in the same place. That entire experience is the first product demo.
 
-This is a design and delivery plan. Checkboxes describe future work. Keep the working [Studio](docs/studio.md), [previous milestones](docs/studio-plan.md), [CLI](ROADMAP.md) and existing projects usable throughout.
+**The long-term goal is to make a personal browser tool as easy to change as a spreadsheet formula.** A reader can make a change directly. A hobbyist can combine a few actions. A developer can write one function and produce a standalone extension. A company can inspect, approve and maintain the result. Each path shares the same underlying behavior. People can stop at any level and still own something useful.
 
-## 1. What people are struggling with
+[Customer and first experiment](#who-is-this-for) · [Evidence and decisions](#1-what-keeps-going-wrong) · [Studio experience](#4-the-first-five-minutes-in-studio) · [Engine](#8-one-engine-for-studio-the-cli-and-other-tools) · [Delivery sequence](#9-implementation-sequence) · [Ship criteria](#10-how-to-decide-whether-to-ship) · [Ten-year plan](#11-ten-year-stewardship)
 
-This is a targeted review of public reports, product documentation, extension collections and Moss source. Reports establish that a problem occurs. They cannot tell us how often, establish causality or represent every extension. No interviews or market-share estimates are implied. Priorities reflect potential harm, frequency within a workflow and cost of recovery.
+## Who is this for?
 
-| Evidence | Customer cost | Design decision and proof |
-|---|---|---|
-| [Tampermonkey user tried reinstalling after scripts stopped](https://github.com/Tampermonkey/tampermonkey/issues/2844) | A silent failure looks like a broken product | Diagnose manager state, script toggle, Chrome access and page eligibility separately. A fresh user can fix the blocked case without reinstalling. |
-| [Developer expected popup persistence](https://www.reddit.com/r/chrome_extensions/comments/1poeuve), [Chrome popup behavior](https://developer.chrome.com/docs/extensions/develop/ui/add-popup), [side panel behavior](https://developer.chrome.com/docs/extensions/reference/api/sidePanel) | Clicking into the article interrupts work | Show the click-away behavior before choosing. Move a draft to a panel without retyping. |
-| [Addy.io permission change caused alarm](https://www.reddit.com/r/addy_io/comments/1r3w1oz), [Chrome permission options](https://developer.chrome.com/docs/extensions/develop/concepts/declare-permissions) | A helpful feature can look like a takeover | Explain each new grant beside the choice that adds it. Test refusal and removal. |
-| [OneTab users reported missing saved tabs](https://www.reddit.com/r/OneTab/comments/1ra7f41/lost_all_tabs_in_an_update/) | Local history may embody years of work | Preview migrations, retain a recovery copy, test restoring on another profile. Distinguish project backup from runtime data. |
-| [WXT developers debated automatic reload](https://github.com/wxt-dev/wxt/issues/975) | Refreshing can discard a form. Skipping refresh can leave stale code | Show affected tabs and offer reload of this tab. Test with an unsent form on another tab. |
-| [A shortcut broke text selection](https://www.reddit.com/r/chrome/comments/10ngmno) | The user cannot identify which extension took a key | Make shortcuts optional. Show assigned state in the installed extension and offer a menu fallback. |
-| [Dark Reader documents lag and rendering failures](https://github.com/darkreader/darkreader.org/blob/main/src/help/topics/en.md) | A page enhancement can make a site unusable | Offer per-site pause, remove injected UI on teardown, profile long and changing pages. |
-| [Developer reported store rejection](https://www.reddit.com/r/chrome_extensions/comments/1q7djyu), [Chrome guidance on remotely hosted code](https://developer.chrome.com/docs/extensions/develop/migrate/remote-hosted-code) | A working demo can still fail distribution | Check packaged files and explain findings with paths. Keep publication review separate from local install. |
-| [Chrome worker lifecycle](https://developer.chrome.com/docs/extensions/develop/concepts/service-workers/lifecycle/) | Background work can lose in-memory progress | Persist resumable state. Test worker termination before and after a write. Ask before repeating an irreversible step. |
+The strongest starting hypothesis is a pattern of behavior. **I need this website, except for this part.** It comes through in requests from [people studying across sites](https://www.reddit.com/r/chrome_extensions/comments/1wezp1t/is_there_an_extension_that_lets_you_hide_random/), [returning readers](https://www.reddit.com/r/chrome_extensions/comments/1f3iu3j/) and [people whose change vanished on refresh](https://www.reddit.com/r/uBlockOrigin/comments/1ngbsim/). The reports justify a test. They do not establish the authors’ technical skill, market size or willingness to switch.
 
-**Research upkeep.** Quarterly, sample recent positive and negative reviews across the job families below, support threads, issue trackers and developer forums. Record product, platform, date, link, task, symptom, workaround, severity and counterexamples. Remove duplicates, omit personal details, publish sample sizes and gaps. Interview people who abandoned setup as well as successful creators. Reprioritize when observed failures contradict this plan.
+| Who to recruit | What they want to avoid or improve | Current workaround to observe | Product decision |
+| --- | --- | --- | --- |
+| **First** · students, self-directed learners and frequent readers on desktop Chromium | Keep the lesson or article, lose the repeated distraction | Close the same panel, scroll past a feed, switch readers, use site settings, install a blocker | Test one reversible change on a page they revisit. Success happens on the next visit. |
+| **Second** · people taking notes across sites | Get clean text into notes without retyping or losing a quote | [Remove line breaks manually](https://www.reddit.com/r/techadvice/comments/1yvrus5/copying_from_pdfs_creates_weird_line_breaks/), paste into another app | Compare **Join broken lines** with their current method. Preserve paragraph breaks, show before and after, copy only on command. |
+| **Third** · support, administration and operations staff | Skip repetitive formatting and navigation | Re-enter an identifier, [refresh a work list](https://www.reddit.com/r/firefox/comments/18h7ag9/), maintain a personal spreadsheet | Start with a local transformation. Interview the operator and the IT approver separately before adding automation. |
+| Hobbyists and power users | Reuse a change or help a friend | Install several narrow utilities, edit someone else’s script | Offer **Customize** and a readable recipe after the first win. Let the recipient inspect and try it before saving. |
+| Developers and maintainers | Ship a robust tool without repeatedly wiring browser APIs | Recreate messaging, state, setup and release steps | Studio, CLI and eventually a reusable engine. Make an ordinary extension that works independently of Moss. |
+| IT, security, QA and support | Approve and recover a known release | Inspect manifests, request screenshots, reconstruct incidents | Produce review evidence from the same build. Keep administration out of the first-use experience. |
+
+**Outside the initial audience.** Native mobile app users are outside desktop Chromium. Someone satisfied by [a site's jump link](https://www.reddit.com/r/complaints/comments/1pzw6lc/) already has a good solution. An employer-controlled browser requires its approved route. Do not ask ordinary users to enable developer mode, paste code, load a ZIP or disable company controls to reach the intended consumer experience.
+
+### Where to find the first customers
+
+| Place to listen or recruit with permission | Language to test | Signal that matters |
+| --- | --- | --- |
+| Study groups, university learning centers and communities like [GetStudying](https://www.reddit.com/r/GetStudying/comments/1k2r376/) | **Watch the lesson. Hide the recommendations.** | Someone can show a recent session where the feed interrupted their work. |
+| Reader communities, browser help forums and [customization requests](https://www.reddit.com/r/chrome_extensions/comments/1f3iu3j/) | **Hide this section every time I visit.** | They return to the same site, already work around the problem and still want a change after trying an existing tool. |
+| Writing centers and [student note-taking discussions](https://www.reddit.com/r/techadvice/comments/1yvrus5/copying_from_pdfs_creates_weird_line_breaks/) | **Fix broken lines before I paste.** | They demonstrate the manual cleanup step twice and can recognize when the proposed result changed meaning. |
+
+Test the outcome wording against **Build a browser extension** with the same demonstration. Record which promise people understand, what they expect access to mean and whether they come back. Count a participant who solves the problem with a site setting as evidence against adding a feature. Forum reactions alone cannot establish a market. Treat the person who uses it, the person who installs it and a possible buyer as separate roles. No pricing assumption enters the first pilot.
+
+### The first screen lives on the page
+
+~~~
+Moss                                  study.example
+
+What would you change here?
+[ Hide a section ]
+
+On this site
+Recommendations          Hidden       Show again
+
+Pause changes here                    All changes
+~~~
+
+On first use omit the empty list and pause control. While selecting, replace the popup with an outline on the page, **Choose this section**, **Choose a larger area** and **Cancel**. Offer an equivalent keyboard list of named regions. Escape restores the original view. Do not activate an underlying link while selecting it.
+
+| Moment | What Moss says or does | What could go wrong |
+| --- | --- | --- |
+| Try | **Hidden for now · Undo**. The change applies to this document only. | If a page is unsupported, explain why and offer the sample page. Never imply a reload will remember it. |
+| Keep | **Remember on study.example**. Explain that Chrome will ask for site access to repeat the change. | Declining keeps this trial temporary. Never keep asking on every visit. |
+| Return | Hide the same region only if one reliable match still exists. Keep the lesson, navigation and form fields usable. | With zero or multiple matches, leave everything visible. Show **The page changed · Choose again** in Moss. Never guess a replacement. |
+| Recover | **Show again** removes that rule. **Pause changes here** suspends rules. **Forget this site** offers to remove all saved rules here. | Remove unused site access, and explain when an already-open tab must be reloaded. Avoid reloading unrelated tabs. |
+| Go further | **Customize** opens the saved change in a restricted Studio view for rules. | Leave the working version untouched until the user previews and saves a replacement. |
+
+**How it should work.** Prototype with packaged behavior and local data in a minimal Chromium build isolated from the full script manager. Use [temporary active-tab access](https://developer.chrome.com/docs/extensions/develop/concepts/activeTab) on invocation with scripting. Limit temporary changes to the current document even where the browser grant lasts longer. For persistence, declare eligible HTTPS sites as optional, [request only the chosen host](https://developer.chrome.com/docs/extensions/reference/api/permissions) on a user gesture, then register the scoped [content script](https://developer.chrome.com/docs/extensions/reference/api/scripting). Show the difference between optional eligibility and grants in effect. Test denial, revocation, removal and restart. Require no installed all-sites grant, arbitrary code runner or userScripts permission on this path.
+
+Store local rule ID, site, constrained structural match, enabled state and a user-editable name. Never save page text, account identifiers, URL queries or HTML snapshots as selectors. Start with unambiguous nonessential sections on ordinary top-level HTTPS pages. Exclude dialogs, forms, payments, access controls, security notices and primary content. In uncertain cases leave the page unchanged. Limit the first prototype to known page structures until false matches are measured.
+
+**Distribution is part of the design.** The current unpacked manager is a developer path. For early tests provide a preconfigured disposable profile and disclose that setup is excluded. Before claiming consumer readiness, observe installation from an appropriate reviewed distribution channel on a fresh profile. The proposed lightweight build and public distribution are future work. Never require a second installation to use a personal change.
+
+### Test the bet before building the platform
+
+[Unhook](https://unhook.app/) already tailors YouTube. [Stylebot](https://stylebot.dev/) offers visual changes. [Zapit](https://chromewebstore.google.com/detail/zapit-click-to-remove-ele/ojgbipkkmfaiafopdfopmkjpeppdpkec) already advertises persistent hiding and undo. The question is whether Moss makes it easier to **keep, repair and reuse** a change on the sites someone actually visits.
+
+1. Recruit 12 desktop users who do not write code or build extensions, six learners and six frequent readers. Include keyboard users and people who have abandoned an extension. Screen for a specific nuisance on at least three days in the past week. Record how many people were screened out and why.
+2. Ask “Show me what you did the last time this got in your way.” Observe their workaround. Recreate it on a safe fixture if the site contains private data. Avoid leading with the idea of an extension.
+3. Give each person two equivalent page tasks. Alternate order between Moss and their existing method or a relevant established tool. Ask them to keep an article usable, remove one distraction, revisit, restore and repair after a layout change. Measure time, prompts, wrong sections and misunderstandings about access.
+4. Offer an optional seven-day trial on supported sites. Ask which change they kept, whether they used it on three separate days and what they would miss. Use a consented diary or local counts they choose to share. Record active visits where the user wanted the result. An idle installed extension earns no credit. Keep site names and page contents out of the research log.
+5. **Proposed decision rule.** Continue if at least 9 of 12 independently hide the right section and save the rule within a minute from opening Moss, 10 can restore the section, 8 use the change on three days and at least 7 prefer Moss to their prior method for a stated reason. Report dropouts against the original 12. Any critical control hidden or change applied beyond consent blocks release. These are pilot criteria, not population estimates.
+6. **If it fails**, distinguish setup refusal, unreliable targeting and lack of value. Fix setup or targeting before repeating that test. If existing tools win or usage disappears, test the line-break cleaner with a fresh note-taking group before investing in more hiding features. If most participants want a ready-made solution, keep creation secondary.
+
+### The choice Moss should remove
+
+People should get all three properties in one project.
+
+| Property | First encounter | Proof a year later |
+| --- | --- | --- |
+| Simple to make | A reversible result on the current page without an account, AI or terminal | A second person changes one behavior without starting over |
+| Native to the browser | Actual menus, keyboard commands and docked panels where supported | A browser update is tested against the same actions, with an explicit fallback for missing capabilities |
+| Yours to keep | Local files, readable JavaScript, inspectable access and a standalone build | Restore on a clean machine and run the installed tool with Moss absent |
+
+The design lesson from [Steve Jobs’s account of simplifying Apple’s product line](https://book.stevejobsarchive.com/) is to decide what gets left out. Mitchell Hashimoto [described a specific tradeoff in terminals](https://mitchellh.com/writing/ghostty-is-coming), built Ghostty as a daily application and held back the library API until it matured. [His later account of libghostty](https://mitchellh.com/writing/libghostty-1-0) describes an engine other applications can embed. For Moss that suggests three successive commitments.
+
+1. **Win one daily task.** Keep a personal change working across repeat visits. Test the site changing underneath it and the person changing their mind.
+2. **Make the underlying work reusable.** Studio and the CLI must agree on what will run, what it can access and how to test it. An editor or company build system should eventually be able to use just that engine.
+3. **Let others extend it.** Publish a small compatibility suite and a portable action format once an independent implementation proves the boundaries. Keep browser-specific behavior explicit.
+
+There is already good work in this field. [Automa](https://github.com/AutomaApp/automa) connects workflow blocks and describes standalone extension generation. [PixieBrix](https://docs.pixiebrix.com/developing-mods/sharing-mods/sharing-a-mod-with-your-team) supports team sharing. [WXT](https://wxt.dev/) handles cross-browser development and publishing. [Extension.dev](https://docs.extension.dev/templates) offers runnable starting projects. Moss’s hypothesis is that the **same small project can survive the trip from personal experiment to maintained software**. Test this against the tools people already use. A new builder is worth adopting only if less work is lost along that journey.
+
+**Release one has boundaries.** Keep all existing [Studio features](docs/studio.md), [script workflows](docs/userscript-compatibility.md) and [CLI commands](ROADMAP.md). Test one personal change before expanding the consumer surface. Use the existing collector to prove Studio can handle state, and the counter and cleaner to prove simpler cases stay simple. Defer a marketplace, paid plans, hosted sync, an AI agent, a diagram editor, automatic publishing and new browser ports. Never require a manager install on the recipient's machine for a standalone extension.
+
+## 1. What keeps going wrong
+
+The [evidence register](docs/plan02-evidence.md) groups 78 issue openings across eight repositories, 22 additional field sources and eight follow-up discussions about everyday tasks. It includes people who succeeded and people who got stuck. The sample cannot represent everyone or measure prevalence. The priorities below reflect the cost of a mistake and how hard it is to recover.
+
+| Person and recurring problem | Decision | Proof and work IDs |
+| --- | --- | --- |
+| Hobbyist with a [folder of source](https://www.reddit.com/r/learnprogramming/comments/lqpfxw/) or a [script that stopped](https://github.com/Tampermonkey/tampermonkey/issues/2844) | Let them try the task before any script setup. Identify the exact blocked step. | Finish the sample with script access off. Resume the same draft after permission changes. B03–B05, E03 |
+| Reader whose [popup disappears](https://www.reddit.com/r/chrome_extensions/comments/1poeuve/) or [shortcut takes over editing](https://www.reddit.com/r/chrome/comments/10ngmno/) | Choose by duration and trigger. Keep keyboard shortcuts opt-in. | Switch away and back, recover input, test unassigned keys. C04, C06–C07 |
+| Person using [a keyboard or screen reader](https://github.com/bitwarden/clients/issues/12529) | Put every operation in the focus order. Explain status in words. | Complete the first task with no pointer. No focus behind a dialog. C08, F09 |
+| Collector with [truncated output](https://github.com/webclipper/web-clipper/issues/1356) or [missing saved work](https://www.reddit.com/r/OneTab/comments/1ra7f41/lost_all_tabs_in_an_update/) | Confirm the write, show limits, make backups readable. | Check item 101, Unicode, restart and fresh-profile restore. R01–R09, E07–E08 |
+| Script author [iterating with AI](https://github.com/violentmonkey/violentmonkey/issues/2782) or [moving scripts](https://github.com/violentmonkey/violentmonkey/issues/2799) | Preserve selection, choose what to export, review edits to one function. | Import twice, keep local edits and exclude a private fixture. D04–D06, E11 |
+| Developer facing [reload tradeoffs](https://github.com/wxt-dev/wxt/issues/975) or [invisible warnings](https://github.com/wxt-dev/wxt/issues/2860) | Give each failure an action ID, context and fix. Control reload scope. | Preserve a second tab's unsent form and reproduce the same error via CLI. E06, E09, H02 |
+| Site customizer with [slow pages](https://github.com/darkreader/darkreader.org/blob/main/src/help/topics/en.md) or [broken styles](https://github.com/obsidianmd/obsidian-clipper/issues/1032) | Make changes removable. Prefer native surfaces for persistent tasks. | Repeated mount and teardown, per-site pause, hostile CSS. F01–F02 |
+| Operations specialist with [broken triggers](https://github.com/AutomaApp/automa/issues/2174) or [unavailable integrations](https://github.com/AutomaApp/automa/issues/2179) | Show last successful step and a manual route. Keep a local copy. | Recover after restart or outage without repeating a write. F05, F07–F08 |
+| Independent publisher facing [store review](https://www.reddit.com/r/chrome_extensions/comments/1q7djyu) and [urgent fixes](https://groups.google.com/a/chromium.org/g/chromium-extensions/c/3vu1LK0pXpE/m/sJDmYnu4DgAJ) | Package evidence, release history and a recovery procedure. | An unfamiliar maintainer can make the next build and rehearse rollback. E10, G01–G05 |
+| IT reviewer facing [broad access](https://www.reddit.com/r/sysadmin/comments/1m0kj7c/) and [unexpected forced installation](https://www.reddit.com/r/Intune/comments/187xlao/) | Separate manager and output permissions, proposed policy and observed behavior. | Reviewer spots one unexpected host and rejects that candidate. G03, G06–G09 |
+| Support team responsible after [a publisher changes hands](https://groups.google.com/a/chromium.org/g/chromium-extensions/c/-gCgxhjy5b4) | Ship owner, support path and recovery evidence with team releases. | A successor reproduces a failure without seeing customer text. G05, G10 |
+
+### What the current Moss code tells us
+
+Baseline at Git revision `94c9054`. The observations below combine source review with local Node probes of generated files and a mock storage worker. These are engineering findings, separate from the public reports.
+
+| Finding | Why it changes the plan |
+| --- | --- |
+| The [manager manifest](manifest.json) has broad host access and userScripts. The compiled counter has no declared permissions. | Keep the consumer path separate from the full manager. Verify each package independently and retain the manager for script authors. |
+| A [preview submission](src/studio/studio.js) can update the saved sample. A synthetic marker used as the sample appeared in generated view.js for the counter and collector. | Separate temporary trial text from the authored example before inviting people to paste real work. Check every export and the copied AI task. |
+| The [preview worker](src/studio/sandbox.js) returns a fixed entry and count. The [installed worker](src/lib/studio-capabilities.js) writes actual entries. | A sample save must update a simulated list that survives changing views. Keep the preview isolated. |
+| With 101 numbered appends the generated worker retained 100 items, from 101 back to 2. | At capacity, stop the new write and offer export or explicit removal. Never silently evict item 1 in the redesigned collector. |
+| Compiling the [five-place collector](src/lib/studio-templates.js) and a menu-plus-panel variant produced the same five grants. [Page dispatch](src/lib/studio.js) still reads a selection and injects a toast. | Reducing choices alone does not reduce access. Use [menu event text](https://developer.chrome.com/docs/extensions/reference/api/contextMenus) and panel feedback for the new default. Test the three-grant target below. |
+| The compiler emits extension version 1.0.0. The [current report](tools/moss-report.js) merges required and optional grants into shared lists. | Introduce explicit release versions and precise access comparisons before a team pilot. |
+| [Studio’s .moss export](src/lib/studio.js) compiles only a compatible page placement. | For a multi-place project, show what the .moss copy will omit before saving. Never imply a browser side panel moved into a userscript. |
 
 ## 2. Which extensions should the pieces support?
 
@@ -32,9 +134,9 @@ This is a targeted review of public reports, product documentation, extension co
 
 | Job and examples | Default experience | Reusable pieces | Delivery |
 |---|---|---|---|
-| Count, clean or convert text | Popup | Input, transform, result, copy | First release |
-| Collect quotes, YouTube notes | Selection menu → side panel | Selection, source link opt-in, local list, search, undo | First release |
-| Adjust one site, rotate a photo, print a problem | On-page control | Site picker, target, reversible change, reset | Next |
+| Count, clean or convert text | Popup | Input, transform, result, copy | Studio baseline |
+| Collect quotes, YouTube notes | Selection menu → side panel | Selection, source link opt-in, local list, search, undo | Studio baseline |
+| Adjust one site, rotate a photo, print a problem | On-page control | Site picker, target, reversible change, reset | Pilot hiding, then evaluate others |
 | Read comfortably, Dark Reader style | Toolbar click + site settings | Per-site toggle, contrast, exclusions, teardown | Next |
 | Resume research, OneTab style | Panel + full library | Tab selection, groups, restore preview, deduplication | Next |
 | Set a focus routine | New tab + settings | Clock, checklist, local preferences, restore instructions | Next |
@@ -46,31 +148,76 @@ This is a targeted review of public reports, product documentation, extension co
 | Edit an image or PDF | Dedicated workspace | File picker, progress, cancel, save a copy | Explore |
 | Fill forms or manage credentials | Field-adjacent assistance | Explicit invocation, dismiss, sensitive-field exclusion | Research only. Vaults need separate specialist review. |
 
-Delivery marks redesign priorities. Existing capabilities remain available. A family earns a starter when two different projects can use its parts and someone can complete the task without learning the underlying browser API.
+This table covers the creator catalog. The personal-change pilot comes first. Delivery marks redesign priorities. Existing capabilities remain available. A family earns a starter when two different projects can use its parts and someone can complete the task without learning the underlying browser API.
 
 ## 3. Cut the decisions that come too early
 
 | Current source observation | Proposed change | Preserve |
 |---|---|---|
-| [Dashboard](src/dashboard/index.html) presents Script, Extension, Module and Import together | Give first-time users **Create extension**, **Open project** and **Import script**. Returning users land on recent work. | Direct script and module creation in a visible Create menu, editor shortcuts and deep links |
+| [Dashboard](src/dashboard/index.html) presents Script, Extension, Module and Import together | In the manager give first-time creators **Create extension**, **Open project** and **Import script**. Returning users land on recent work. | Direct script and module creation in a visible Create menu, editor shortcuts and deep links |
 | [Studio](src/studio/index.html) opens a working counter alongside starter, placements, field configuration and appearance | Keep the working sample. Lead with a task and its result. Show properties only for the selected part. | Blank project, all nine placements and multi-action bindings |
 | [Collector starter](src/lib/studio-templates.js) combines five placements and binds clear to options | Start new collectors with menu and panel. Put **Clear saved items…** in the collection with count and confirmation. | Existing bindings on import, with a review warning for destructive actions |
 | Studio puts logic below components and access at the bottom | Keep **Edit action** beside the selected result and an access summary beside **Build** | Full source, exact grants and isolated sample runner |
 | Source, developer project, extension and .moss downloads occupy two areas | One **Build** sheet organized by destination. Project backup stays in File. | Every existing file type |
-| [Popup](src/popup/popup.html) combines global state, page scripts and access warnings | Lead with current site and available actions. Label global control **All Moss scripts**. | Global emergency stop and individual choices |
+| [Popup](src/popup/popup.html) combines global state, page scripts and access warnings | Lead with current site and available actions. Label global control **All Moss scripts**. The personal utility has a separate site-only popup. | Global emergency stop and individual choices |
 | [Studio CSS](src/studio/studio.css) defines a separate palette and large title while [manager tokens](src/ui-tokens.css) already exist | Share typography, focus, spacing and semantic colors. Keep project styling independent. | Light, dark, system and editor size preferences |
 
-## 4. The first five minutes
+## 4. The first five minutes in Studio
 
-**Entry.** In the unpacked setup guide show the exact folder containing manifest.json, how to load it, where to find Moss in Extensions and how to reopen it. On first open offer a working offline example immediately. Ask for Allow User Scripts when a task needs it. Keep standalone creation accessible when this switch is off. Link to Chrome details, recheck on return, then resume the same draft.
+### First open
 
-**First useful result.** Choose **Save selected text**. A short sample article already has a highlighted sentence. Press **Save selection**. A side panel shows one saved item with Undo. Label the entire scene **Sample page · nothing saved to your browser collection**. Resetting the sample clears only sample data. Let people select their own text next. No account, tour, model, token or command line.
+~~~
+Moss                                                   Open project
 
-**Change one thing.** Select the saved item, choose **Edit action**, and see sample input, the existing function and expected output. Change the transformation to trim whitespace. Run the sample again. Show actual output beside expected output, with whitespace visible on demand. Preserve the previous working version on error.
+What would you like to make?
 
-**Use it.** Choose **Build → Chrome extension**. Show the menu and panel, access reasons and data location. Download ZIP, extract, load the folder, select text on an ordinary page and right-click. Provide a checklist the user can verify. The Studio preview cannot certify that another extension was installed. Offer **Edit again** and instructions for reloading the same unpacked folder after a rebuild.
+Save selected text           Count words              Clean up text
+Keep quotes beside           Get a quick answer       Fix spacing without
+the page you’re reading.     from the toolbar.        leaving the page.
 
-**Return.** Reopen the project at its last selected part with a visible save timestamp. Show the last successful build and changes since then. A creator can duplicate the project before experimenting.
+Start with a popup, panel or menu…                    Import script
+~~~
+
+**Two doors, one project.** From the manager dashboard, **Create extension** opens this chooser. In the lightweight build, **Customize** opens only the visual rule editor and skips the chooser. Export a data-only recipe for full Studio. The lightweight build never accepts executable scripts. People who already know they need a popup can start with a placement. The task and placement paths edit the same source. After the first project, show **Continue Reading notes** with its last successful save and keep Create visible. Preserve a direct path back to Scripts for manager users.
+
+**Setup belongs at the moment of need.** The unpacked guide shows the folder containing manifest.json, the Extensions menu and reopening steps. Keep sample creation usable with script access off. Only a manager task using [Chrome user scripts](https://developer.chrome.com/docs/extensions/reference/api/userScripts) needs that setup. Recheck after returning from Chrome settings. When the state is unknown offer a check, never guess that company policy is the cause.
+
+| Moment | What the person does | What Moss shows | Recovery |
+| --- | --- | --- | --- |
+| 0–15 s | Choose **Create extension → Save selected text** | A sample article with a preselected sentence and a panel titled Reading notes | Choose another starter without replacing an edited draft |
+| 15–60 s | Activate **Save selection** on the sample | The exact sentence appears once. **Saved in this sample · Undo** is announced. | Empty selection explains how to select text. Reset clears only the sample collection. |
+| 1–2 min | Rename the command or open **Edit action** | The matching menu changes immediately. Input, rule and result stay together. | Undo restores label, binding and focus. A broken action keeps the last working build. |
+| 2–3 min | Choose **Build → Chrome extension** | A preview of the menu, the three access reasons, local storage limits and **Download ZIP** | Show the specific part responsible for unexpected access. Edit it and rebuild. |
+| 3–5 min | Extract, load the folder and select a sentence on a normal test page | The actual right-click command saves it. Open the panel from the extension icon and find it again. | Offer checks for the wrong folder, hidden icon, unsupported page and blocked install. Studio cannot certify another extension was installed. |
+| A week later | Open the saved project and change the rule | Changes since last build, a fresh test and instructions to reload the same unpacked folder | Keep previous files and data backup. A different profile or extension identity needs an explicit restore. |
+
+Times are design targets. Start the install clock on entering Studio. Measure installation of Moss itself separately. The three actions cover the first sample. Browser installation and publishing are separate tasks.
+
+### One behavior from first try to daily use
+
+Default to preserving selected text exactly, including whitespace. Let a creator choose **Remove extra spaces** or edit the single transformation. For the support example, show a synthetic case number.
+
+~~~js
+return input.text.replace(/^Case #/, '').trim();
+~~~
+
+This is the proposed transform body. Input `Case #A-104 ` should become `A-104`. The existing action API also supports user-written side effects. In the new starter, Moss handles validation, storage and feedback outside the pure transform. An existing custom action that calls `studio.append` must never receive a second automatic append.
+
+| State | What the user should see | Required behavior |
+| --- | --- | --- |
+| Sample | **Sample only · Try another sentence** | Trial data stays in memory. Only **Use as example** can put it into project source. Show included examples at export. |
+| First installed save | **Saved · 1 item** in the panel | Use the text Chrome supplies with the menu event. Persist only the transformed selection and a local item ID. Discard other event fields. |
+| Panel closed | An updated toolbar badge and a last-result message when reopened | A closed or hidden panel never prevents saving. No automatic page injection. |
+| Second deliberate save of identical text | Two independently removable items | Separate gestures get distinct IDs. A retry of the same operation reuses its ID. Undo removes exactly the intended item. |
+| Blank, too long or full | **Nothing selected**, **Selection too long** or **100 items saved · Make room** | Reject before writing. Test 4,000 and 4,001 UTF-16 units, including emoji. Provide export and removal. Avoid splitting characters. |
+| Storage failed or worker interrupted | **Couldn’t confirm the save · Check saved items** | Read the stored operation ID before claiming success or retrying. Never log the selection. |
+| Undo or clear | **Undo save** for a single item, **Delete 12 saved items?** for bulk removal | Refresh the count if anything changes before confirmation. Cancellation writes nothing. Announce the result to all open panels. |
+
+**Access budget for the default standalone collector.** Exactly `contextMenus`, `sidePanel` and `storage`. Zero host patterns, content scripts, external messages or network destinations. Use the [native panel](https://developer.chrome.com/docs/extensions/reference/api/sidePanel) and the toolbar icon. Offer on-page feedback or a shortcut as separate choices with their own access change. Inspect the actual manifest and exercise the installed menu. A lower grant count alone cannot establish what arbitrary custom code does.
+
+### The same project at work
+
+A creator sends the editable project and synthetic fixture to a developer. The developer checks a single rule in Git and generates a standalone candidate. The reviewer receives a separate summary of required access, changed hosts, local data, limits and test evidence. A colleague receives only the approved tool through the organization’s chosen channel. Support can ask for the version and last failed step without asking for case contents. No enterprise setup screen appears during personal creation.
 
 ## 5. Layout and navigation
 
@@ -94,8 +241,8 @@ Side panel           │ A highlighted    A highlighted│
 - At 760–1119 px use a collapsible outline and one inspector drawer. Below 760 px switch among **Preview**, **Parts** and **Action** with persistent selection. Close drawers with Escape and return focus to the opener.
 - **Try it** activates controls. **Edit** selects them. A visible mode label prevents accidental execution. The outline gives every selectable item a keyboard route. Reorder with Move up/down as well as drag.
 - **Edit action** replaces the center with a wide code editor and a collapsible sample/result pane. Back restores the exact preview state. Keep an explicit **Run sample** button. Never execute a side effect on each keystroke.
-- The toolbar popup starts with the site name, one likely action, then running scripts and a link to **Open Moss**. For blocked pages show why and a safe example to try. Keep global pause visible with a clear scope. For long lists provide search.
-- Settings groups are **Running scripts**, **Appearance**, **Editor**, **Updates**, **Backups** and **Connections**. Search by old terms as well. Show current value, default, effect and reset per group. Keep secrets out of exports and logs.
+- The manager toolbar popup starts with the site name, one likely action, then running scripts and a link to **Open Moss**. For blocked pages show why and a safe example to try. Keep global pause visible with a clear scope. For long lists provide search.
+- Settings groups are **Running scripts**, **Appearance**, **Editor**, **Updates**, **Backups** and **Connections**. Search by old terms as well. Show current value, default, effect and reset per group. Exclude saved credentials from generated settings and logs. Warn authors to inspect their own source for embedded secrets.
 
 ## 6. Choose by behavior
 
@@ -111,7 +258,7 @@ Side panel           │ A highlighted    A highlighted│
 | One immediate command? | Toolbar click | Explain the shared icon conflict and offer to move a popup action into the panel. |
 | Run periodically? | Scheduled task | Show the current 15-minute sample behavior, last result and limitations. Simulate a tick. |
 
-Default to one recommended combination. **Add another place** reveals the others. Switching placement preserves actions, content and settings. Preview a migration before removing anything incompatible. Cancel restores the prior state.
+Use [Chrome’s popup behavior](https://developer.chrome.com/docs/extensions/develop/ui/add-popup) and [permission model](https://developer.chrome.com/docs/extensions/develop/concepts/declare-permissions) as constraints. Default to one recommended combination. **Add another place** reveals the others. Switching placement preserves actions, content and settings. Preview a migration before removing anything incompatible. Cancel restores the prior state.
 
 ## 7. Visual and language specification
 
@@ -132,6 +279,9 @@ Start with light canvas #F5F7F4, text #18251C, action #215A40 with white text. D
 
 | Current term or failure | Proposed wording | Next action |
 |---|---|---|
+| Selector | Which part? | Choose this section |
+| Persist rule | Remember on this site | Allow / Only this time |
+| Remove rule | Show again | Undo |
 | Starter | What do you want to make? | Try an example |
 | Layout direction | Arrange items | Stacked / Side by side |
 | Appearance | Spacing | Default / Compact / Spacious |
@@ -147,38 +297,106 @@ Start with light canvas #F5F7F4, text #18251C, action #215A40 with white text. D
 
 Use the actual verb in dynamic prompts. Reserve ellipses for actions requiring another decision. Show technical detail on request. Never claim a save, deletion, installation or successful run without evidence.
 
-## 8. How the pieces fit together
+## 8. One engine for Studio, the CLI and other tools
 
-A project describes **when → input → action → result → where it lives**. For example, right-click → selected text → trim → append to list → this device. Generate wiring, registration, settings, error states and access explanations from that description. Keep a plain function as the smallest editable unit.
+**A part is more than a control.** A Save button without a storage policy, an error state or a working keyboard route leaves the hard work to every author. Ship the behavior together. Each part declares a stable ID, version, accepted inputs, outputs, supported places, effects, access, lifecycle, example and failure tests.
 
-- Extend [templates](src/lib/studio-templates.js), [components](src/lib/studio-components.js), [actions](src/lib/studio-actions.js) and [capabilities](src/lib/studio-capabilities.js) through the [existing compiler](src/lib/studio.js). Share the same definitions between preview, checks, CLI and export.
-- Give each part a stable ID, version, display name, input and output types, default example, supported places, access needs, empty/loading/success/error states, keyboard behavior and migration test. Hide irrelevant properties. Explain incompatible choices in place.
-- Begin with text, choice, switch, button, status, list, confirmation and progress. Compose search + list + empty state into a reusable collection. Saved groups retain independent IDs and show missing action references before insertion.
-- Offer built-in actions for trim, count, save, show and copy. Keep custom JavaScript available at every step. Support multiple actions only when requested. Highlight the exact control that calls each action.
-- Keep AI optional. A reviewed copyable task includes the selected function contract, synthetic sample and expected result. Show a diff and require a sample run before accepting suggested code. Never silently send page text, tokens or project files. Keep manual editing fully offline.
-- Treat a generated file edit as a possible fork. Compare before overwriting and allow a new output directory. Preserve developer files and explain which changes can reopen visually. Avoid promising arbitrary JavaScript round trips.
+| Piece | Reading notes | Reuse in the second project |
+| --- | --- | --- |
+| Trigger and input | Context menu supplies selected text | A toolbar popup supplies typed text |
+| Action | Keep the quote, or remove a case prefix | Apply the same transformation to typed text |
+| Effect | Save once to the local collection | Skip persistence for a one-time answer |
+| Result | Panel list with search and Undo | Inline result with Copy |
+| Test | Event, stored value, close and reopen | Same input and transform give the same text, with no storage grant |
+
+Only changing the surface must preserve the action. Removing a behavior must remove its unused permissions and generated code. Warn before dropping incompatible effects. A saved group gets new instance IDs and an explicit map of missing actions. Show the delta before inserting a group into another project.
+
+### Boundaries worth keeping for a decade
+
+~~~
+Studio      CLI      future editor or company build
+   └─────────┴───────────────┘
+             │  project source + target
+             ▼
+  validate → plan access → produce files and report
+             │
+             ├─ isolated preview with synthetic effects
+             ├─ packaged Chromium extension with native effects
+             └─ compatible on-page .moss copy
+~~~
+
+- **Source.** Keep studio.json as the editable visual source, moss.json as the developer build descriptor and .moss as an editable script. Keep hand-authored userscripts in the script editor. Preserve project schema version, release version and generator version separately. Open unknown newer formats read-only with Save a copy. Never silently discard fields.
+- **Compiler.** Start from [validate_studio and compile_studio](src/lib/studio.js), [actions](src/lib/studio-actions.js), [components](src/lib/studio-components.js), [templates](src/lib/studio-templates.js) and [capabilities](src/lib/studio-capabilities.js). Split only where a second consumer needs a boundary. The core accepts data in memory and emits files and diagnostics. It must run without a browser, filesystem, network, account or AI. Keep browser API calls in the generated runtime and filesystem operations in the CLI.
+- **Simulation.** Keep untrusted transforms inside the [existing bounded sandbox](src/studio/sandbox.html). Pass synthetic collection state and accept a validated proposed change only on successful completion. Reset state on project switch. Never expose a general bridge to installed capabilities. A simulated result is labelled as such.
+- **Installed behavior.** A single generated writer serializes changes. Commit entries plus operation identifiers together. Treat [worker restarts](https://developer.chrome.com/docs/extensions/develop/concepts/service-workers/lifecycle/) as normal. Expose a durable result for local writes. An uncertain external send requires reconciliation or explicit user choice before replay.
+- **Diagnostics.** The same failure in Studio and CLI should carry a stable code, source path, action ID, step, severity, plain-language remedy and test status. Example — `COLLECTION_FULL`, action `save`, step `store`, “100 items saved. Export or remove an item, then try again.” Exclude input, URLs and raw exceptions from the default support copy.
+- **Independent adoption.** First prove an offline read-only inspector that accepts a project and returns its access plan. Then let an editor author use the same interface without importing Studio internals. Publish a stable library only after compatibility tests and an outside integration. No rewrite or new language is assumed.
+
+### The edit loop, with or without AI
+
+Click a result and open the associated action. Pick a built-in transform or edit its function. Keep input, expected output and actual output together. Run only on request. Compare the code and access change before accepting it. Retain an undoable previous version. External assistants can receive a reviewed task with a synthetic example, the contract and the expected result. The manual route and file-based route must work with no MCP server, Puppeteer, network or model.
+
+Treat a generated-file edit as a possible fork. Show differences before regenerating. Offer **Build into a new folder**. Make clear which changes can be reopened visually. Arbitrary JavaScript stays editable as code.
 
 ### Build destinations
+
+The consumer route ends at **Remember on this site**. Build choices below belong to full Studio.
 
 | Choice | Artifact | Required explanation |
 |---|---|---|
 | Run in Moss | .moss | Only compatible page projects. Explain incompatible placements and offer a separate compatible copy. |
 | Chrome extension | ZIP | Extract and load the folder containing manifest.json. Include a real trigger checklist. |
 | Continue in an editor | Developer ZIP | Identify moss.json, editable source, generated files and local build command. |
-| File → Save editable project | studio.json | Reopen in Studio. Explain exclusions such as live collection contents and secrets. |
+| File → Save editable project | studio.json | Reopen in Studio. Exclude live collections and saved credentials. Review authored code and examples for sensitive values. |
 
 Show access as **feature → reason → scope → when → remove**. Compare with the last build. Separate manager grants from exported grants. Show the raw manifest with the reason for each entry. Keep device emulation, native connections and external messaging opt-in. Simulate sensitive actions with synthetic data. Show any unknown custom-code data flow as unknown.
 
 ## 9. Implementation sequence
 
-Each row is one reviewable commit. Run the listed check plus repository tests for code changes. Record Node and Chromium results separately. Keep each new route reversible until parity is proven. Ship the first complete workflow before widening the catalog.
+Start with **N01**. Each ID below is a separate reviewable change or research record. Keep this plan's IDs when creating issues. At each code step, run the targeted check plus repository tests. Record Node, Chromium and human results separately. Keep the old route usable. A research step only closes with real observations. N01 and A02 can run alongside the baseline and data protection work.
+
+| Order | What to demonstrate | Work to pull | Decision |
+| --- | --- | --- | --- |
+| 1 | A reader hides one section, revisits the page and restores it | N01–N10 | Decide whether to continue, repair or test the cleaner. No full dashboard rewrite yet. |
+| 2 | An existing creator can trust the result and recover a mistake | A01–A04, R01–R09, D06, E04, E07–E08 | Prioritize trial-data leakage and silent loss immediately, independently of recruitment. |
+| 3 | A working change becomes editable without starting over | N11–N12 if validated, B01–B07, C01–C04, C08, D01–D04, E01–E03 | Show the actual user change plus the Studio collector on a clean profile. |
+| 4 | Existing work still runs and can be supported | C05–C07, C09, D05, E05–E06, E09–E11, F09–F10 | Keep the previous route until parity and migration checks pass. |
+| 5 | A second audience gets sustained value | Select F01–F08 by observed tasks. Run G01–G10 for a real team pilot. | Each addition must remove observed work. Recheck F09 after every catalog change. |
+| 6 | Another tool can use the same engine | H01–H06 | Promise stability only after outside adoption and upgrade tests. |
+
+### N. Prove the everyday job
+
+- [ ] N01 Record at least six recent examples of a repeated nuisance and current workaround from eligible participants. Include people who prefer existing tools.
+- [ ] N02 Build two offline article and lesson fixtures plus changed-layout versions. Mark controls that must always remain visible.
+- [ ] N03 Prototype the one-action popup in a minimal package. Inspect its manifest independently of the manager. No required site access on install.
+- [ ] N04 Implement pointer and keyboard selection on fixture sections. Assert Escape leaves the underlying page untouched.
+- [ ] N05 Apply a reversible temporary hide. Restore the original layout and focus with Undo. Refresh clears the trial.
+- [ ] N06 Add explicit per-site persistence. Verify refusal, restart and a second unapproved host.
+- [ ] N07 Test missing, ambiguous and changed targets on reload and in-page navigation. Skip uncertain matches and offer re-selection.
+- [ ] N08 Implement show, pause and forget. Check access revocation, stale tabs, multiple saved rules and no automatic reload.
+- [ ] N09 Run the 12-person comparison, then the seven-day follow-up. Publish consented aggregate counts, including failures and people who leave.
+- [ ] N10 Write the continue, repair or change-of-direction decision against the thresholds above. If continuing, validate installation separately before public release.
+- [ ] N11 Open a validated rule in the restricted visual editor. Change its label and restore the previous version.
+- [ ] N12 Export a data-only recipe and open it in full Studio with access disabled. Reject executable fields and unknown schema versions. Verify matching behavior on both fixtures after fresh consent.
 
 ### A. Measure and protect the current product
 
 - [ ] A01 Capture fresh, returning, blocked and offline screens at desktop and narrow widths. Record current decisions, time, errors and keyboard path for the counter and collector.
-- [ ] A02 Run the [existing first-use protocol](docs/studio-plan.md) with three independent newcomers. Record misses and assistance separately from automation.
+- [ ] A02 Run the [existing first-use protocol](docs/studio.md#first-time-usability-check) with three independent newcomers. Record misses and assistance separately from automation.
 - [ ] A03 Freeze representative studio.json, .moss and developer ZIP fixtures. Reopen and compare output behavior and permissions.
 - [ ] A04 Add a reversible design switch. Verify switching back retains unsaved work or offers a recovery copy.
+
+### R. Fix fidelity and data loss in the current Studio
+
+- [ ] R01 Add characterization fixtures for the counter, five-place collector, two-place collector and a unique temporary input. Record generated permissions and files.
+- [ ] R02 Separate trial input from authored examples. Check the marker is absent from saved drafts, source, both ZIPs, .moss, support text and copied instructions unless explicitly included where allowed.
+- [ ] R03 Share validation and capacity rules for the new collection. Check blank input, line breaks, emoji and both length boundaries.
+- [ ] R04 Replace the fixed preview response with isolated per-project sample state. Verify Save → switch view → Undo → Reset. Timeout commits no changes.
+- [ ] R05 Add stable item IDs and explicit capacity errors. Read existing string lists without mutating the original. Verify item 101 leaves all 100 previous items intact.
+- [ ] R06 Serialize writes with operation IDs. Interrupt before and after commit, retry once and check exact contents from two panels.
+- [ ] R07 Add the selection-event route without page injection. Compare the default three grants to the counter's zero and the legacy collector's five.
+- [ ] R08 Add panel refresh, closed-panel status and Undo by ID. Two identical selections remain independently removable. Keep authored append actions single-write.
+- [ ] R09 In Chromium exercise a real menu, close and reopen the panel, restart, rebuild and reload. Compare saved text to the preview fixture and verify zero outgoing requests from the default project.
 
 ### B. Give the first session one purpose
 
@@ -222,11 +440,12 @@ Each row is one reviewable commit. Run the listed check plus repository tests fo
 - [ ] E07 Add versioned project recovery snapshots, bounded retention and export before migration. Restore in a different profile.
 - [ ] E08 Add separate collection backup and restore preview with duplicate handling. Verify cancellation makes zero writes.
 - [ ] E09 Add local diagnostics with redacted default output. Test denied access, unavailable trigger, worker restart and stale tab.
-- [ ] E10 Add package checks for missing assets, unintended hosts and potential remote code. Report uncertainty and never guarantee store approval.
+- [ ] E10 Add package checks for missing assets, unintended hosts and potential remote code. Report uncertainty and never guarantee store approval. Check the [remote code guidance](https://developer.chrome.com/docs/extensions/develop/migrate/remote-hosted-code).
+- [ ] E11 Add a selective manager backup. Omit a private fixture, reimport the rest twice and verify local edits and selection survive.
 
 ### F. Expand only after the first workflow passes
 
-- [ ] F01 Build a reversible site-adjustment starter. Test navigation, hostile CSS, pause and complete cleanup.
+- [ ] F01 Reuse the validated site rule in a reversible Studio starter, or defer if the pilot fails. Test navigation, hostile CSS, pause and complete cleanup.
 - [ ] F02 Reuse its site controls for a reading aid. Measure idle work and interaction delay on a large changing fixture.
 - [ ] F03 Build a tab-session starter. Restore a subset and skip duplicates without closing originals.
 - [ ] F04 Build a focus new-tab starter. Verify preference persistence and explain how to restore the previous start page.
@@ -237,14 +456,40 @@ Each row is one reviewable commit. Run the listed check plus repository tests fo
 - [ ] F09 Audit the full catalog with keyboard, screen reader, zoom, forced colors, RTL and offline checks. Log real failures.
 - [ ] F10 Repeat the newcomer study and publish the comparison. Retire the old route only after migration and recovery pass.
 
+### G. Hand a working tool to a company
+
+A company pilot begins with a local, synthetic case-number formatter. An operator needs fewer steps, a reviewer needs evidence and a maintainer needs an exit path. Keep customer data out of the sample. A team can use its own source control, policy and approval systems.
+
+- [ ] G01 Separate the source schema from the extension release version. Validate the next version against the last candidate and the [store update rules](https://developer.chrome.com/docs/webstore/update).
+- [ ] G02 Rebuild a candidate twice from clean checkouts. Compare file contents, normalized ZIPs, generator version and shipped dependency inventory. Document any difference.
+- [ ] G03 Extend [report and diff](tools/moss-report.js) with required versus optional grants, hosts, matches, external origins, native hosts and access reasons. Catch a grant promoted from optional to required even with identical names.
+- [ ] G04 Generate a local review folder with purpose, data flow, storage duration, deletion process, custom-code unknowns, changed access, test evidence and unresolved findings. Check against current [store policies](https://developer.chrome.com/docs/webstore/program-policies/policies) and [data guidance](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq). Human review remains necessary.
+- [ ] G05 Record product owner, support contact and backup maintainer. A second person verifies [publisher access](https://developer.chrome.com/docs/webstore/share-ownership) and rebuilds without the author's credentials.
+- [ ] G06 Document personal, store and [managed distribution](https://developer.chrome.com/docs/extensions/how-to/distribute) separately. Rehearse an [admin request](https://support.google.com/chrome/a/answer/10405494?hl=en) and its refusal without bypassing policy.
+- [ ] G07 For a participating organization only, prototype one read-only [managed preference](https://developer.chrome.com/docs/extensions/reference/api/storage). Exercise absent, valid and invalid policy. Label controlled settings with the support path.
+- [ ] G08 Run an approved test-group rollout. Record browser version, intended and observed installation state, active release, failed trigger and stop criterion. Halt on lost work or unexpected access.
+- [ ] G09 Rehearse a bad update on disposable profiles. Restore compatible data and practice the [store rollback procedure](https://developer.chrome.com/docs/webstore/rollback) on paper. Check the last known stable reader can still open the new data. Store rollback alone cannot restore user data.
+- [ ] G10 Give support a redacted incident summary and a synthetic reproduction. A colleague must isolate a permission refusal, a stale tab and a failed provider without private page contents.
+
+A report can say **Observed in Chromium**, **Simulated**, **Declared by author**, **Unknown** or **Not run**. A manifest cannot establish every behavior of arbitrary JavaScript. Any change to the reviewed package invalidates its review record. Build never submits, deploys or sends a report.
+
+### H. Earn an independent engine
+
+- [ ] H01 Establish input and output fixtures for a pure transform, a stored collection, a site rule and an unsupported target. Include an older project and expected failure.
+- [ ] H02 Run the same fixtures through Studio and the CLI. Compare planned grants, generated files and diagnostic codes. Investigate every mismatch.
+- [ ] H03 Extract the smallest shared operation needed by a separate offline access inspector. Verify the inspector can read a project without executing its authored code or importing the DOM.
+- [ ] H04 Ask an independent developer to integrate it into an editor or build system using only the documented entry point. Record missing interfaces and unnecessary dependencies.
+- [ ] H05 Publish a versioned format proposal, example files, offline fixtures and migration guide when a second consumer succeeds. Preserve unknown newer input without destructive conversion.
+- [ ] H06 Rebuild and test an older project from an archived release without a hosted Moss service. Promote a stable API only after external users can upgrade without rewriting their actions.
+
 ## 10. How to decide whether to ship
 
-Proposed targets, subject to a measured baseline. Collect results locally with consent. Record abandonment and assistance. A scripted speed measurement cannot stand in for human comprehension.
+The personal utility uses the separate 12-person pilot above. This table covers the Studio redesign. Proposed targets are subject to a measured baseline. Collect results locally with consent. Record abandonment and assistance. A scripted speed measurement cannot stand in for human comprehension.
 
 | Test | Release decision |
 |---|---|
-| First successful sample | At most three purposeful activations from Dashboard. Each of the first three newcomers completes within 60 seconds unaided. Report individual times. |
-| First installed result | Each participant saves a real selection on a fixture page within five minutes from Studio. Time initial manager setup separately. |
+| First successful sample | At most three purposeful activations from Dashboard. Use the three-person word counter protocol for the baseline. Use three fresh newcomers per task for the redesigned counter and collector. Each completes their assigned task within 60 seconds unaided. Report individual times. |
+| First installed result | Each tester completes the assigned task in the actual exported extension within five minutes from Studio. Reopen the collector to verify the save. Time initial manager setup separately. |
 | Understanding | Before build, each person can identify the trigger, data location and permission scope. Fix any dangerous misunderstanding. |
 | One change | A beginner can change a label without opening code. A developer can change a transform in one function without editing a manifest. |
 | Continuity | Zero silent data loss across reload, cancellation, failed save, denied access, migration and interrupted build fixtures. |
@@ -252,16 +497,28 @@ Proposed targets, subject to a measured baseline. Collect results locally with c
 | Fidelity | Exercise all nine placements in Chromium. Compare actual triggers, labels, results and grants against the preview contract. Label simulated behavior. |
 | Regression | Run npm test, npm run check, npm run test:browser and relevant userscript fixtures. Include real FollowMe and a plain userscript. Use disposable profiles for destructive tests. |
 
-Three participants form an early usability gate. Follow with a broader mix of keyboard users, non-programmers, script authors, returning maintainers and people who previously abandoned setup. Give them goals without naming controls. Ask where they hesitated, what they expected and how they would recover.
+Small moderated studies are an early usability check. Follow with a broader mix of keyboard users, non-programmers, script authors, returning maintainers and people who previously abandoned setup. Give them goals without naming controls. Ask where they hesitated, what they expected and how they would recover.
 
 ## 11. Ten-year stewardship
 
-| Horizon | Product decision | Evidence required before expanding |
-|---|---|---|
-| First 90 days | Deliver A–E in small releases, beginning with the collector. Re-estimate after A. | A person can build, install, change and recover one useful tool. |
-| Year 1 | Expand F by observed demand. Keep the catalog searchable and retire redundant starters. | Two unrelated uses per shared part and measured task success. |
-| Years 2–3 | Publish versioned project and part specifications, migration fixtures and an offline reference library. | A clean machine can rebuild an older project from documented files. |
-| Years 4–6 | Evaluate additional browsers and reviewed third-party parts. Separate browser adapters from portable actions. | Capability parity matrix, graceful unsupported states, provenance, rollback and maintenance ownership. |
-| Years 7–10+ | Maintain a compatibility archive and a documented exit path. Revisit assumptions about AI and browser distribution annually. | Restore the oldest supported project, export readable code and run core actions without a hosted Moss service. |
+**Measure useful changes people keep.** For a consented cohort, count people whose change still works and who choose to keep it after 30 days. Report the original cohort, participants lost to follow-up, unwanted changes, broken rules and successful restores separately. For creators, measure a second successful edit and rebuild by someone else. For companies, measure whether a reviewer can explain a release and a successor can recover it. Downloads, generated code volume and catalog size cannot answer these questions.
 
-Every year rebuild a frozen project, remove a dependency in a test environment, rehearse recovery and review the most frequent abandoned task. If a feature adds another permanent choice to the first screen, demonstrate which existing decision it removes or why it prevents harm.
+| Horizon | Commitment | Evidence required to move forward |
+| --- | --- | --- |
+| First 30 days | Observe annoyances, prototype temporary change and Undo. Capture Studio regressions. | People point to real recurring work. Both happy path and mistaken choice are reversible. |
+| Days 31–90 | Compare the smallest useful personal change with existing solutions. Fix trial privacy and collection loss in the current builder. | Publish the pilot decision and missing evidence. If recruitment or distribution lags, keep the claim unproven. |
+| Year 1 | Ship one validated daily task through an appropriate channel. Connect it to Studio. Prove a second task reuses a part. | Same source survives a return visit, one change, a real update, recovery and independent use. |
+| Years 2–3 | Test handoff from an individual to a maintainer. Offer a portable review folder and a limited independent reader. | A team accepts or rejects a build for a specific, testable reason. An outside developer opens its source without the dashboard. |
+| Years 4–6 | Stabilize proven interfaces. Evaluate a second browser only against measured demand. | A browser adapter passes the shared cases, documents unsupported behavior and has a maintenance owner. Retire failed experiments. |
+| Years 7–10 | Keep old work editable through browser and dependency transitions. | Migrate the oldest supported project on a clean machine. Verify examples, permission changes and restored data. |
+| Year 11 onward | Rehearse handing the project to new maintainers, including a possible end to hosted services. | A successor can rebuild the engine, run the compatibility suite, export readable rules and preserve data without the original team. |
+
+### Rules for saying no
+
+- If a built-in site setting already solves the job more easily, teach that route. If a specialist tool wins the comparison, record why.
+- If a feature adds a permanent first-screen choice, identify the decision it removes or harm it prevents. Otherwise keep it in Customize.
+- If an action needs more access, show the difference before consent. No speculative permission for a future feature.
+- If a part has only one use, keep it in the recipe until a second use proves what is shared. Keep the catalog small enough to search by task.
+- If a proposed AI feature cannot explain the change, show a test and preserve the prior version, defer it. A tool must still work when a model or account disappears.
+
+Every quarter, review closed issues, failed installs, support cases and successes using the [evidence method](docs/plan02-evidence.md). Publish one decision changed by evidence and one unresolved risk. Every year, test a frozen project, inspect obsolete grants, practice an offline restore and update the browser compatibility table. The long-term promise is continued access to source, examples and data. Browser vendors may retire capabilities. When that happens, explain what stopped working, preserve the original and offer the closest tested migration.
