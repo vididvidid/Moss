@@ -260,7 +260,10 @@ function detail(entry) {
     back();
     const heading = element('div', 'heading');
     const text = element('div', '');
-    const info = entry.here ? entry.folder : 'Unavailable on this page';
+    let info = entry.here ? entry.folder : 'Unavailable on this page';
+    if (entry.duplicate) {
+        info += ' · ' + entry.id;
+    }
     text.append(element('h1', '', entry.name), element('p', '', info));
     heading.append(icon(entry), text);
     screen_area.append(heading);
@@ -397,11 +400,12 @@ function tools_page(area, ids) {
  * library_view() — filter the full local inventory while retaining search focus
  */
 function library_view() {
+    const names = [...library.folders.keys()].sort(function (a, b) { return a.localeCompare(b); });
     const results = element('div', '');
     results.id = 'results';
     if (folder) {
         back(function () {
-            const index = [...library.folders.keys()].indexOf(folder);
+            const index = names.indexOf(folder);
             page = Math.floor(index / 4);
             folder = '';
             render();
@@ -437,7 +441,6 @@ function library_view() {
             tools_page(results, matches);
             return;
         }
-        const names = [...library.folders.keys()];
         const folders = element('div', 'folders');
         const total = Math.ceil(names.length / 4);
         page = Math.max(0, Math.min(page, total - 1));

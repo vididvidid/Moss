@@ -114,6 +114,105 @@ async function smoke_collector(temp, origin) {
 }
 
 /*
+ * smoke_launcher(temp, origin) -> exercise the native toolbar popup against a local article
+ */
+async function smoke_launcher(temp, origin) {
+    const context = await launch(join(temp, 'launcher-profile'), ROOT);
+    try {
+        const worker = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
+        const dashboard = await context.newPage();
+        await dashboard.goto('chrome://extensions/?id=' + new URL(worker.url()).hostname);
+        await dashboard.locator('#allow-user-scripts cr-toggle').click();
+        await dashboard.goto(new URL('dashboard/index.html', worker.url()).href);
+        await dashboard.getByRole('link', { name: 'Open Studio' }).waitFor();
+        await dashboard.evaluate(async function () {
+            const scripts = {};
+            for (let i = 0; i < 20; i++) {
+                const id = 'tool' + i;
+                const code = '// ==Moss==\n// name: Tool ' + i + '\n// folder: Set ' + (i % 4) +
+                    '\n// match: http://127.0.0.1/*\n// ==/Moss==\n';
+                scripts[id] = { id, code, options: {}, enabled: i !== 19 };
+            }
+            const launcher = { order: Object.keys(scripts), pins: ['tool17', 'tool18', 'tool19'] };
+            await chrome.storage.local.set({ scripts, launcher, settings: { 'popup.on_toggle': 'nothing', 'general.on_switch': 'nothing' } });
+        });
+        const site = await context.newPage();
+        await site.goto(origin + '/article.html');
+        await worker.evaluate(function () { return chrome.action.openPopup(); });
+
+        /*
+         * popup_click(selector, label) -> wait for a control in the real popup without changing the active tab
+         */
+        async function popup_click(selector, label = '') {
+            await dashboard.waitForFunction(function ([selector, label]) {
+                const panel = chrome.extension.getViews({ type: 'popup' })[0];
+                if (panel) {
+                    for (const button of panel.document.querySelectorAll(selector)) {
+                        if (!button.disabled && (!label || button.textContent === label)) {
+                            button.click();
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            }, [selector, label], { polling: 70, timeout: 5000 });
+        }
+
+        await popup_click('[aria-label="Next page"]');
+        assert.deepEqual(await dashboard.evaluate(function () {
+            const panel = chrome.extension.getViews({ type: 'popup' })[0];
+            return [panel.document.querySelectorAll('.tile').length, panel.document.querySelectorAll('.dock .tile').length,
+                panel.innerWidth, panel.document.body.scrollWidth <= panel.innerWidth];
+        }), [9, 3, 368, true]);
+        await popup_click('#tool-tool6');
+        await popup_click('button', 'Pin to bottom');
+        await popup_click('.line > span:not(.icon)', 'Tool 17');
+        await popup_click('.dock #tool-tool6');
+        await popup_click('.back');
+        await popup_click('[data-view=all]');
+        assert.equal(await dashboard.evaluate(function () {
+            const view = chrome.extension.getViews({ type: 'popup' })[0];
+            const search = view.document.querySelector('input[type=search]');
+            const count = view.document.querySelectorAll('.mini .icon').length;
+            search.value = 'Tool 19';
+            search.dispatchEvent(new view.Event('input'));
+            return count;
+        }), 16);
+        await popup_click('#tool-tool19');
+        await popup_click('.back');
+        assert.equal(await dashboard.evaluate(function () {
+            return chrome.extension.getViews({ type: 'popup' })[0].document.activeElement.id;
+        }), 'tool-tool19');
+        await popup_click('#pause');
+        await popup_click('button', 'Pause all scripts');
+        await popup_click('#pause', 'Resume all');
+        await popup_click('button', 'Resume all scripts');
+        await popup_click('#pause', 'Pause all');
+        await popup_click('.back');
+        await popup_click('[data-view=create]');
+        await popup_click('#hide');
+        await popup_click('button', 'Add to Moss');
+        await popup_click('button', 'Turn on');
+        await dashboard.waitForFunction(async function () {
+            const data = await chrome.storage.local.get('scripts');
+            for (const tool of Object.values(data.scripts)) {
+                if (tool.code.includes('Hide comments') && tool.enabled) {
+                    return true;
+                }
+            }
+            return false;
+        }, null, { polling: 100, timeout: 5000 });
+        await dashboard.evaluate(function () { return chrome.runtime.sendMessage({ type: 'sync.wait' }); });
+        assert.equal(await site.locator('section.comments').isVisible(), true);
+        await site.reload();
+        await site.locator('section.comments').waitFor({ state: 'hidden', timeout: 5000 });
+        assert.equal(await site.locator('article').isVisible(), true);
+    } finally {
+        await context.close();
+    }
+}
+
+/*
  * smoke_studio(temp) -> exercise the Studio editor and run the downloaded popup
  */
 async function smoke_studio(temp, origin) {
@@ -942,6 +1041,7 @@ async function smoke_visual_automation(temp, origin) {
  */
 async function serve() {
     const fixtures = {
+        '/article.html': '<!doctype html><article>Lecture</article><section class="comments">Comments</section>',
         '/navigate.html': '<!doctype html><button style="position:fixed;top:10px;left:10px;width:100px;height:35px" onclick="location.href=\'/arrive.html\'">Navigate</button>',
         '/arrive.html': '<!doctype html><button style="position:fixed;top:10px;left:10px;width:100px;height:35px" onclick="this.textContent=\'Arrived \' + ++this.dataset.count" data-count="0">Arrived 0</button>',
         '/blocked.svg': '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>',
@@ -967,6 +1067,8 @@ const temp = await mkdtemp(join(tmpdir(), 'moss-browser-'));
 const server = await serve();
 try {
     const origin = 'http://127.0.0.1:' + server.address().port;
+    await smoke_launcher(temp, origin);
+    console.log('Native Moss launcher, pin replacement, search, pause and article styling passed.');
     await smoke_toast(temp, origin);
     console.log('B6: standalone toast and dashboard manifest parity passed.');
     await smoke_collector(temp, origin);
