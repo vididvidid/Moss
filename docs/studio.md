@@ -1,38 +1,102 @@
 # Moss Studio
 
-Open the dashboard and select **+ Extension**. The word counter opens with
-sample text and a working action. Choose a different starter or add browser
-placements using the checkboxes. Use **Components** to add instructions and
-reorder controls. Save a layout and apply it to another draft without copying its JavaScript or browser access. Choose a text field, text area, toggle or picker for the action input. Use **Logic** to edit the action body. It receives
-`input.text` and returns a string, number or boolean. Press the action button
-to try it with the current text.
+Open the Moss dashboard and select **+ Extension**. The word counter opens
+with sample text and a working action button. Most projects start with four
+choices.
 
-**Download source** saves an editable `studio.json`. Studio keeps one local
-draft and can open a saved source file. **Export extension** downloads a ZIP.
-Extract the ZIP before selecting **Load unpacked** at `chrome://extensions`.
+1. **Pick a starter.** Try a popup, side panel utility, selection collector,
+   preferences, a new-tab page, a scheduled check, or a click recorder.
+2. **Choose where it appears.** Select browser placements. One project can use
+   several. The preview selector shows what each placement will run.
+3. **Customize as needed.** Use **Components** to add pieces or reuse a saved
+   layout. Open **Logic** to edit the function. It receives an object with
+   `input.text` and can return text, a number, or a boolean. Add another
+   action and assign it to a placement when the project needs different behavior.
+4. **Export.** Review **Browser access**, download the extension ZIP, extract
+   it, and use **Load unpacked** at `chrome://extensions`.
 
-## Placements
+The Studio editor works offline. Local projects save automatically. Select
+**New project** to start another draft, or **Open source** to edit a saved
+`studio.json`. **Download source** preserves the visual project. **Download
+developer project** includes the editable generator output and a `moss.json`
+descriptor for building it from the CLI. For ordinary on-page actions,
+**Download .moss** generates a userscript that installs inside the Moss
+dashboard.
+
+## Components and placements
+
+Choose a stack or row, plus System, Compact, or Spacious spacing. Use the browser color scheme or force Light or Dark. The catalog
+includes sections, text, lists, status notes, help dialogs, and action progress.
+The input may be a text field, text area, toggle, or picker. Use the catalog to
+insert groups together, such as instructions and help. A saved layout can
+be applied to another project independently of its logic and site access.
 
 | Choice | Export behavior |
 | --- | --- |
 | Toolbar popup | Opens from the toolbar icon. |
-| Side panel | Opens from the browser side panel. A panel-only extension can open it from its toolbar icon. |
-| Right-click menu | Runs on selected text on web pages and briefly displays the result. |
-| On the page | Mounts a panel on the specified HTTP or HTTPS match. |
-| Settings page | Saves the last submitted input in extension storage and updates other open views. |
-| New tab | Opens the form when you create a new tab. |
-| Keyboard shortcut | Runs on the current selection. Assign the shortcut at `chrome://extensions/shortcuts`. |
-| Toolbar click | Runs directly from the toolbar icon. This and the popup share the same browser action. |
-| Scheduled task | Runs every 15 minutes against the saved sample and stores its last result. |
+| Side panel | Opens from the browser side panel. A panel-only extension can open it from the toolbar icon. |
+| Right-click menu | Runs on selected web-page text and displays the result briefly. |
+| On the page | Mounts the panel on the specified HTTP or HTTPS match. Standard on-page actions can also run inside Moss as `.moss` userscripts. |
+| Settings page | Saves the last submitted input and updates the other open extension views. |
+| New tab | Opens the form on a new tab. |
+| Keyboard shortcut | Runs on the current selection. Set a suggested key in Studio and inspect the assignment at `chrome://extensions/shortcuts`. |
+| Toolbar click | Runs from the toolbar icon. The popup uses the same browser action, so Studio asks you to choose one. |
+| Scheduled task | Runs every 15 minutes against the saved sample and keeps its last result locally. |
 
-The click recorder is an on-page starter. It stores click positions and short
-delays locally, and replays them within the recorded viewport size. Press
-**Escape** or **Stop** to cancel. Playback stops when the tab is hidden or
-the URL or viewport changes. The recorder accepts ordinary pointer clicks on
-page content and skips text-entry controls. Its playback emits synthetic
-clicks, which some websites ignore.
+## Capabilities
 
-## Offline build
+Enable capabilities only for the project that needs them. Studio lists the
+resulting browser access and shows the corresponding action methods.
+
+| Capability | Supported input or behavior |
+| --- | --- |
+| Local collection | `await studio.append(text)`, `await studio.entries()` and `await studio.clear()`. |
+| Download text | `await studio.download(text)` after the user selects **Allow downloads** in an installed extension view. |
+| Read an HTML title | `await studio.title(html)` uses a restricted local parser. |
+| Block one image URL | Adds a static rule that blocks only the exact URL entered in Studio. |
+| Native companion | `await studio.native(text)` sends `{ text }` to the named native host. The host must be installed separately and authorize the extension ID. |
+| Website messages | One trusted HTTPS origin can use `chrome.runtime.sendMessage(extensionId, { type: 'moss-studio-action', text })`. The configured action replies with `{ ok: true, value }` or an error. |
+
+The isolated editor preview uses synthetic values and can't call browser
+capabilities. The installed extension runs the real APIs. Use a browser
+extension view or event when the project needs privileged operations. See
+[Chrome external messages](https://developer.chrome.com/docs/extensions/develop/concepts/messaging#external-webpage)
+and [Chrome native messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging).
+
+## Automation
+
+The **Click recorder** starter mounts a page panel. You can add a side panel to
+control recording and playback in the selected website tab. Moss stores
+positions and delays locally, ignores text-entry controls, and checks that the
+viewport still matches. **Escape** or **Stop** cancels the run. Playback uses
+synthetic clicks, which some sites ignore.
+
+The optional recorder action receives the step number and coordinates as JSON. Return false to stop before that click. You can reorder and remove steps, add pauses, wait for page readiness or a
+same-document URL change, and undo step edits. To configure a full-page
+transition, record a click and add **Wait for next page** with the exact
+same-origin destination. Put that wait immediately after the click that
+navigates. When the destination loads within five seconds, playback continues
+there once. The destination must match the project’s site scope.
+
+### Original followMe userscript
+
+Import the original script through the Moss dashboard. The browser suite
+verified desktop recording and replay, plus a cross-site job that opened a
+companion, read a value and returned it to the original tab.
+
+- `GM_split` uses a companion window on Chrome 151 in **Auto**. The native
+  split path requires Chrome 155 split APIs. An explicit **Split** request
+  reports an error if unavailable. [Chromium tabs API](https://developer.chrome.com/docs/extensions/reference/api/tabs)
+- `GM_device` sets the target tab’s mobile or tablet metrics and touch.
+  Install the standalone export of the isolated userscript or build the
+  device-enabled Moss manager with the command below. Chrome requires the
+  debugger permission at install time. [Chrome permissions](https://developer.chrome.com/docs/extensions/reference/api/permissions#concepts)
+
+```sh
+node tools/moss.js manager-with-device --out ../moss-with-device
+```
+
+## Run Studio from the CLI
 
 ```sh
 node tools/moss.js check examples/studio-word-counter/studio.json
@@ -40,46 +104,18 @@ node tools/moss.js build examples/studio-word-counter/studio.json --out ../word-
 node tools/moss.js report examples/studio-word-counter/studio.json
 ```
 
-The dashboard and CLI use the same compiler. The Studio editor and these
-commands run locally. **Copy action task** copies a description that uses
-synthetic input, suitable for a person or an assistant.
+For a downloaded developer project, build the generated `moss.json`. Edit
+`studio.json` in Studio to generate it again. The generated files are an
+escape hatch for extension APIs and layouts that need hand-written wiring.
 
-## FollowMe
+## Verification matrix
 
-The original followMe userscript can be imported through the Moss dashboard.
-Desktop recording and replay were verified against the pinned DailyScripts
-checkout. In the same test, the original script opened a second origin,
-read the fixture text, returned it to the parent and closed the companion.
-Separate browser fixtures cover device emulation and origin isolation.
+| Workflow | Studio preview | Moss manager | Standalone Chromium |
+| --- | --- | --- | --- |
+| Standard action | Runs with sample data | On-page `.moss` export | Runs on selected placements |
+| Browser capability | Synthetic examples only | Separately authored userscripts | Packaged into the project |
+| Click recorder | Controls shown | Import the original followMe script | Recorder panel and optional side panel |
+| Cross-origin job and mobile viewport | Use fixture data when editing | Verified with followMe and device API fixtures | Verified with separate browser fixtures |
+| Native split | Browser-dependent | Chrome 155 path pending verification | Chrome 155 path pending verification |
 
-- **Another site** uses `GM_split`. In **Auto**, Chrome 151 opens a separate
-  companion window. Moss tries native split on Chrome builds that expose the
-  Chrome 155 split APIs. Explicit **Split** requests report an error when the
-  browser cannot split. Data is readable by the same script in the assigned
-  top-level tab and destination origin for up to 30 minutes. See the
-  [Chromium tabs API](https://developer.chrome.com/docs/extensions/reference/api/tabs).
-- **Mobile or tablet** uses `GM_device` to set viewport metrics and touch in
-  that tab. Install the device-enabled manager below, or install the standalone
-  export of an isolated script that grants `GM_device`. Chrome requires the
-  debugger permission at install time. See the
-  [Chromium permissions API](https://developer.chrome.com/docs/extensions/reference/api/permissions#concepts).
-
-```sh
-node tools/moss.js manager-with-device --out ../moss-with-device
-```
-
-Load that folder unpacked, enable **Allow User Scripts** in its extension
-details and import followMe there. The device-enabled manager is a separate
-installation with its own scripts and settings.
-
-## Verification and remaining work
-
-The Chromium suite exercises a sandboxed action, blocked network requests,
-runaway-action recovery, standalone popup export, click record and replay,
-companion payload isolation, mobile and tablet viewports, and recovery when
-disabling the script. Chrome 155 native split and followMe's cross-site cancellation paths still
-need end-to-end browser verification.
-
-The [roadmap](studio-plan.md) also tracks the larger component library, reusable
-groups, multi-action projects, the broader capability catalog and visual
-automation across navigation and companion sites.
+See the [roadmap](studio-plan.md) for the acceptance checks still open.

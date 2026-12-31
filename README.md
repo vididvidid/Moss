@@ -162,11 +162,7 @@ Moss's own runtime code always runs strict, but it never forces strict mode on y
 
 ## Build visually with Moss Studio
 
-Open the Moss dashboard and select **+ Extension**. Start with a word counter,
-text cleaner, selection menu or click recorder. Choose the browser placements,
-reorder the controls and edit the JavaScript in **Logic**. The local preview runs
-against sample text. **Download source** saves an editable Studio project and
-**Export extension** creates a standalone ZIP. See [the Studio guide](docs/studio.md).
+Open the Moss dashboard and select **+ Extension**. Choose a starter and the browser placements, assemble reusable controls, and edit the JavaScript in **Logic**. Preview locally, then export an installable ZIP, an editable Moss project, or an on-page .moss userscript. See [the Studio guide](docs/studio.md).
 
 ## Build a local starter
 

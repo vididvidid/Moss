@@ -51,20 +51,38 @@ Keep project source portable. A proposed **studio.json** stores version, stable 
 
 Use one browser-compatible compiler for the dashboard and CLI. Extract pure project validation and assembly from [moss-project.js](../tools/moss-project.js). Keep filesystem access in Node. Use existing [UI modules](shared-ui.md), [recipes](browser-recipes.md), bundler, ZIP writer and permission planner. Extension pages use packaged scripts. Preview authored logic only in a separate restricted sandbox with sample inputs, no extension API bridge, no network, bounded execution and validated output rendered as text. Never evaluate user code in the dashboard or worker.
 
+## Implementation and verification
+
+| Area | Current result |
+| --- | --- |
+| Project setup | Studio opens from the dashboard, saves separate local drafts, and supports undo, redo, source import, and three export formats. |
+| Actions | One default function is ready to edit. Stable IDs bind additional functions to individual placements. The compiler removes unused bodies. |
+| Components | Ordered controls, stack and row, spacing presets, section, list, help dialog, status, progress, reusable groups and saved layouts. |
+| Browser wiring | Popups, side panels, context menus, on-page panels, settings, new tabs, shortcuts, toolbar clicks, schedules, capability permissions, and explicit advanced connections. |
+| Selection collector | A real browser shortcut saved test content. The popup displayed it and settings cleared it. |
+| Recorder | Click capture, saved steps, edits and undo, pauses, bounded waits, a user-authored check before each click, same-origin navigation replay, and side-panel control. |
+| FollowMe | Original userscript returned a reading across two sites. Standalone and manager fixtures exercised device metrics and scoped companion data. |
+| Access and source | Preview isolates actions. Exported source can install as an on-page Moss script, build as a standalone ZIP, or open as an editable Moss project. |
+
+Open acceptance checks include independent first-time user testing, complete
+accessibility coverage, native split verification on Chrome 155+, and the
+remaining visual automation controls for a device and a companion site.
+See the [Studio guide](studio.md) for the tested combinations.
+
 ## Delivery order
 
-Each unchecked item ends in its own tested commit. Record the command or browser observation with the commit. Split larger items by fixture, implementation and browser verification. Keep the last working build on failure.
+Check an item only when its acceptance criteria have been observed. Record the command or browser observation with the commit. Split larger items by fixture, implementation and browser verification. Keep the last working build on failure.
 
 ### 1 · Ship one popup end to end
 
-- [ ] **1.1** Save a word-count project fixture and expected output for empty, single-word and multiline input. Reject duplicate IDs and missing handlers with field paths.
+- [x] **1.1** Save a word-count project fixture and expected output for empty, single-word and multiline input. Reject duplicate IDs and missing handlers with field paths.
 - [x] **1.2** Separate shared project validation from Node file reads. Compare the selection collector file list and manifest before and after.
 - [x] **1.3** Compile the fixture to a popup with a field, button and result. Load unpacked and get “2 words” from “hello moss” with no host or API permissions.
-- [ ] **1.4** Add New extension alongside New script. Create a local draft from the popup example. Reload the dashboard and recover the draft.
+- [x] **1.4** Add New extension alongside New script. Create a local draft from the popup example. Reload the dashboard and recover the draft.
 - [ ] **1.5** Render the sample with the shared controls. Change a label, undo and redo it. Verify the preview and export agree.
 - [ ] **1.6** Add the isolated action test runner. Test blocked network, forged messages, runaway code and markup returned as text. A failed test must leave the editor usable.
-- [ ] **1.7** Open Logic on the count function. Edit the result and rerun. Point syntax errors to the authored line and preserve the last valid preview.
-- [ ] **1.8** Download source and standalone ZIP separately. Reopen source offline, rebuild and compare output. Load the ZIP contents with Moss disabled and repeat 1.3.
+- [x] **1.7** Open Logic on the count function. Edit the result and rerun. Point syntax errors to the authored line and preserve the last valid preview.
+- [x] **1.8** Download source and standalone ZIP separately. Reopen source offline, rebuild and compare output. Load the ZIP contents with Moss disabled and repeat 1.3.
 - [ ] **1.9** Run the first-minute test above and record times and points of confusion.
 
 **Release gate** — A newcomer can change a real toolbar popup without editing HTML, a manifest or a message listener.
@@ -94,7 +112,7 @@ Each unchecked item ends in its own tested commit. Record the command or browser
 
 This track can start independently after 1.8. Pin [followMe 0.4.0](https://github.com/vididvidid/DailyScripts/tree/18bd64818048cd200a4dfee1a87b8810968004e8/followMe). [Desktop record and replay already passed](userscript-compatibility.md). Its missing grants require real browser work. A side panel containing developer UI cannot substitute for a second website.
 
-- [ ] **4.1** Preserve the unchanged desktop smoke test. Add separate failing fixtures for device mode and a job between two local origins. Keep unsupported warnings until each adapter works.
+- [x] **4.1** Preserve the unchanged desktop smoke test. Add separate failing fixtures for device mode and a job between two local origins. Keep unsupported warnings until each adapter works.
 - [ ] **4.2** Prototype browser support in a disposable profile. Record supported versions, permissions, prompts, reload behavior, native split availability and limits. Reject unsupported requests explicitly.
 - [ ] **4.3** Add grant checks in the planner, runtime and privileged host for each API separately. Bind calls to the invoking script and tab. Deny undeclared, forged and page-originated requests. Test denial without breaking desktop playback.
 - [x] **4.4** Implement GM_device.get, set and clear for the current tab. Match mobile and tablet mode, orientation and returned width and height. Verify actual page viewport and touch behavior across reload. Require explicit consent for any debugger access.
@@ -103,11 +121,11 @@ This track can start independently after 1.8. Pin [followMe 0.4.0](https://githu
 - [ ] **4.7** Support explicit split only when verified available. For auto, disclose a window fallback. Never silently downgrade an explicit split request. Report native split as pending if blocked.
 - [ ] **4.8** Deliver GM_split.data().data.followme_job in the intended child only, scoped to script, tab and approved destination. Preserve the envelope through worker restarts. Test redirects, unrelated scripts, repeated reads, timeout and expiry.
 - [ ] **4.9** Run the original script across two fixture sites. Return a value through its existing GM storage path exactly once. Repeat with cancellation, failed child and manual closure. Check no stale job or window survives.
-- [ ] **4.10** Repeat device and handoff checks in a standalone export. Compare permissions and consent with manager mode. Keep unsupported combinations visible in both reports.
+- [x] **4.10** Repeat device and handoff checks in a standalone export. Compare permissions and consent with manager mode. Keep unsupported combinations visible in both reports.
 
 ### 5 · Build a followMe-style extension visually
 
-- [ ] **5.1** Compose a Play, Record, Stop group with status and step list. Disable invalid actions while recording or playing. Mount in a page panel and side panel.
+- [x] **5.1** Compose a Play, Record, Stop group with status and step list. Disable invalid actions while recording or playing. Mount in a page panel and side panel.
 - [ ] **5.2** Add a visible recording indicator and a stop shortcut. Record deliberate clicks only on a chosen fixture site. Skip sensitive fields and never collect typed secrets.
 - [ ] **5.3** Bind a saved step list to local state. Reopen, reorder, remove and undo. Flag changed viewport dimensions before pixel playback.
 - [ ] **5.4** Add click, pause, wait for page and wait for URL separately. Test cancellation and timeout at each step, including navigation. Resume without duplicate clicks.
@@ -116,7 +134,7 @@ This track can start independently after 1.8. Pin [followMe 0.4.0](https://githu
 
 ### 6 · Extend and maintain the catalog
 
-- [ ] **6.1** Add new-tab and scheduled starters individually using the existing recipes. Verify browser overrides and worker wake-up in a clean profile.
+- [x] **6.1** Add new-tab and scheduled starters individually using the existing recipes. Verify browser overrides and worker wake-up in a clean profile.
 - [ ] **6.2** Expose optional download, request rules and offscreen parsing as separate capabilities. Show an access diff before enabling each. Test denial or missing support.
 - [ ] **6.3** Keep external and native messaging in Advanced. Require explicit trusted destinations and show missing companion setup. Reuse each recipe's negative test.
 - [ ] **6.4** Let the CLI check and build saved Studio source. Verify dashboard and CLI outputs match offline. Include version migration and rollback fixtures.
