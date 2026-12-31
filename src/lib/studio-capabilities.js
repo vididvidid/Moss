@@ -4,6 +4,8 @@ export const CAPABILITIES = {
     collection: { label: 'Local collection', detail: 'Store and retrieve up to 100 text entries on this device.' },
     download: { label: 'Download text', detail: 'Ask for Downloads access when the user chooses Allow downloads.' },
     html: { label: 'Read an HTML title', detail: 'Parse text locally in an offscreen document.' },
+    native: { label: 'Native companion', detail: 'Connect to one installed native host.', advanced: true },
+    external: { label: 'Website messages', detail: 'Allow one HTTPS origin to invoke a selected action.', advanced: true },
     image_rule: { label: 'Block one image URL', detail: 'Add an exact browser request rule for the chosen image.' },
 };
 
@@ -22,6 +24,20 @@ export function validate_capabilities(spec) {
     }
     if (spec.kind === 'recorder' && ids.length) {
         throw new Error('The click recorder has its own local recording storage.');
+    }
+    if (ids.includes('native') && (typeof spec.native_host !== 'string' || !/^[a-z0-9_]+(?:\.[a-z0-9_]+)+$/.test(spec.native_host) || spec.native_host.length > 160)) {
+        throw new Error('Native host: enter the exact registered name, such as org.example.companion.');
+    }
+    if (ids.includes('external')) {
+        let site;
+        try {
+            site = new URL(spec.external_origin);
+        } catch (error) {
+            throw new Error('Website origin: enter one HTTPS origin.');
+        }
+        if (site.protocol !== 'https:' || site.origin !== spec.external_origin) {
+            throw new Error('Website origin: enter only one HTTPS origin without a path or trailing slash.');
+        }
     }
     if (ids.includes('image_rule')) {
         let url;
@@ -47,6 +63,7 @@ export function capability_client(request) {
         append: function (text) { return request('append', text); },
         clear: function () { return request('clear'); },
         download: function (text) { return request('download', text); },
+        native: function (text) { return request('native', text); },
         title: function (html) { return request('title', html); },
     });
 }
@@ -54,7 +71,7 @@ export function capability_client(request) {
 /*
  * capability_worker(enabled) -> bounded worker operations for installed actions
  */
-function capability_worker(enabled) {
+function capability_worker(enabled, native_host) {
     let pending = Promise.resolve();
     const collection = new Set(['entries', 'append', 'clear']);
 
@@ -90,6 +107,16 @@ function capability_worker(enabled) {
                 filename: 'moss-result.txt', saveAs: true,
             });
             return true;
+        }
+        if (method === 'native' && enabled.includes('native')) {
+            if (typeof value !== 'string' || value.length > 4000) {
+                throw new Error('Native companion input must contain at most 4,000 characters.');
+            }
+            try {
+                return await chrome.runtime.sendNativeMessage(native_host, { text: value });
+            } catch (error) {
+                throw new Error('Native companion ' + native_host + ' could not respond. Check its installation and allowed extension ID. ' + error.message);
+            }
         }
         if (method === 'title' && enabled.includes('html')) {
             if (typeof value !== 'string' || value.length > 100000) {
@@ -160,7 +187,10 @@ export function allow_download(root) {
  */
 export function package_capabilities(spec, manifest, access, add) {
     const enabled = spec.capabilities;
-    const api = enabled.includes('collection') || enabled.includes('download') || enabled.includes('html');
+    const api = enabled.includes('collection') || enabled.includes('download') || enabled.includes('html') || enabled.includes('native');
+    if (enabled.includes('native')) {
+        access.set('nativeMessaging', CAPABILITIES.native.detail + ' ' + spec.native_host);
+    }
     if (enabled.includes('collection')) {
         access.set('storage', CAPABILITIES.collection.detail);
     }
@@ -185,7 +215,7 @@ export function package_capabilities(spec, manifest, access, add) {
         return { worker: '', client: '' };
     }
     const common = 'const studio = (' + capability_client.toString() + ')(studio_request);\n';
-    const worker = 'const studio_request = (' + capability_worker.toString() + ')(' + JSON.stringify(enabled) + ');\n' + common +
+    const worker = 'const studio_request = (' + capability_worker.toString() + ')(' + JSON.stringify(enabled) + ', ' + JSON.stringify(spec.native_host || '') + ');\n' + common +
         'chrome.runtime.onMessage.addListener(function (message, sender, respond) {\n' +
         '    if (!message || message.target !== "studio-capability" || sender.id !== chrome.runtime.id ||\n' +
         '        typeof sender.url !== "string" || !["popup", "options", "panel", "newtab"].includes(sender.url.slice(chrome.runtime.getURL("").length, -5)) ||\n' +
@@ -197,4 +227,25 @@ export function package_capabilities(spec, manifest, access, add) {
         '    if (!reply || reply.error) { throw new Error(reply ? reply.error : "Studio capability unavailable."); }\n' +
         '    return reply.value;\n}\n' + common;
     return { worker, client };
+}
+
+/*
+ * external_listener(origin, action) -> install the opt-in handler for an exact web origin
+ */
+export function external_listener(origin, action) {
+    const code = function (trusted_origin, action_id) {
+        chrome.runtime.onMessageExternal.addListener(function (message, sender, respond) {
+            if (sender.origin !== trusted_origin || sender.id || !message || message.type !== 'moss-studio-action' ||
+                typeof message.text !== 'string' || message.text.length > 4000) {
+                return false;
+            }
+            dispatch_action(action_id, { text: message.text }).then(function (value) {
+                respond({ ok: true, value });
+            }, function () {
+                respond({ ok: false, error: 'The configured action failed.' });
+            });
+            return true;
+        });
+    };
+    return '(' + code.toString() + ')(' + JSON.stringify(origin) + ', ' + JSON.stringify(action) + ');\n';
 }

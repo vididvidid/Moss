@@ -34,6 +34,9 @@ function worker_main() {
                     }
                     return 'Sample HTML title';
                 },
+                native: async function () {
+                    throw new Error('A native companion requires an installed export.');
+                },
                 download: async function () {
                     throw new Error('Downloads require an installed export.');
                 },

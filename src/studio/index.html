@@ -49,6 +49,12 @@
 <summary>Browser capabilities</summary>
 <div id="capability-choices"></div>
 <label id="image-url-field" hidden>Exact image URL<input id="image_url" type="url"></label>
+<details id="advanced-capabilities">
+<summary>Advanced connections</summary>
+<div id="advanced-choices"></div>
+<label id="native-host-field" hidden>Registered native host<input id="native_host" placeholder="org.example.companion"></label>
+<label id="external-origin-field" hidden>Trusted website origin<input id="external_origin" placeholder="https://your-site.example"></label>
+</details>
 </details>
 <details id="logic">
 <summary>Logic</summary>
@@ -60,14 +66,14 @@
 <label id="extra-label-field" hidden>Action name<input id="extra-label" maxlength="80"></label>
 <div id="bindings"></div>
 <label for="code">Action body</label>
-<p>Read <code>input.text</code> and return text, a number or a boolean.</p>
+<p>Read <code>input.text</code> and return text, a number or a boolean.</p><p id="action-api"></p>
 <textarea id="code" rows="8" spellcheck="false"></textarea>
 <button id="test-action">Test action</button>
 <button id="task">Copy action task</button>
 </details>
 <footer>
 <div><h2>Browser access</h2><ul id="access"></ul><p id="status" role="status"></p></div>
-<div class="buttons"><button id="export-moss" hidden>Download .moss</button><button id="export" class="primary">Export extension</button></div>
+<div class="buttons"><button id="export-project">Download developer project</button><button id="export-moss" hidden>Download .moss</button><button id="export" class="primary">Export extension</button></div>
 </footer>
 </main>
 <iframe hidden title="Isolated action runner" sandbox="allow-scripts" src="sandbox.html"></iframe>

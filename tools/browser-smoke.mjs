@@ -353,6 +353,9 @@ async function smoke_recorder(temp, origin) {
         }
         await page.reload();
         await page.locator('moss-studio-view').waitFor({ state: 'attached' });
+        await press('Add pause');
+        await press('Wait for page');
+        await press('Undo step edit');
         await press('Play');
         await page.getByText('Click counted', { exact: true }).waitFor({ timeout: 5000 });
     } finally {
@@ -453,6 +456,58 @@ async function smoke_studio_catalog(temp, origin) {
 }
 
 /*
+ * smoke_studio_connections(temp) -> test matching website requests and a missing native host
+ */
+async function smoke_studio_connections(temp) {
+    const input = join(temp, 'connections.json');
+    const output = join(temp, 'connections-export');
+    const source = {
+        ...STARTER, capabilities: ['external', 'native'],
+        external_origin: 'https://trusted.example.test', native_host: 'org.moss.uninstalled_companion',
+        actions: [{ id: 'external-echo', label: 'Echo', code: 'return input.text;' }],
+        bindings: { external: 'external-echo' }, code: 'return await studio.native(input.text);',
+    };
+    await writeFile(input, JSON.stringify(source));
+    build(input, output);
+    const context = await launch(join(temp, 'connections-profile'), output);
+    try {
+        const worker = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
+        const id = new URL(worker.url()).hostname;
+        await context.route('https://*.example.test/**', function (route) {
+            return route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Local fixture</title>' });
+        });
+        const page = context.pages()[0];
+        await page.goto('https://trusted.example.test/');
+        const answer = await page.evaluate(function (destination) {
+            return chrome.runtime.sendMessage(destination, { type: 'moss-studio-action', text: 'Trusted fixture' });
+        }, id);
+        assert.deepEqual(answer, { ok: true, value: 'Trusted fixture' });
+        const bad = await page.evaluate(async function (destination) {
+            try {
+                return await chrome.runtime.sendMessage(destination, { type: 'moss-studio-action', text: ['ผิด'] });
+            } catch (error) {
+                return null;
+            }
+        }, id);
+        assert.ok(!bad);
+        await page.goto('https://untrusted.example.test/');
+        const denied = await page.evaluate(async function (destination) {
+            try {
+                return await chrome.runtime.sendMessage(destination, { type: 'moss-studio-action', text: 'Denied' });
+            } catch (error) {
+                return null;
+            }
+        }, id);
+        assert.ok(!denied);
+        await page.goto('chrome-extension://' + id + '/popup.html');
+        await page.getByRole('button', { name: 'Count words' }).click();
+        await page.getByText(/Native companion org.moss.uninstalled_companion could not respond/).waitFor();
+    } finally {
+        await context.close();
+    }
+}
+
+/*
  * serve() -> loopback server for the two checked-in HTML fixtures
  */
 async function serve() {
@@ -498,6 +553,8 @@ try {
     console.log('Studio preferences synchronized across open views and persisted.');
     await smoke_studio_catalog(temp, origin);
     console.log('Studio collector, optional access, request rule, new tab and offscreen parser passed.');
+    await smoke_studio_connections(temp);
+    console.log('Studio trusted site, malformed message rejection and missing native host passed.');
 } finally {
     server.close();
     await rm(temp, { recursive: true, force: true });

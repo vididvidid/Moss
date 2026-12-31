@@ -11,7 +11,7 @@ import { zip } from '../lib/zip.js';
 const STORAGE = 'moss-studio-draft';
 const LAYOUT_STORAGE = 'moss-studio-layouts';
 const LAYOUT_FIELDS = ['layout', 'flow', 'theme', 'field_label', 'field_type', 'choices'];
-const FIELDS = ['name', 'label', 'field_label', 'field_type', 'theme', 'flow', 'scope', 'image_url', 'shortcut_key'];
+const FIELDS = ['name', 'label', 'field_label', 'field_type', 'theme', 'flow', 'scope', 'image_url', 'shortcut_key', 'native_host', 'external_origin'];
 const undo = [];
 const redo = [];
 let selected_action = PRIMARY_ACTION;
@@ -93,15 +93,30 @@ function edit(patch, sync, refresh_preview) {
  */
 function refresh(refresh_preview = true) {
     const recorder = draft.kind === 'recorder';
+    const methods = {
+        collection: 'studio.entries(), studio.append(text), studio.clear()',
+        download: 'studio.download(text)',
+        html: 'studio.title(html)',
+        native: 'studio.native(text)',
+    };
+    const enabled_methods = [];
+    for (const capability of draft.capabilities) {
+        if (methods[capability]) {
+            enabled_methods.push(methods[capability]);
+        }
+    }
+    by_id('action-api').textContent = enabled_methods.length ? 'Available in the export: ' + enabled_methods.join(' · ') : '';
     if (refresh_preview) {
         refresh_actions();
     }
     by_id('logic').hidden = recorder;
     by_id('layout').hidden = recorder;
     by_id('capabilities').hidden = recorder;
-    for (const checkbox of by_id('capability-choices').querySelectorAll('input')) {
+    for (const checkbox of by_id('capabilities').querySelectorAll('input[type=checkbox]')) {
         checkbox.checked = draft.capabilities.includes(checkbox.value);
     }
+    by_id('native-host-field').hidden = !draft.capabilities.includes('native');
+    by_id('external-origin-field').hidden = !draft.capabilities.includes('external');
     by_id('image-url-field').hidden = !draft.capabilities.includes('image_rule');
     by_id('label').parentElement.hidden = recorder;
     by_id('field_label').parentElement.hidden = recorder;
@@ -135,6 +150,9 @@ function refresh(refresh_preview = true) {
     try {
         const built = compile_studio(draft);
         const items = [...built.access.values()];
+        if (built.manifest.externally_connectable) {
+            items.push('Accept messages from ' + draft.external_origin);
+        }
         if (built.manifest.optional_permissions) {
             items.push(CAPABILITIES.download.detail);
         }
@@ -150,9 +168,11 @@ function refresh(refresh_preview = true) {
             access.append(item);
         }
         by_id('export').disabled = false;
+        by_id('export-project').disabled = false;
     } catch (error) {
         status(error.message);
         by_id('export').disabled = true;
+        by_id('export-project').disabled = true;
     }
 }
 
@@ -191,9 +211,10 @@ function refresh_actions() {
     if (actions.length < 2) {
         return;
     }
-    for (const place of draft.places) {
+    const active = draft.capabilities.includes('external') ? [...draft.places, 'external'] : draft.places;
+    for (const place of active) {
         const label = document.createElement('label');
-        label.textContent = PLACES[place] + ' action';
+        label.textContent = (PLACES[place] || 'Website messages') + ' action';
         const select = document.createElement('select');
         for (const item of actions) {
             select.add(new Option(item.label, item.id));
@@ -201,7 +222,7 @@ function refresh_actions() {
         select.value = draft.bindings[place] || PRIMARY_ACTION;
         select.addEventListener('change', function () {
             edit({ bindings: { ...draft.bindings, [place]: select.value } });
-            bindings.querySelectorAll('select')[draft.places.indexOf(place)].focus();
+            bindings.querySelectorAll('select')[active.indexOf(place)].focus();
         });
         label.append(select);
         bindings.append(label);
@@ -341,11 +362,13 @@ function download(name, content, type) {
 }
 
 /*
- * export_draft() -> check syntax and download a standalone extension
+ * export_draft(format) -> check syntax and download a standalone ZIP or editable project
  */
-async function export_draft() {
-    const button = by_id('export');
-    button.disabled = true;
+async function export_draft(format) {
+    const buttons = [by_id('export'), by_id('export-project')];
+    for (const button of buttons) {
+        button.disabled = true;
+    }
     const snapshot = { ...draft };
     for (const field of FIELDS) {
         snapshot[field] = by_id(field).value;
@@ -359,16 +382,23 @@ async function export_draft() {
                 throw new Error(action.label + ': ' + error.message);
             }
         }
-        download('moss-extension.zip', zip(built.files, new Date(1980, 0, 1)), 'application/zip');
-        status('Extension downloaded. Extract the ZIP and load its folder from chrome://extensions.');
+        let files = built.files;
+        if (format === 'project') {
+            files = [
+                { path: 'moss.json', content: JSON.stringify(built.project, null, 4) + '\n' },
+                { path: 'studio.json', content: JSON.stringify(snapshot, null, 4) + '\n' },
+                ...built.files.slice(1),
+            ];
+        }
+        download(format === 'project' ? 'moss-project.zip' : 'moss-extension.zip',
+            zip(files, new Date(1980, 0, 1)), 'application/zip');
+        status(format === 'project' ? 'Project downloaded. Extract it and build moss.json with the Moss CLI.' :
+            'Extension downloaded. Extract the ZIP and load its folder from chrome://extensions.');
     } catch (error) {
         status(error.message);
     } finally {
-        try {
-            validate_studio(draft);
+        for (const button of buttons) {
             button.disabled = false;
-        } catch (error) {
-            button.disabled = true;
         }
     }
 }
@@ -522,8 +552,8 @@ function start() {
     by_id('remove-action').addEventListener('click', function () {
         const bound = [];
         for (const [place, id] of Object.entries(draft.bindings)) {
-            if (id === selected_action && draft.places.includes(place)) {
-                bound.push(PLACES[place]);
+            if (id === selected_action && (draft.places.includes(place) || (place === 'external' && draft.capabilities.includes('external')))) {
+                bound.push(PLACES[place] || 'Website messages');
             }
         }
         if (bound.length) {
@@ -578,7 +608,7 @@ function start() {
         const detail = document.createElement('small');
         detail.textContent = capability.detail;
         label.append(checkbox, capability.label, detail);
-        by_id('capability-choices').append(label);
+        by_id(capability.advanced ? 'advanced-choices' : 'capability-choices').append(label);
     }
     const starter = by_id('starter');
     for (const [id, entry] of Object.entries(TEMPLATES)) {
@@ -624,7 +654,8 @@ function start() {
     });
     by_id('task').addEventListener('click', async function () {
         try {
-            await navigator.clipboard.writeText('Edit the action in studio.json. It receives an object with a text field and returns text, a number or a boolean. Use synthetic input like hello moss. Validate with node tools/moss.js check studio.json and test the result in Studio.');
+            const action = current_action();
+            await navigator.clipboard.writeText('Edit action ' + action.id + ' in studio.json. It receives input.text and returns text, a number or a boolean. Use the synthetic input "hello moss" and specify the expected result. Run node tools/moss.js check studio.json and try Test action in Studio.');
             status('Action task copied.');
         } catch (error) {
             status('Clipboard access was unavailable.');
@@ -660,7 +691,8 @@ function start() {
             event.target.value = '';
         }
     });
-    by_id('export').addEventListener('click', export_draft);
+    by_id('export').addEventListener('click', function () { void export_draft('extension'); });
+    by_id('export-project').addEventListener('click', function () { void export_draft('project'); });
     by_id('export-moss').addEventListener('click', async function () {
         const snapshot = draft;
         try {

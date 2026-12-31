@@ -3,7 +3,7 @@
 import { project_manifest, validate_project } from './project.js';
 import { action_bundle, actions_for, PRIMARY_ACTION, validate_actions } from './studio-actions.js';
 import { render_block, validate_layout } from './studio-components.js';
-import { allow_download, package_capabilities, validate_capabilities } from './studio-capabilities.js';
+import { allow_download, external_listener, package_capabilities, validate_capabilities } from './studio-capabilities.js';
 import { mount_recorder } from './studio-recorder.js';
 
 export const PLACES = {
@@ -195,7 +195,7 @@ export function validate_studio(spec) {
             }
         }
     }
-    return { ...spec, shortcut_key, capabilities, ...validate_actions(spec, PLACES), layout, flow, field_label: spec.field_label || 'Text', field_type, choices };
+    return { ...spec, shortcut_key, capabilities, ...validate_actions(spec, { ...PLACES, external: 'Website messages' }), layout, flow, field_label: spec.field_label || 'Text', field_type, choices };
 }
 
 /*
@@ -334,6 +334,12 @@ export function compile_studio(source) {
             ' });\nawait chrome.storage.local.set({ studio_last_run: { at: Date.now(), value } });\n' +
             '} catch (error) { await chrome.storage.local.set({ studio_last_run: { at: Date.now(), error: String(error) } }); }\n}\n});\n' +
             'chrome.alarms.get("studio-action").then(function (alarm) { if (!alarm) { chrome.alarms.create("studio-action", { periodInMinutes: 15 }); } });\n';
+    }
+    if (spec.capabilities.includes('external')) {
+        worker_actions.add(select('external'));
+        const origin = new URL(spec.external_origin);
+        manifest.externally_connectable = { ids: [], matches: ['https://' + origin.hostname + '/*'] };
+        worker += external_listener(origin.origin, select('external'));
     }
     if (worker) {
         add('worker.js', "'use strict';\n" + action_bundle(active_actions(actions, worker_actions)) + worker, 'worker');
