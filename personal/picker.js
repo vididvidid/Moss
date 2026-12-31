@@ -40,6 +40,30 @@
         message.textContent = 'Section hidden until reload';
         root.replaceChildren(message, undo);
         undo.focus();
+        if (location.protocol === 'https:' && !location.port) {
+            for (const kind of ['stories', 'lessons']) {
+                if (globalThis.moss_target(kind) === section) {
+                    const save = document.createElement('button');
+                    save.textContent = 'Remember on this site';
+                    save.onclick = async function () {
+                        save.disabled = true;
+                        try {
+                            const reply = await chrome.runtime.sendMessage({ type: 'pending', kind });
+                            if (reply.ok) {
+                                message.textContent = 'Open Moss Personal to confirm site access.';
+                                save.remove();
+                                return;
+                            }
+                            message.textContent = reply.message;
+                        } catch (error) {
+                            message.textContent = 'Could not save. Try again.';
+                        }
+                        save.disabled = false;
+                    };
+                    root.append(save);
+                }
+            }
+        }
     }
 
     /*

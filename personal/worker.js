@@ -1,0 +1,62 @@
+'use strict';
+
+/*
+ * save(sender, kind) -> request access for the calling document and register its rule
+ */
+async function save(sender, kind) {
+    const site = new URL(sender.url);
+    if (sender.frameId !== 0 || site.protocol !== 'https:' || site.port ||
+        !['stories', 'lessons'].includes(kind)) {
+        throw new Error('Unsupported page.');
+    }
+    const pattern = site.origin + '/*';
+    const granted = await chrome.permissions.contains({ origins: [pattern] });
+    if (!granted) {
+        throw new Error('Access declined. This change lasts until reload.');
+    }
+    const key = 'rules:' + site.origin;
+    const data = await chrome.storage.local.get(key);
+    const rules = data[key] || [];
+    const id = 'site-' + site.hostname;
+    const registered = await chrome.scripting.getRegisteredContentScripts({ ids: [id] });
+    if (!registered.length) {
+        await chrome.scripting.registerContentScripts([{ id, matches: [pattern], js: ['rules.js'] }]);
+    }
+    for (const rule of rules) {
+        if (rule.kind === kind) {
+            rule.enabled = true;
+            await chrome.storage.local.set({ [key]: rules });
+            return;
+        }
+    }
+    rules.push({ id: crypto.randomUUID(), kind, enabled: true, name: 'Hidden section' });
+    await chrome.storage.local.set({ [key]: rules });
+}
+
+chrome.runtime.onMessage.addListener(function (message, sender, respond) {
+    if (message.type === 'pending' && sender.tab && sender.frameId === 0) {
+        const key = 'pending:' + sender.tab.id;
+        chrome.storage.session.set({ [key]: { origin: new URL(sender.url).origin, kind: message.kind, documentId: sender.documentId } }).then(function () {
+            respond({ ok: true });
+        });
+        return true;
+    }
+    if (message.type === 'save' && sender.url === chrome.runtime.getURL('popup.html')) {
+        const key = 'pending:' + message.tabId;
+        chrome.storage.session.get(key).then(async function (data) {
+            const pending = data[key];
+            const tab = await chrome.tabs.get(message.tabId);
+            if (!pending || new URL(tab.url).origin !== pending.origin) {
+                throw new Error('The page changed.');
+            }
+            await chrome.scripting.executeScript({ target: { tabId: tab.id, documentIds: [pending.documentId] }, func: function () { return true; } });
+            await save({ url: tab.url, frameId: 0 }, pending.kind);
+            await chrome.storage.session.remove(key);
+        }).then(function () {
+            respond({ ok: true });
+        }, function (error) {
+            respond({ ok: false, message: error.message });
+        });
+        return true;
+    }
+});
