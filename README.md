@@ -1,5 +1,7 @@
 # Moss
 
+**Make the web yours.** Build your own browser extensions in three simple steps. No code needed.
+
 A modular userscript manager for Chromium (Manifest V3), written from scratch. It runs Tampermonkey and Violentmonkey userscripts as they are, has its own `.moss` script format, and adds three things Tampermonkey doesn't have:
 
 1. **Three sandboxes**: `isolated` (the default), `page` (runs as the page's own JS), and `extension`. An `extension` script has no page and gets real browser APIs such as `chrome.history` and `chrome.browsingData`. That makes things like a DuckDuckGo-style Fire button possible as a userscript (see `fireButton.js` in DailyScripts).
@@ -112,7 +114,7 @@ APIs:
 - `GM_getValue`/`setValue`/`deleteValue`/`listValues`, `GM_getValues`/`setValues`/`deleteValues`, `GM_addValueChangeListener`/`GM_removeValueChangeListener` (also fires for changes made in another tab)
 - `GM_getResourceText`, `GM_getResourceURL`, `GM_getTab`/`saveTab`/`getTabs`, `GM_cookie.list`/`set`/`delete`, `window.onurlchange`
 - `GM_sidePanel.mirror(node, { title, on_show })` shows part of the script's page in Chrome's side panel. Clicks and edits there reach the real page
-- `GM_device.set('mobile' | 'tablet', { orientation })`, `get`, `clear` show the tab as a phone or tablet; `GM_split.open(url)` works with a second tab
+- `GM_device.set('mobile' | 'tablet', { orientation })`, `get`, `clear` show the tab as a phone or tablet. `GM_device.control(true)` and `GM_device.input([{ type: 'click', x, y }])` click and type in the script's own tab like a person, for websites that ignore scripted clicks; `GM_split.open(url)` works with a second tab
 - `GM_audio.setMute`/`getState`/`addStateChangeListener`/`removeStateChangeListener` (mute the script's tab and follow its sound; no permission needed)
 - `GM_addStyle`, `GM_addElement`
 - `GM_xmlhttpRequest`, `GM_notification`, `GM_download`

@@ -137,6 +137,48 @@ test('device emulation does not detach another debugger and clears after interru
     assert.equal(calls.includes('detach'), false);
 });
 
+test('real input goes only to a tab the script controls, and control is given back', async function (t) {
+    const preceding = globalThis.chrome;
+    const interrupted = event();
+    const calls = [];
+    globalThis.chrome = {
+        debugger: {
+            onDetach: interrupted,
+            attach: async function () { calls.push(['attach']); },
+            detach: async function () { calls.push(['detach']); },
+            sendCommand: async function (target, method, params) { calls.push([method, params.type, params.x, params.text]); },
+        },
+        tabs: { reload: async function () { calls.push(['reload']); } },
+    };
+    t.after(function () { globalThis.chrome = preceding; });
+    const script = { id: 'owner', grants: ['GM_device'] };
+    const host = { handlers: {}, opts: { get_script: async function () { return script; } } };
+    attach_device(host);
+    const conn = { frame_id: 0, tab_id: 1 };
+    const click = [{ type: 'click', x: 5, y: 6 }];
+    await assert.rejects(host.handlers['device.input'](conn, script, [click]), /does not control/);
+    assert.throws(function () { host.handlers['device.control'](conn, { id: 'x', grants: [] }, [true]); }, /explicit grant/);
+    assert.throws(function () { host.handlers['device.control']({ frame_id: 3, tab_id: 1 }, script, [true]); }, /top-level/);
+    await host.handlers['device.control'](conn, script, [true]);
+    await assert.rejects(host.handlers['device.input'](conn, { id: 'other', grants: ['GM_device'] }, [click]), /does not control/);
+    await host.handlers['device.input'](conn, script, [click.concat([{ type: 'key', key: 'Enter' }, { type: 'text', text: 'hi' }])]);
+    assert.deepEqual(calls.slice(2), [
+        ['Input.dispatchMouseEvent', 'mouseMoved', 5, undefined], ['Input.dispatchMouseEvent', 'mousePressed', 5, undefined], ['Input.dispatchMouseEvent', 'mouseReleased', 5, undefined],
+        ['Input.dispatchKeyEvent', 'keyDown', undefined, '\r'], ['Input.dispatchKeyEvent', 'keyUp', undefined, undefined], ['Input.insertText', undefined, undefined, 'hi'],
+    ]);
+    for (const wrong of [{ type: 'click', x: -1, y: 0 }, { type: 'key', key: 'F13' }, { type: 'eval' }, null]) {
+        await assert.rejects(host.handlers['device.input'](conn, script, [[wrong]]));
+    }
+    assert.equal(await host.handlers['device.control'](conn, script, [false]), false);
+    assert.deepEqual(calls.at(-1), ['detach']);
+    assert.equal(calls.flat().includes('reload'), false, 'the page was never reloaded');
+    await host.handlers['device.control'](conn, script, [true]);
+    for (const listen of interrupted.listeners) {
+        listen({ tabId: 1 }); // the person pressed Cancel on Chrome's bar
+    }
+    await assert.rejects(host.handlers['device.input'](conn, script, [click]), /cancelled/);
+});
+
 test('a companion closed during navigation still returns a closed handle', async function (t) {
     const browser = split_browser();
     const preceding = globalThis.chrome;

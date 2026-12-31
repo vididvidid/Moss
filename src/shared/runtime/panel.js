@@ -148,7 +148,9 @@
     }
 
     /*
-     * replay(ev) — do on the real element what was done in the side panel
+     * replay(ev) — do on the real element what was done in the side panel. The events are not
+     * "composed": they stay inside the script's shadow root, where the website can neither
+     * see nor stop them.
      */
     function replay(ev) {
         if (state.root === null || !ev || !/^m\d+(\.\d+)*$/.test(String(ev.id))) {
@@ -159,14 +161,14 @@
             return;
         }
         if (ev.type === 'click') {
-            node.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, view: window }));
+            node.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
         } else if (ev.type === 'change' || ev.type === 'input') {
             if (ev.checked !== undefined && (node.type === 'checkbox' || node.type === 'radio')) {
                 node.checked = !!ev.checked;
             } else if (ev.value !== undefined && 'value' in node) {
                 node.value = String(ev.value);
             }
-            node.dispatchEvent(new Event(ev.type, { bubbles: true, composed: true }));
+            node.dispatchEvent(new Event(ev.type, { bubbles: true }));
         }
         schedule(); // a handler may change state without touching the DOM
     }

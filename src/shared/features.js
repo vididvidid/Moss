@@ -140,7 +140,7 @@ export const FEATURES = {
     },
     device: {
         label: 'Device emulation',
-        summary: 'GM_device emulates mobile and tablet viewport dimensions and touch',
+        summary: 'GM_device shows the tab as a phone or tablet, and clicks and types in it like a person',
         api: ['GM_device'],
         detect: uses_any(['GM_device']),
         grants: ['GM_device'],

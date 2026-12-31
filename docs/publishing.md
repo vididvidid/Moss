@@ -1,5 +1,26 @@
 # Publishing Moss, updating it, and posting news
 
+## The words
+
+| Place | Text |
+| --- | --- |
+| Headline | **Make the web yours.** |
+| Under it | Build your own browser extensions in three simple steps. No code needed. |
+| Store title (`name` in `manifest.json`) | Moss: Make your own extensions |
+| Store short text (`description` in `manifest.json`, at most 132 characters) | Make the web yours. Build your own browser extensions in three simple steps. No code needed. |
+
+Store description:
+
+> **Make the web yours.**
+>
+> Every day you use websites somebody else designed, for somebody else. With Moss you change that. Say what you want, and your browser does it.
+>
+> 1. **Make.** Change a website, build a small tool, or describe it to your own AI.
+> 2. **Use.** Switch it on and see it work.
+> 3. **Export.** Download it as an extension of its own, and share it.
+>
+> Dark mode, fewer ads, notes on a page, your own charts on a website: start from a ready-made one or from an empty page. You see what each extension may do before you use it.
+
 ## First upload
 
 1. `node tools/moss.js store --out ../moss-store.zip` makes the package.
@@ -10,7 +31,7 @@
 | --- | --- |
 | All websites | A person can make an extension for any website. |
 | `userScripts`, `scripting` | Runs the extensions a person makes or adds. |
-| `debugger` | Shows a tab as a phone or tablet (`GM_device`), used by automation such as Follow Me. Attached only to that tab, only while the view is on. |
+| `debugger` | Shows a tab as a phone or tablet, and clicks and types in it (`GM_device`), used by automation such as Follow Me. Only for an extension that asks for it, only in its own tab, and only while the view is on or it is playing. |
 | `sidePanel` | Shows an extension beside the page (`GM_sidePanel`). |
 | `storage`, `unlimitedStorage` | Keeps extensions, settings and their data on the computer. |
 | `alarms`, `offscreen`, `notifications`, `contextMenus` | Update checks, background extensions, notices and the right-click menu. |

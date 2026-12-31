@@ -15,9 +15,9 @@ const WEBSITE_ONLY = '// ==Moss==\n// name: Profile chart\n// match: http://127.
     'const chart = document.createElement("canvas"); chart.id = "chart"; document.querySelector("main").append(chart);\n';
 const IN_PANEL = '// ==Moss==\n// name: Panel counter\n// match: http://127.0.0.1/*\n// ==/Moss==\n' +
     'const box = document.createElement("div");\nconst button = document.createElement("button");\nbutton.textContent = "Add one";\n' +
-    'button.style.cssText = "position:absolute;left:0;top:0;width:200px;height:120px";\nbox.append(button);\ndocument.body.append(box);\nlet count = 0;\n' +
+    'button.style.cssText = "position:absolute;left:0;top:0;width:200px;height:120px";\nconst root = box.attachShadow({ mode: "closed" });\nroot.append(button);\ndocument.body.append(box);\nlet count = 0;\n' +
     'button.addEventListener("click", function () { count++; document.body.dataset.count = count; });\n' +
-    'GM_sidePanel.mirror(box, { title: "Counter", on_show: function (shown) { document.body.dataset.shown = shown; } });\n';
+    'GM_sidePanel.mirror(root, { title: "Counter", on_show: function (shown) { document.body.dataset.shown = shown; } });\n';
 
 /*
  * put_scripts(page, list) -> add extensions [id, code] to Moss, switched on
@@ -155,7 +155,15 @@ async function check_side_panel({ page, home, context, origin }) {
     await put_scripts(page, [['side', IN_PANEL]]);
     const site = await context.newPage();
     await site.goto(origin + '/panel');
-    await site.locator('body[data-shown], body button').first().waitFor();
+    await site.locator('body > div').waitFor({ state: 'attached' });
+    // A strict website that stops every click a script made must not stop the panel's own.
+    await site.evaluate(function () {
+        document.addEventListener('click', function (event) {
+            if (!event.isTrusted) {
+                event.stopImmediatePropagation();
+            }
+        }, true);
+    });
     await page.evaluate(async function (url) {
         for (const tab of await chrome.tabs.query({})) {
             if (tab.url === url) {

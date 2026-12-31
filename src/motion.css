@@ -49,7 +49,8 @@ body > header .views a.active, body > header .steps > [aria-current] { color: #0
 .home-head::before, #view-discover h1::before { content: ""; position: absolute; z-index: -1; top: -64px; bottom: -52px; left: calc(-1 * var(--side)); width: 100vw; background: radial-gradient(52% 78% at 50% 100%, #256b35, transparent) var(--band); border-radius: 0 0 50% 50% / 0 0 48px 48px; }
 .home-head .btn:not(.primary) { background: var(--bg-2); }
 .home-head .btn:not(.primary):hover { background: var(--hover); }
-.home-head h1 { flex: none; }
+.home-title { flex: none; }
+.home-title p { margin: 0; font-size: 16px; font-weight: 600; }
 .home-head .peek { flex: 1; align-self: end; height: 0; }
 .peek .moss-face { display: block; width: 116px; margin: -52px auto 0; }
 .home-find { position: relative; }
@@ -143,7 +144,7 @@ body > #status { position: fixed; z-index: 6; inset: auto 16px 24px; width: fit-
 
 @media (max-width: 640px) {
     .home-head { flex-wrap: wrap; }
-    .home-head h1 { flex: 1 1 100%; }
+    .home-title { flex: 1 1 100%; }
     .home-head .peek { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {

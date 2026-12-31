@@ -218,7 +218,7 @@ const EXTRAS = {
     },
     about: function () {
         void show_waiting();
-        return [h('div', { class: 'list-card' },
+        return [h('p', { class: 'list-note' }, h('strong', null, 'Make the web yours.')), h('div', { class: 'list-card' },
             h('div', { class: 'list-row' }, h('span', { class: 'row-text' }, 'Moss version'), h('span', null, chrome.runtime.getManifest().version)),
             button('moss-check', 'Check for a new version', check_moss),
             button('diagnostics', 'Download a status report', download_diagnostics),

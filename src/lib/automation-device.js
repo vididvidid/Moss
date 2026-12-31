@@ -9,6 +9,8 @@ export function attach_device(host) {
     const sessions = new Map();
     const queues = new Map();
     const api = chrome.debugger;
+    const IDLE_MS = 10 * 60e3;   // control without a phone view is given back after this long without input
+    const KEYS = { Enter: 13, Escape: 27, Tab: 9, Backspace: 8, Delete: 46, ArrowUp: 38, ArrowDown: 40, ArrowLeft: 37, ArrowRight: 39 };
     if (!api) {
         return;
     }
@@ -45,13 +47,130 @@ export function attach_device(host) {
             return false;
         }
         sessions.delete(tab_id);
+        clearTimeout(session.timer);
         await api.detach({ tabId: tab_id }).catch(function () {});
         return true;
     }
 
     api.onDetach.addListener(function (target) {
+        const session = sessions.get(target.tabId);
+        if (session) {
+            clearTimeout(session.timer);
+        }
         sessions.delete(target.tabId);
     });
+
+    /*
+     * keep(tab_id, session) — give the tab back when a script forgets to
+     */
+    function keep(tab_id, session) {
+        clearTimeout(session.timer);
+        session.timer = setTimeout(function () {
+            if (session.view === null) {
+                void enqueue(tab_id, function () { return detach(tab_id, session); });
+            }
+        }, IDLE_MS);
+    }
+
+    /*
+     * send(tab_id, method, params) -> one browser command to that tab
+     */
+    function send(tab_id, method, params) {
+        return api.sendCommand({ tabId: tab_id }, method, params);
+    }
+
+    /*
+     * hold(event) -> Promise; as long as a button or finger stays down
+     */
+    function hold(event) {
+        return new Promise(function (resolve) { setTimeout(resolve, Math.min(Math.max(Number(event.hold_ms) || 0, 0), 10e3)); });
+    }
+
+    /*
+     * send_event(tab_id, event) -> Promise; one click, tap, key or text, as a person makes it
+     */
+    async function send_event(tab_id, event) {
+        const at = { x: Number(event.x), y: Number(event.y) };
+        if (['click', 'tap'].includes(event.type) && !(at.x >= 0 && at.y >= 0 && at.x < 1e5 && at.y < 1e5)) {
+            throw new Error('A click needs x and y inside the page.');
+        }
+        if (event.type === 'click') {
+            const button = event.button === 'right' ? 'right' : 'left';
+            const buttons = button === 'right' ? 2 : 1;
+            await send(tab_id, 'Input.dispatchMouseEvent', { type: 'mouseMoved', ...at });
+            for (let count = 1; count <= (event.count === 2 ? 2 : 1); count++) {
+                await send(tab_id, 'Input.dispatchMouseEvent', { type: 'mousePressed', ...at, button, buttons, clickCount: count });
+                await hold(event);
+                await send(tab_id, 'Input.dispatchMouseEvent', { type: 'mouseReleased', ...at, button, buttons: 0, clickCount: count });
+            }
+        } else if (event.type === 'tap') {
+            await send(tab_id, 'Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] });
+            await hold(event);
+            await send(tab_id, 'Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        } else if (event.type === 'text' && typeof event.text === 'string' && event.text.length <= 10000) {
+            await send(tab_id, 'Input.insertText', { text: event.text });
+        } else if (event.type === 'key' && typeof event.key === 'string' && (KEYS[event.key] || [...event.key].length === 1)) {
+            const named = KEYS[event.key];
+            const letter = /^[a-z0-9]$/i.test(event.key);
+            const code = named ? event.key : letter ? (/\d/.test(event.key) ? 'Digit' : 'Key') + event.key.toUpperCase() : event.key === ' ' ? 'Space' : '';
+            const key = { key: event.key, code, windowsVirtualKeyCode: named || (letter || event.key === ' ' ? event.key.toUpperCase().charCodeAt(0) : 0) };
+            const text = event.key === 'Enter' ? '\r' : named ? undefined : event.key;
+            await send(tab_id, 'Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', ...key, text });
+            await send(tab_id, 'Input.dispatchKeyEvent', { type: 'keyUp', ...key });
+        } else {
+            throw new Error('GM_device.input knows click, tap, text and key.');
+        }
+    }
+
+    /*
+     * Take or give back real control of the tab. The page is not reloaded and keeps its view.
+     */
+    host.handlers['device.control'] = function (conn, script, args) {
+        const tab_id = tab_for(conn, script);
+        return enqueue(tab_id, async function () {
+            let session = sessions.get(tab_id);
+            if (session && session.script_id !== script.id) {
+                throw new Error('Another script already controls this tab’s device.');
+            }
+            if (!args[0]) {
+                if (session && session.view === null) {
+                    await detach(tab_id, session);
+                }
+                return false;
+            }
+            if (!await host.opts.get_script(conn)) {
+                throw new Error('Moss: this script is no longer enabled.');
+            }
+            if (!session) {
+                await api.attach({ tabId: tab_id }, '1.3');
+                session = { script_id: script.id, view: null };
+                sessions.set(tab_id, session);
+            }
+            // The page behaves as if it had the focus, also while the side panel has it.
+            await send(tab_id, 'Emulation.setFocusEmulationEnabled', { enabled: true });
+            keep(tab_id, session);
+            return true;
+        });
+    };
+
+    host.handlers['device.input'] = function (conn, script, args) {
+        const tab_id = tab_for(conn, script);
+        const events = args[0];
+        if (!Array.isArray(events) || events.length > 100) {
+            throw new Error('GM_device.input needs a list of at most 100 events.');
+        }
+        return enqueue(tab_id, async function () {
+            const session = sessions.get(tab_id);
+            if (!session || session.script_id !== script.id) {
+                throw new Error('This script does not control the tab. Chrome’s debugging bar may have been cancelled.');
+            }
+            for (const event of events) {
+                await send_event(tab_id, event || {});
+            }
+            keep(tab_id, session);
+            return true;
+        });
+    };
 
     host.release_devices = async function (allowed_ids) {
         const pending = [];
