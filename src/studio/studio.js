@@ -20,6 +20,7 @@ const LAYOUT_STORAGE = 'moss-studio-layouts';
 const LAYOUT_FIELDS = ['layout', 'flow', 'theme', 'colors', 'field_label', 'field_type', 'choices'];
 const FIELDS = ['release', 'name', 'sample', 'label', 'field_label', 'field_type', 'theme', 'colors', 'flow', 'scope', 'image_url', 'shortcut_key', 'native_host', 'external_origin'];
 const preview_collections = new Map();
+const preview_inputs = new Map();
 const undo = [];
 const redo = [];
 let project_id = 'original';
@@ -591,6 +592,8 @@ function render_components() {
 function render_preview() {
     const preview = by_id('preview');
     preview.dataset.place = by_id('preview-place').value;
+    preview.hidden = false;
+    by_id('reopen-popup').hidden = true;
     by_id('preview-hint').textContent = draft.kind === 'recorder' ?
         'Try recording here. Install the extension to record on your site.' :
         'Test input stays in the preview. Install the extension to use browser features.';
@@ -606,10 +609,32 @@ function render_preview() {
         }, draft.name, true, false, null, draft.automation);
         return;
     }
-    const action = current_action(draft.bindings[preview.dataset.place] || PRIMARY_ACTION);
-    render_view(preview, { ...draft, label: action.label }, async function (input, id) {
+    const place = preview.dataset.place;
+    const action = current_action(draft.bindings[place] || PRIMARY_ACTION);
+    const hints = {
+        popup: 'Click outside the preview to close the popup. Reopen it to try again.',
+        panel: 'The side panel stays open while you use the page.',
+        menu: 'Type a selection below to simulate a right-click action.',
+    };
+    by_id('preview-hint').textContent = hints[place] || by_id('preview-hint').textContent;
+    const input_key = project_id + ':' + place;
+    const example = preview_inputs.get(input_key);
+    const spec = { ...draft, label: action.label };
+    if (example !== undefined && place === 'panel') {
+        spec.sample = example;
+    }
+    render_view(preview, spec, async function (input, id) {
+        if (place === 'menu' && !input.text.trim()) {
+            return 'Select some text first.';
+        }
         return run_sample(current_action(id || action.id).code, input);
     });
+    if (place === 'panel') {
+        const field = preview.querySelector('form input, form textarea, form select');
+        field.addEventListener('input', function () {
+            preview_inputs.set(input_key, field.type === 'checkbox' ? String(field.checked) : field.value);
+        });
+    }
 }
 
 /*
@@ -1233,6 +1258,16 @@ function start() {
         status(entries.length ? 'Last preview selection removed.' : 'No preview selections.');
     };
     by_id('preview-place').addEventListener('change', render_preview);
+    const canvas = document.querySelector('.canvas');
+    const reopen = by_id('reopen-popup');
+    canvas.addEventListener('click', function (event) {
+        if (event.target === canvas && by_id('preview-place').value === 'popup' && draft.kind !== 'recorder') {
+            by_id('preview').hidden = true;
+            reopen.hidden = false;
+            reopen.focus();
+        }
+    });
+    reopen.onclick = render_preview;
     by_id('undo').addEventListener('click', function () {
         if (undo.length) {
             redo.push(draft);
