@@ -52,3 +52,8 @@ replacement, opening and closing tool cards, pause and resume, and creating
 and turning on the Hide comments starter. The fixture verified that comments
 were hidden after reload and article content remained visible. Search text was
 set by the harness. Two consecutive runs passed with Chrome for Testing 159.
+
+At native Chrome 200% zoom, the extension page had a 320 CSS pixel viewport
+with forced colors and RTL active. Header, navigation and visible content
+controls fit horizontally on On this site, All extensions and Create. Tab
+reached Search extensions, and typing a query brought up the matching tool.

@@ -321,6 +321,36 @@ async function smoke_launcher(temp, origin) {
         await switcher.getByText('Open a website to create this tool.').waitFor();
         await switcher.locator('.back').click();
         await switcher.getByRole('button', { name: /Hide something/ }).waitFor();
+        await switcher.setViewportSize({ width: 640, height: 1000 });
+        await switcher.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+        await switcher.evaluate(function () { return chrome.tabs.setZoom(2); });
+        await switcher.waitForFunction(function () { return innerWidth === 320; });
+        for (const destination of ['site', 'all', 'create']) {
+            await switcher.locator('[data-view=' + destination + ']').click();
+            const overflow = await switcher.evaluate(function () {
+                return [...document.querySelectorAll('header button, nav button, main button, main input')]
+                    .filter(function (control) {
+                        const rect = control.getBoundingClientRect();
+                        return rect.width && (rect.left < 0 || rect.right > innerWidth);
+                    })
+                    .map(function (control) { return control.textContent || control.getAttribute('aria-label'); });
+            });
+            assert.deepEqual(overflow, [], destination);
+        }
+        assert.equal(await switcher.evaluate(function () {
+            return matchMedia('(forced-colors: active)').matches;
+        }), true);
+        await switcher.locator('[data-view=all]').click();
+        for (let attempt = 0; attempt < 24; attempt++) {
+            await switcher.keyboard.press('Tab');
+            if (await search.evaluate(function (input) { return document.activeElement === input; })) {
+                break;
+            }
+        }
+        assert.equal(await search.evaluate(function (input) { return document.activeElement === input; }), true);
+        await switcher.keyboard.press('ControlOrMeta+a');
+        await switcher.keyboard.type('Tool 19');
+        await switcher.locator('#tool-tool19').waitFor();
     } finally {
         await context.close();
     }
