@@ -1,0 +1,18 @@
+# Personal site rules
+
+Chrome for Testing 159 on Linux used disposable profiles and synthetic HTTPS
+pages served from the four [local fixtures](../../tests/fixtures/personal).
+The native extension menu granted temporary access. The browser prompted for
+one host when saving. Denying access left the saved rule store empty. Allowing
+access hid the selected section after a reload and a browser restart. The
+second host remained visible.
+
+The changed layouts, duplicated sections and newly added protected controls
+remained visible. The tests exercised cancellation, keyboard selection, Undo,
+rename, previous-name recovery, pause, resume, forget and permission removal.
+Both recipe types were imported into fresh profiles with separate grants.
+Studio displayed the recipe without replacing the current project.
+
+The supported persistent targets are the marked stories and lesson sections.
+The temporary picker works on additional eligible sections. The pilot needs
+human participants to evaluate which recurring changes they want to keep.
