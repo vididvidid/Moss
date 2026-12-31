@@ -194,8 +194,11 @@ test('Studio packages only the component renderers used by a project', function 
     }
 });
 
-test('Studio selection collector uses the same required permissions as the developer example', function () {
-    const starter = compile_studio(template_source('collector', STARTER));
+test('Legacy collector preserves the developer example grants and new projects use three grants', function () {
+    const fixtures = JSON.parse(readFileSync(new URL('./fixtures/studio-collection.json', import.meta.url)));
+    const starter = compile_studio(fixtures.fixtures.legacy);
+    const modern = compile_studio(template_source('collector', STARTER));
+    assert.deepEqual(modern.manifest.permissions, ['storage', 'sidePanel', 'contextMenus']);
     const manual = JSON.parse(readFileSync(new URL('../examples/selection-collector/moss.json', import.meta.url), 'utf8'));
     assert.deepEqual([...starter.manifest.permissions].sort(), [...manual.manifest.permissions].sort());
     assert.equal(starter.manifest.optional_permissions, undefined);

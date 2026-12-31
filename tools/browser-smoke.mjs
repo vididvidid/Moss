@@ -793,7 +793,8 @@ async function select_with_menu(page, text) {
 async function smoke_studio_catalog(temp, origin) {
     const input = join(temp, 'catalog.json');
     const output = join(temp, 'catalog-export');
-    const spec = template_source('collector', STARTER);
+    const fixtures = JSON.parse(await readFile(join(ROOT, 'tests/fixtures/studio-collection.json')));
+    const spec = fixtures.fixtures.legacy;
     spec.capabilities.push('html', 'download', 'image_rule');
     spec.image_url = origin + '/blocked.svg';
     spec.actions.push({ id: 'download', label: 'Try download', code: 'return await studio.download(input.text);' });

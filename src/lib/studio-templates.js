@@ -6,13 +6,12 @@ export const TEMPLATES = {
     },
     collector: {
         title: 'Selection collector', description: 'Save selected text and manage it from extension views.',
-        places: ['popup', 'panel', 'menu', 'shortcut', 'options'], capabilities: ['collection'], shortcut_key: 'Ctrl+Shift+Y',
+        places: ['panel', 'menu'], capabilities: ['collection'],
         label: 'Show saved selections', code: 'return (await studio.entries()).join("\\n") || "No saved selections.";',
         actions: [
             { id: 'save', label: 'Save selection', code: 'if (!input.text.trim()) { return "Select some text first."; }\nawait studio.append(input.text);\nreturn "Selection saved";' },
-            { id: 'clear', label: 'Clear saved selections', code: 'await studio.clear();\nreturn "Selection list cleared";' },
         ],
-        bindings: { menu: 'save', shortcut: 'save', options: 'clear' },
+        bindings: { menu: 'save' },
     },
     panel: {
         title: 'Text cleaner', description: 'Keep a text utility beside the page.', places: ['panel'], label: 'Clean text',
