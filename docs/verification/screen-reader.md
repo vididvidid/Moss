@@ -44,3 +44,10 @@ control. Orca announced “Task finished” and “Hola”. Chrome showed “Tas
 saved” and “Cancelled”, but those strings did not appear in the matching
 speech log. The remaining pilot actions still need an activation and
 status pass.
+
+Another keyboard run exercised tab save and restore, the monitor's offline
+error, and cleanup preview and confirmation. Orca announced both tab counts,
+the retry message, and both cleanup counts. Cleanup now moves focus to
+Preview cleanup before disabling the removal button. The test confirmed that
+focus after removal in Chrome. Confirmation was accepted by the browser
+test harness.
