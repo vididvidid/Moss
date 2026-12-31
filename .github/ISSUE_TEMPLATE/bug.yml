@@ -1,0 +1,23 @@
+name: Something is broken
+description: Tell us what went wrong in Moss
+labels: [bug]
+body:
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened?
+      description: Say what you did, what you expected and what you saw. A picture helps. Leave out passwords and keys.
+    validations:
+      required: true
+  - type: input
+    id: website
+    attributes:
+      label: On which website?
+      description: Only if it matters, and only if you are happy to share it. This page is public.
+  - type: input
+    id: version
+    attributes:
+      label: Moss and Chrome version
+      description: Moss shows its version in Settings, About Moss. For Chrome, open chrome://version.
+    validations:
+      required: true

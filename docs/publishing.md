@@ -38,10 +38,32 @@ Store description:
 
 `debugger` and access to all websites make Chrome show strong warnings when someone installs Moss, and can make the review take longer.
 
+The store also asks for a privacy policy. Use `https://github.com/vididvidid/Moss/blob/main/PRIVACY.md`. Read the privacy tab carefully and declare what your version really does. Once reports are switched on (below), tick **User activity** for the use of Moss's own buttons and screens, and certify the limited use of the data.
+
+## Reports about Moss
+
+Moss can send you its own errors and how much each Moss screen is used, from people who said yes. Until you set this up, nobody is asked and nothing is collected.
+
+1. Make a free account at [PostHog](https://posthog.com) and a project for Moss. Choose where the data is kept: EU or US.
+2. In the project's settings, switch on **Discard client IP data**.
+3. Copy the **Project API key** (it starts with `phc_`). It is public and can only add reports. Never use a personal API key here.
+4. Put it in `src/lib/insights_target.js`. For a US project, also change `eu` to `us` in the address.
+5. Release a new version.
+
+| In PostHog | What it tells you |
+| --- | --- |
+| number of `moss_day` events per day | people who used Moss that day and said yes |
+| sum of `seconds_home`, `seconds_studio`, … | where people spend their time |
+| sum of `times_used`, `times_exported`, … | what people do |
+| `moss_error`, grouped by `problem` | which errors happen, and in which file and line |
+
+A day is sent the day after, once the person's Chrome is open. Days are not linked, so returning people cannot be counted.
+
 ## Every update after that
 
 1. Raise `version` in `manifest.json` and `package.json`, and `MOSS_VERSION` in `src/lib/bundler.js`.
-2. Make the package again and upload it to the same store item.
+2. Push it to `main`. When all checks pass, GitHub publishes the [release](https://github.com/vididvidid/Moss/releases) with the package and the list of changes.
+3. Upload that same package to the same store item.
 
 People do not reinstall anything. Chrome looks for updates every few hours and downloads them. Moss then switches over by itself while no Moss page is open and no extension on a website is connected to it. Otherwise it waits for **Settings → About Moss → Restart Moss**, or for the next start of Chrome. Extensions, settings and saved data stay.
 

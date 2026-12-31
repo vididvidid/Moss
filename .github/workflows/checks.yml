@@ -1,0 +1,127 @@
+# Checks every pull request and every push to main. When main has a version in manifest.json
+# that was never released, and all checks passed, it also publishes that release.
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PLAYWRIGHT_VERSION: 1.66.1
+
+jobs:
+  code:
+    name: Code and package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm test
+      - run: npm run check
+      - name: Same version everywhere
+        run: |
+          version=$(node -p "require('./manifest.json').version")
+          test "$version" = "$(node -p "require('./package.json').version")"
+          grep -q "MOSS_VERSION = '$version'" src/lib/bundler.js
+      - name: Make the package
+        run: node tools/moss.js store --out "$RUNNER_TEMP/moss.zip"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: moss
+          path: ${{ runner.temp }}/moss.zip
+          if-no-files-found: error
+
+  browser:
+    name: Browser (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: platform, script: platform-smoke }
+          - { name: types, script: types-demo }
+          - { name: sites, script: sites-demo }
+          - { name: builder, script: builder-smoke }
+          - { name: library, script: library-smoke }
+          - { name: home, script: home-smoke }
+          - { name: ai, script: ai-code-smoke }
+          - { name: launcher, script: browser-smoke, only: 'launcher,toast,collector' }
+          - { name: layout, script: browser-smoke, only: 'catalog_layout' }
+          - { name: studio, script: browser-smoke, only: 'studio' }
+          - { name: devices, script: browser-smoke, only: 'companion,device,device_manager,recorder' }
+          - { name: recorder, script: browser-smoke, only: 'recorder_navigation,studio_preferences,modern_collector' }
+          - { name: automation, script: browser-smoke, only: 'studio_catalog,studio_connections,visual_automation,studio_alarm' }
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Get a browser
+        run: |
+          npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/browser" "playwright@$PLAYWRIGHT_VERSION"
+          "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install --with-deps chromium
+          sudo apt-get install -y xvfb libxtst6
+      - name: Run
+        env:
+          MOSS_PLAYWRIGHT: ${{ runner.temp }}/browser/node_modules/playwright
+          MOSS_ONLY: ${{ matrix.only }}
+          SCRIPT: ${{ matrix.script }}
+        run: xvfb-run -a node "tools/$SCRIPT.mjs"
+
+  release:
+    name: Release a new version
+    needs: [code, browser]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency:
+      group: release
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: moss
+          path: package
+      - name: Publish it unless this version is already out
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./manifest.json').version")
+          if gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$version" --silent 2>/dev/null; then
+            echo "Moss $version is already released."
+            exit 0
+          fi
+          file="moss-$version.zip"
+          mv package/moss.zip "$file"
+          sha256sum "$file" > "$file.sha256"
+          {
+            echo "## Install"
+            echo "1. Download \`$file\` below and unzip it."
+            echo "2. Open \`chrome://extensions\`, turn on **Developer mode**, choose **Load unpacked** and pick the unzipped folder."
+            echo "3. Open Moss's **Details** there and turn on **Allow User Scripts**."
+            echo
+            echo "Already have an older copy? Put the new files in the same folder, then press **Reload** on Moss's card. Your extensions stay."
+          } > notes.md
+          gh release create "v$version" "$file" "$file.sha256" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "Moss $version" --notes-file notes.md --generate-notes
