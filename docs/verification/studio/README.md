@@ -26,3 +26,8 @@ disabled extension download and displayed the validation problem.
 | --- | --- | --- | --- |
 | Counter | [Desktop](counter-first.png) | [Narrow](counter-return.png) | [Missing name](counter-blocked.png) |
 | Collector | [Desktop](collector-first.png) | [Narrow](collector-return.png) | [Missing name](collector-blocked.png) |
+
+The project recovery check downloaded an earlier version and opened it in
+a fresh profile. The trial marker was absent from the draft, downloadable
+source, both ZIPs, page script and intercepted clipboard task. The default
+diagnostic report contains only browser status and counts.

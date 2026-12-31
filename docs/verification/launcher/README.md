@@ -15,3 +15,13 @@ used the no-reload preference.
 | [100](list-100.png) | 117 ms | Command, pause and resume |
 
 All scripted checks passed. The human comparison still needs participants.
+
+The grid retained its remaining favorite after a restart and a script
+removal. A restricted tab showed the favorite as unavailable. Back cancelled
+a pin replacement, and unpinning kept the script installed. Keyboard paging
+and search worked in a 320 px RTL viewport with forced colors.
+
+Opening a command card left the fixture untouched. A stale tab rejected the
+command. The confirmed command modified the synthetic page once. A simulated
+permission refusal kept the disabled tool off. The screen-reader study and
+human comparison remain open.

@@ -16,3 +16,7 @@ Studio displayed the recipe without replacing the current project.
 The supported persistent targets are the marked stories and lesson sections.
 The temporary picker works on additional eligible sections. The pilot needs
 human participants to evaluate which recurring changes they want to keep.
+
+A second saved rule on the same origin could be paused independently. A
+pending change was rejected after a document reload. The recorded site
+permission test used Chrome's actual Deny and Allow controls.

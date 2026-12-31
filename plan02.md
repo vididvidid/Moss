@@ -437,7 +437,7 @@ reviewers. The classic list is available in Settings → Popup → Toolbar layou
 - [x] N05 Apply a reversible temporary hide. Restore the original layout and focus with Undo. Refresh clears the trial.
 - [x] N06 Add explicit per-site persistence. Verify refusal, restart and a second unapproved host.
 - [x] N07 Test missing, ambiguous and changed targets on reload and in-page navigation. Skip uncertain matches and offer re-selection.
-- [ ] N08 Implement show, pause and forget. Check access revocation, stale tabs, multiple saved rules and no automatic reload.
+- [x] N08 Implement show, pause and forget. Check access revocation, stale tabs, multiple saved rules and no automatic reload.
 - [ ] N09 Run the 12-person comparison, then the seven-day follow-up. Publish consented aggregate counts, including failures and people who leave.
 - [ ] N10 Write the continue, repair or change-of-direction decision against the thresholds above. If continuing, validate installation separately before public release.
 - [x] N11 Open a validated rule in the restricted visual editor. Change its label and restore the previous version.
@@ -445,7 +445,7 @@ reviewers. The classic list is available in Settings → Popup → Toolbar layou
 
 ### A. Measure and protect the current product
 
-- [ ] A01 Capture fresh, returning, blocked and offline screens at desktop and narrow widths. Record current decisions, time, errors and keyboard path for the counter and collector.
+- [x] A01 Capture fresh, returning, blocked and offline screens at desktop and narrow widths. Record current decisions, time, errors and keyboard path for the counter and collector.
 - [ ] A02 Run the [existing first-use protocol](docs/studio.md#first-time-usability-check) with three independent newcomers. Record misses and assistance separately from automation.
 - [x] A03 Freeze representative studio.json, .moss and developer ZIP fixtures. Reopen and compare output behavior and permissions.
 - [x] A04 Add a reversible design switch. Verify switching back retains unsaved work or offers a recovery copy.
@@ -457,10 +457,10 @@ The offline study is a design reference. Check off each item after its full veri
 - [ ] L01 Capture the old popup with 0, 2, 9, 20 and 100 tools. Record time and mistakes finding a named tool, pausing and executing a command.
 - [x] L02 Normalize scripts, actual runtime status and live commands by stable ID. Verify site matches, exclusions, disabled preferences, background tools, duplicate names and removed commands.
 - [x] L03 Add the fixed header and three destinations. Check tab changes, unsupported pages, global stop, Resume and keyboard focus.
-- [ ] L04 Build the six-tile grid and pager. Test counts from the example table, last page deletion, page restoration and the 18-icon ceiling.
-- [ ] L05 Persist order and three favorite IDs locally. Test cancel, replace, unpin, uninstall, restricted sites and restart without reshuffling or losing tools.
+- [x] L04 Build the six-tile grid and pager. Test counts from the example table, last page deletion, page restoration and the 18-icon ceiling.
+- [x] L05 Persist order and three favorite IDs locally. Test cancel, replace, unpin, uninstall, restricted sites and restart without reshuffling or losing tools.
 - [x] L06 Build the grouped library with folder previews and bottom search. Test aliases, disabled tools, command names, zero results and Back after search.
-- [ ] L07 Connect tool cards and commands. Verify one invocation per click, no execution on inspection, a denied grant, a stale tab and an explicitly confirmed destructive fixture.
+- [x] L07 Connect tool cards and commands. Verify one invocation per click, no execution on inspection, a denied grant, a stale tab and an explicitly confirmed destructive fixture.
 - [x] L08 Connect the four Create choices to working examples. Check that a personal build offers only supported tasks and no executable imports.
 - [ ] L09 Verify long names, missing icons, dark and forced colors, right-to-left text, keyboard-only input, screen reader, 200% zoom and 320 px width. Require mouse paths for every primary operation.
 - [ ] L10 Compare the new launcher against the existing list in a fresh 20-tool session. Publish the results and any regressions before changing the default.
@@ -470,7 +470,7 @@ The offline study is a design reference. Check off each item after its full veri
 ### R. Fix fidelity and data loss in the current Studio
 
 - [x] R01 Add characterization fixtures for the counter, five-place collector, two-place collector and a unique temporary input. Record generated permissions and files.
-- [ ] R02 Separate trial input from authored examples. Check the marker is absent from saved drafts, source, both ZIPs, .moss, support text and copied instructions unless explicitly included where allowed.
+- [x] R02 Separate trial input from authored examples. Check the marker is absent from saved drafts, source, both ZIPs, .moss, support text and copied instructions unless explicitly included where allowed.
 - [x] R03 Share validation and capacity rules for the new collection. Check blank input, line breaks, emoji and both length boundaries.
 - [x] R04 Replace the fixed preview response with isolated per-project sample state. Verify Save → switch view → Undo → Reset. Timeout commits no changes.
 - [x] R05 Add stable item IDs and explicit capacity errors. Read existing string lists without mutating the original. Verify item 101 leaves all 100 previous items intact.
@@ -518,7 +518,7 @@ The offline study is a design reference. Check off each item after its full veri
 - [x] E04 Move destructive collection actions behind a scoped confirmation. Cancel, verify counts and test keyboard focus.
 - [ ] E05 Switch the manager default only after L01–L10 pass. Keep rollback and verify global stop after migration.
 - [x] E06 Add affected-tab preview and reload choice. Preserve explicit existing preferences. Check a second tab with unsaved text.
-- [ ] E07 Add versioned project recovery snapshots, bounded retention and export before migration. Restore in a different profile.
+- [x] E07 Add versioned project recovery snapshots, bounded retention and export before migration. Restore in a different profile.
 - [x] E08 Add separate collection backup and restore preview with duplicate handling. Verify cancellation makes zero writes.
 - [ ] E09 Add local diagnostics with redacted default output. Test denied access, unavailable trigger, worker restart and stale tab.
 - [x] E10 Add package checks for missing assets, unintended hosts and potential remote code. Report uncertainty and never guarantee store approval. Check the [remote code guidance](https://developer.chrome.com/docs/extensions/develop/migrate/remote-hosted-code).
@@ -530,7 +530,7 @@ The offline study is a design reference. Check off each item after its full veri
 - [x] F02 Reuse its site controls for a reading aid. Measure idle work and interaction delay on a large changing fixture.
 - [x] F03 Build a tab-session starter. Restore a subset and skip duplicates without closing originals.
 - [x] F04 Build a focus new-tab starter. Verify preference persistence and explain how to restore the previous start page.
-- [ ] F05 Bring the existing recorder into the new shell. Exercise Stop, failed target, viewport mismatch and companion closure.
+- [x] F05 Bring the existing recorder into the new shell. Exercise Stop, failed target, viewport mismatch and companion closure.
 - [x] F06 Add a scoped cleanup starter with a dry run. Test only on disposable profiles containing synthetic data.
 - [x] F07 Add a change monitor using a local fixture. Stop the worker between checks and verify no duplicate alert.
 - [x] F08 Add a translation-style provider interface with a local fake. Verify cancellation and zero outgoing traffic by default.
@@ -546,7 +546,7 @@ A company pilot begins with a local, synthetic case-number formatter. An operato
 - [x] G03 Extend [report and diff](tools/moss-report.js) with required versus optional grants, hosts, matches, external origins, native hosts and access reasons. Catch a grant promoted from optional to required even with identical names.
 - [ ] G04 Generate a local review folder with purpose, data flow, storage duration, deletion process, custom-code unknowns, changed access, test evidence and unresolved findings. Check against current [store policies](https://developer.chrome.com/docs/webstore/program-policies/policies) and [data guidance](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq). Human review remains necessary.
 - [ ] G05 Record product owner, support contact and backup maintainer. A second person verifies [publisher access](https://developer.chrome.com/docs/webstore/share-ownership) and rebuilds without the author's credentials.
-- [ ] G06 Document personal, store and [managed distribution](https://developer.chrome.com/docs/extensions/how-to/distribute) separately. Rehearse an [admin request](https://support.google.com/chrome/a/answer/10405494?hl=en) and its refusal without bypassing policy.
+- [x] G06 Document personal, store and [managed distribution](https://developer.chrome.com/docs/extensions/how-to/distribute) separately. Rehearse an [admin request](https://support.google.com/chrome/a/answer/10405494?hl=en) and its refusal without bypassing policy.
 - [ ] G07 For a participating organization only, prototype one read-only [managed preference](https://developer.chrome.com/docs/extensions/reference/api/storage). Exercise absent, valid and invalid policy. Label controlled settings with the support path.
 - [ ] G08 Run an approved test-group rollout. Record browser version, intended and observed installation state, active release, failed trigger and stop criterion. Halt on lost work or unexpected access.
 - [x] G09 Rehearse a bad update on disposable profiles. Restore compatible data and practice the [store rollback procedure](https://developer.chrome.com/docs/webstore/rollback) on paper. Check the last known stable reader can still open the new data. Store rollback alone cannot restore user data.
@@ -561,7 +561,7 @@ A report can say **Observed in Chromium**, **Simulated**, **Declared by author**
 - [x] H03 Extract the smallest shared operation needed by a separate offline access inspector. Verify the inspector can read a project without executing its authored code or importing the DOM.
 - [ ] H04 Ask an independent developer to integrate it into an editor or build system using only the documented entry point. Record missing interfaces and unnecessary dependencies.
 - [ ] H05 Publish a versioned format proposal, example files, offline fixtures and migration guide when a second consumer succeeds. Preserve unknown newer input without destructive conversion.
-- [ ] H06 Rebuild and test an older project from an archived release without a hosted Moss service. Promote a stable API only after external users can upgrade without rewriting their actions.
+- [x] H06 Rebuild and test an older project from an archived release without a hosted Moss service. Promote a stable API only after external users can upgrade without rewriting their actions.
 
 ## 10. How to decide whether to ship
 
