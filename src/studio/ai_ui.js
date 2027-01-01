@@ -7,6 +7,7 @@ import { actions_for } from '../lib/studio-actions.js';
 import { BLOCKS } from '../lib/studio-blocks.js';
 import { PLACES } from '../lib/studio.js';
 import { make_progress } from './ai_progress.js';
+import { fill_chat } from './chat_fill.js';
 import { read_layout, site_tab } from './site_layout.js';
 
 /*
@@ -78,7 +79,7 @@ export function install_ai(host) {
         by_id('ai-disclosure').textContent = entry ?
             'Sends your request' + (by_id('ai-fresh').checked ? '' : ' and this extension') + ' to ' + entry.label + '. You review the result before it is used.' :
             'Use an API key, a terminal assistant such as Claude Code or Codex, a local model, or a chat you are signed in to.';
-        by_id('ai-build').textContent = entry && entry.kind === 'chat' ? 'Copy request and open ' + entry.label : 'Build';
+        by_id('ai-build').textContent = entry && entry.kind === 'chat' ? 'Open ' + entry.label + ' with this request' : 'Build';
     }
 
     /*
@@ -286,10 +287,13 @@ export function install_ai(host) {
         const entry = CONNECTIONS[state.active];
         if (entry.kind === 'chat') {
             pending = request;
-            await navigator.clipboard.writeText(chat_prompt(system_prompt(), [{ role: 'user', content: request.prompt }]));
+            const words = chat_prompt(system_prompt(), [{ role: 'user', content: request.prompt }]);
+            await navigator.clipboard.writeText(words); // in case the box cannot be filled
             by_id('ai-paste').hidden = false;
-            say('Request copied. Paste it into ' + entry.label + ' and send it, then copy the whole answer and paste it here.');
-            window.open(entry.url, '_blank', 'noopener');
+            say('Opening ' + entry.label + '…');
+            const filled = await fill_chat(entry.url, words) === 'filled';
+            say((filled ? 'Your request is in ' + entry.label + '. Press send there' : 'Your request is copied. In ' + entry.label + ', click the message box, press Ctrl+V (Cmd+V on a Mac) and send it') +
+                '. Then copy the whole answer and paste it here.');
             return;
         }
         running = new AbortController();

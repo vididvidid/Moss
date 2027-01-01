@@ -185,6 +185,27 @@ async function check_side_panel({ page, home, context, origin }) {
 }
 
 /*
+ * check_chat(kit) -> a request lands in the message box of a chat website, unsent, and never over
+ * words that are already there
+ */
+async function check_chat(kit) {
+    await kit.page.goto(kit.home);
+    for (const [path, expected, words] of [['/chat-editor', 'filled', 'one\ntwo'], ['/chat-plain', 'filled', 'one\ntwo'], ['/chat-busy', 'busy', 'mine']]) {
+        const opened = kit.context.waitForEvent('page');
+        const answer = kit.page.evaluate(async function (url) {
+            const { fill_chat } = await import(chrome.runtime.getURL('src/studio/chat_fill.js'));
+            return fill_chat(url, 'one\ntwo');
+        }, kit.origin + path);
+        const site = await opened;
+        assert.equal(await answer, expected, path);
+        const found = await site.locator('#box').evaluate(function (box) { return box.value || box.innerText; });
+        assert.equal(found, words, path);
+        assert.equal(await site.locator('body').getAttribute('data-sent'), null, 'Moss never sends');
+        await site.close();
+    }
+}
+
+/*
  * check_back_button(temp, origin, visits, root) -> a page Chrome kept for the back button works again when
  * the person returns to it, and Chrome lists no error for Moss. A test cannot look inside such a
  * page, so the page visits /alive itself; visits: addresses the server was asked for
@@ -360,6 +381,15 @@ async function main() {
             }
             reports.push(body);
         }
+        if (request.url.startsWith('/chat-')) {
+            // The box appears a little late, as on real chat websites. The editor takes only a paste.
+            const box = { '/chat-editor': '<div id="box" contenteditable="true"></div>', '/chat-plain': '<textarea id="box"></textarea>', '/chat-busy': '<textarea id="box">mine</textarea>' }[request.url];
+            response.writeHead(200, { 'content-type': 'text/html' }).end('<!doctype html><title>Chat</title><style>#box { width: 400px; height: 80px; white-space: pre; }</style><form></form><script>' +
+                'document.querySelector("form").onsubmit = function () { document.body.dataset.sent = "yes"; };' +
+                'setTimeout(function () { document.querySelector("form").innerHTML = ' + JSON.stringify(box) + '; const box = document.querySelector("#box");' +
+                'if (box.isContentEditable) { box.onpaste = function (event) { event.preventDefault(); box.textContent = event.clipboardData.getData("text/plain"); }; box.onbeforeinput = function (event) { event.preventDefault(); }; } }, 700);</script>');
+            return;
+        }
         response.writeHead(200, { 'content-type': 'text/html' }).end('<!doctype html><title>Site</title><main><h1>Site</h1></main>');
     });
     await new Promise(function (resolve) { server.listen(0, '127.0.0.1', resolve); });
@@ -384,6 +414,7 @@ async function main() {
         await run('Living background', function () { return check_background(kit); });
         await run('An extension on its website only', function () { return check_website_only(kit); });
         await run('An extension in the side panel', function () { return check_side_panel(kit); });
+        await run('A request for a chat website', function () { return check_chat(kit); });
         assert.deepEqual(kit.problems, []);
     } finally {
         await kit.context.close();

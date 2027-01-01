@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Moss: Make your own extensions",
   "short_name": "Moss",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Make the web yours. Build your own browser extensions in three simple steps. No code needed.",
   "minimum_chrome_version": "120",
   "icons": {
