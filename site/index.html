@@ -18,14 +18,41 @@
 <header class="hero">
 <nav aria-label="Main">
 <a class="brand" href="#top"><img src="moss.svg" width="40" height="40" alt="">Moss</a>
-<a href="#make">What it makes</a>
+<a href="#about">What is Moss</a>
+<a href="#ideas">Ideas</a>
 <a href="#questions">Questions</a>
 <a href="https://github.com/vididvidid/Moss">GitHub</a>
+<a class="button" href="#install">Get Moss</a>
 </nav>
 <div class="pitch" id="top">
 <h1>Make the web yours</h1>
-<p>Dark mode for one site. Fewer ads. Notes on any page. Make your own browser extensions in three simple steps, no code needed.</p>
-<p class="actions"><a class="button" href="#install">Get Moss free</a> <span>Windows, Mac and Linux</span></p>
+<p>With Moss, anyone can build a browser extension, no code needed. Try it on this newspaper.</p>
+</div>
+<div class="try" id="try">
+<svg class="moss" viewBox="70 20 372 260" aria-hidden="true">
+<g fill="none" stroke="#3db46d" stroke-width="9" stroke-linecap="round"><path d="M150 136c-4-24-10-40-18-56M356 134c6-30 12-52 20-74"/></g>
+<g fill="#f2b544"><ellipse cx="129" cy="68" rx="11" ry="15" transform="rotate(-18 129 68)"/><ellipse cx="379" cy="48" rx="11" ry="15" transform="rotate(16 379 48)"/></g>
+<g fill="#3db46d"><path d="M90 300V254c0-66 48-114 108-114 30 0 50 12 58 28 8-16 28-28 58-28 60 0 108 48 108 114v46z"/><circle cx="98" cy="230" r="24"/><circle cx="114" cy="190" r="27"/><circle cx="146" cy="158" r="29"/><circle cx="190" cy="140" r="31"/><circle cx="232" cy="148" r="22"/><circle cx="280" cy="148" r="22"/><circle cx="322" cy="140" r="31"/><circle cx="366" cy="158" r="29"/><circle cx="398" cy="190" r="27"/><circle cx="414" cy="230" r="24"/></g>
+<g fill="#fff"><ellipse cx="200" cy="186" rx="29" ry="34"/><ellipse cx="312" cy="186" rx="29" ry="34"/></g>
+<g id="pupils"><g fill="#13201a"><circle cx="200" cy="186" r="18"/><circle cx="312" cy="186" r="18"/></g><g fill="#fff"><circle cx="194" cy="178" r="6"/><circle cx="306" cy="178" r="6"/></g></g>
+<path d="M243 220q13 12 26 0" fill="none" stroke="#13201a" stroke-width="7" stroke-linecap="round"/>
+</svg>
+<div class="window">
+<p class="bar" aria-hidden="true"><i></i><i></i><i></i><span>dailypebble.example</span></p>
+<iframe id="page" src="daily.html" title="A made-up newspaper website that you can change" sandbox="allow-same-origin"></iframe>
+</div>
+<div class="panel">
+<h2><i>1</i>Make</h2>
+<div id="changes" role="group" aria-label="What to change"></div>
+<div class="use"><h2><i>2</i>Use</h2><button id="power" type="button" role="switch" aria-checked="false" aria-label="Your extension is on" disabled></button></div>
+<h2><i>3</i>Export</h2>
+<form id="export">
+<label for="where">It should work on</label>
+<input id="where" value="wikipedia.org" autocomplete="off" spellcheck="false" inputmode="url">
+<button class="button" disabled><img id="face" width="34" height="34" alt="">Download my extension</button>
+</form>
+<p id="told" role="status">Pick a change to start.</p>
+</div>
 </div>
 <svg class="ground" viewBox="0 0 1440 230" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
 <path fill="#0b5a37" d="M0 110C210 30 420 60 640 104s500 30 800-44v170H0z"/>
@@ -36,17 +63,54 @@
 </header>
 
 <main>
-<section class="show">
-<img src="home.png" width="1280" height="760" alt="Moss Home with extensions sorted into folders">
-<ol class="three">
-<li><b>Make</b>Pick a ready-made one, stack blocks, or describe it to an AI.</li>
-<li><b>Use</b>Switch it on. It works on the page right away.</li>
-<li><b>Export</b>Save it as an extension of its own and share it.</li>
-</ol>
+<section class="why" id="about">
+<h2>Writing the code was never the hard part</h2>
+<div class="story">
+<p>AI could already write me an extension. Then the real work began: set it up, test it, explain what was wrong, set it up again. Every small change meant starting over.</p>
+<p>So I made a place just for extensions. Good things are rarely made from nothing: you take what works, study it, and make it better. <b>Moss is the layer that's already built,</b> so all you add is your idea.</p>
+<p class="by">The person who made Moss</p>
+</div>
+<div class="paths">
+<div><h3>Without Moss</h3><ol><li>Ask an AI</li><li>Save the files</li><li>Load them</li><li>Test</li><li>Explain what broke</li><li>Start again</li></ol></div>
+<div class="with"><h3>With Moss</h3><ol><li>Say it</li><li>See it work</li><li>Keep it</li></ol></div>
+</div>
+</section>
+
+<section class="ways" id="make">
+<h2>Build it your way</h2>
+<figure class="wide"><img src="studio.webp" width="1800" height="1156" loading="lazy" alt="Moss Studio: a word counter with its preview on the left and its settings on the right"><figcaption><b>Stack blocks.</b> Choose what a button does, step by step. The preview works while you build, so you always know what you will get.</figcaption></figure>
+<div class="pair">
+<figure><img src="start.webp" width="1100" height="673" loading="lazy" alt="Moss asks: What do you want to make? Change a website, make a small tool, find a ready-made one, or describe it to an AI"><figcaption><b>Start from something.</b> Pick the closest one and change everything after.</figcaption></figure>
+<figure class="ask"><img src="ask.webp" width="900" height="582" loading="lazy" alt="A request typed in Moss: a button that counts the words I selected and tells me how long they take to read"><figcaption><b>Or just say it.</b> Use the AI you already have: Claude, ChatGPT, Gemini, Codex or one on your own computer. Nothing is switched on until you have seen it.</figcaption></figure>
+</div>
+</section>
+
+<section class="ideas" id="ideas">
+<h2>What will you make first?</h2>
+<p class="lead">All of these come with Moss, ready to use and to change.</p>
+<ul id="gallery"></ul>
+</section>
+
+<section class="home">
+<div>
+<h2>Everything you make, in one place</h2>
+<p>Each extension gets its own little creature. Sort them into folders, switch them off and on, and open any of them to change it.</p>
+</div>
+<img src="home.png" width="1280" height="760" loading="lazy" alt="Moss Home with extensions sorted into folders">
+</section>
+
+<section class="trust">
+<h2>Yours means yours</h2>
+<ul>
+<li><b>It stays with you.</b> Your extensions and what they save are kept on your computer. There is no account.</li>
+<li><b>It lives without Moss.</b> An exported extension works on its own, with only the code and access it uses.</li>
+<li><b>It's open.</b> Anyone can read every line of Moss. Reports that help improve it are off until you say yes.</li>
+</ul>
 </section>
 
 <section class="install" id="install">
-<h2>Install it in three steps</h2>
+<h2>Get Moss in three steps</h2>
+<p class="lead">Free, on Windows, Mac and Linux.</p>
 <p id="other" hidden></p>
 <fieldset id="browsers"><legend>Your browser</legend></fieldset>
 <ol class="steps">
@@ -75,19 +139,6 @@
 <p class="last"><b>One last switch.</b> On the extensions page press <b>Details</b> on Moss's card and turn on <b>Allow User Scripts</b>, so your extensions can work on websites. Then click Moss in the toolbar.</p>
 </section>
 
-<section class="make" id="make">
-<div>
-<h2>Start from what you want, not from code</h2>
-<ul>
-<li><b>Change a website.</b> Dark mode, bigger text, hide what distracts you.</li>
-<li><b>Make a small tool.</b> A button that counts, cleans or saves.</li>
-<li><b>Find a ready-made one.</b> Search, add it, and change it later.</li>
-<li><b>Describe it to an AI.</b> Use the one you already have. Moss checks the result before you switch it on.</li>
-</ul>
-</div>
-<img src="demo.gif" width="1280" height="800" loading="lazy" alt="A bright website is turned dark in Moss: choose it, switch it on, and save it as an extension of its own.">
-</section>
-
 <section class="code">
 <h2>If you write code</h2>
 <ul>
@@ -114,5 +165,6 @@
 <p><a href="https://github.com/vididvidid/Moss">GitHub</a> <a href="https://github.com/vididvidid/Moss/blob/main/docs/studio.md">Guide</a> <a href="https://github.com/vididvidid/Moss/blob/main/PRIVACY.md">Privacy</a> <a href="https://github.com/vididvidid/Moss/blob/main/SECURITY.md">Security</a></p>
 </footer>
 <script src="site.js"></script>
+<script type="module" src="try.js"></script>
 </body>
 </html>
