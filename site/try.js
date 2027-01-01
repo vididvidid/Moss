@@ -129,6 +129,7 @@ for (const change of CHANGES) {
     const control = document.createElement('button');
     control.type = 'button';
     control.textContent = change.label;
+    control.dataset.change = change.id;
     control.setAttribute('aria-pressed', 'false');
     control.addEventListener('click', function () { pick(control, change); });
     document.querySelector('#changes').append(control);

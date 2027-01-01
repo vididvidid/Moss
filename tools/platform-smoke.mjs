@@ -89,6 +89,14 @@ export async function side_panel(page) {
 async function check_news({ page, home }) {
     await page.goto(home);
     await page.evaluate(async function () {
+        // Moss fetches the real news when it starts. Let that end, or it replaces the sample.
+        for (let i = 0; i < 50; i++) {
+            const { moss_news: kept } = await chrome.storage.local.get('moss_news');
+            if (kept && kept.checked_at > 0) {
+                break;
+            }
+            await new Promise(function (resolve) { setTimeout(resolve, 100); });
+        }
         await chrome.storage.local.set({ moss_news: { checked_at: Date.now(), seen: [], items: [{ id: 'x', date: '2027-01-02', title: 'Moss <b>grows</b>', text: 'Hello' }] } });
     });
     await page.locator('#moss-mark.has-news').click();

@@ -1,6 +1,6 @@
 # Privacy
 
-Last changed: 31 December 2026
+Last changed: 1 January 2027
 
 **In short:** your extensions, their code and their data stay on your computer. Moss has no account and shows no ads. Reports about Moss itself are sent only if you say yes.
 
@@ -37,6 +37,16 @@ The reports go to [PostHog](https://posthog.com/privacy), which counts them for 
 You can see the next report, or switch reports off, under **Settings → About Moss**. Switching them off deletes what was not sent yet. Because reports don't say who sent them, a report that was already sent cannot be found again.
 
 **Report** beside an error is something else: it opens a filled-in page on GitHub, and nothing is sent until you submit it there. Reports on GitHub are public.
+
+## This website
+
+This part is about [vididvidid.github.io/Moss](https://vididvidid.github.io/Moss/), not about the extension. To learn what is useful there, the website counts:
+
+- which parts of the page were on screen, and which buttons were used
+- the last part and button before the page was left, and after how many seconds
+- phone, tablet or computer, the browser's name, and which website had the link
+
+It uses no cookies and keeps nothing in your browser. Each visit has a new random number, so visits cannot be linked. What you type is never sent, and that includes the website you enter in the demo. Nothing is counted when your browser sends **Do Not Track** or **Global Privacy Control**. The counts go to [PostHog](https://posthog.com/privacy) like the reports above. GitHub hosts the page and can see your internet address.
 
 ## Chrome Web Store
 

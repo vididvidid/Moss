@@ -123,6 +123,8 @@ details { border-bottom: 1px solid #cfd8c4; }
 summary { padding: 18px 0; font-size: 19px; font-weight: 700; cursor: pointer; }
 details p { max-width: 680px; padding: 0 0 20px; }
 footer { display: grid; justify-items: center; gap: 10px; padding-block: 44px; background: #d9efcf; text-align: center; }
+footer .small { max-width: 520px; color: var(--soft); font-size: 15px; }
+footer .small a { padding: 0; }
 footer a { display: inline-block; padding: 10px; }
 
 @media (max-width: 860px) {
