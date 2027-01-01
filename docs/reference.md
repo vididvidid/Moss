@@ -8,7 +8,7 @@ Home shows an App Library: folders by subject, with the rest of a full folder as
 
 **Discover** searches [Greasy Fork](https://greasyfork.org) and GitHub projects tagged `userscript`. Moss reads the code, lists the websites and access it needs, and adds it only when you confirm. It keeps the link to the source for updates. Search words, or the website name after a website search, go to the catalog you choose. Nothing is sent before you search. The **DailyScripts** collection installs from [its repository](https://github.com/vididvidid/DailyScripts). Collections are plain rows in `src/lib/collections.js`.
 
-While an extension runs on a website, a cap of moss sits on that tab's icon. The website can notice this, and websites whose rules forbid embedded pictures keep their plain icon. Turn it off under **Settings → Toolbar and menus → Moss on website icons**.
+While an extension made for a website runs there, moss covers that tab's icon. When only extensions for all websites run, the icon gets a little moss in one corner. The website can notice this, and websites whose rules forbid embedded pictures keep their plain icon. Turn it off under **Settings → Toolbar and menus → Moss on website icons**.
 
 ## Updates and news
 

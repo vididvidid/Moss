@@ -167,6 +167,17 @@ async function check_site_icons(kit) {
     assert.equal(await tab_icon(worker, origin + '/icon', false), origin + '/red.svg');
     await page.evaluate(async function () { await chrome.storage.local.set({ settings: {} }); });
     await tab_icon(worker, origin + '/icon', true);
+    // One made for this website covers the icon. One for all websites leaves only a little.
+    const shop = code_for('Shop helper', 'http://127.0.0.1/*', '');
+    const everywhere = code_for('Everywhere', '*://*/*', '');
+    const kept = await page.evaluate(async function () { return (await chrome.storage.local.get('scripts')).scripts; });
+    for (const [shop_on, all_on, amount] of [[true, true, 'full'], [false, true, 'some'], [true, false, 'full'], [false, false, '']]) {
+        await store_scripts(page, [['shop', shop, shop_on], ['everywhere', everywhere, all_on]]);
+        await site.locator(`link[data-moss-icon="${amount}"]`).waitFor({ state: amount === '' ? 'detached' : 'attached' });
+        await tab_icon(worker, origin + '/icon', amount !== '');
+    }
+    await page.evaluate(async function (scripts) { await chrome.storage.local.set({ scripts }); }, kept);
+    await tab_icon(worker, origin + '/icon', true);
 }
 
 /*

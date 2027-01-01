@@ -78,7 +78,7 @@ export const SETTINGS = [
     { section: 'Toolbar and menus', key: 'home.layout', label: 'Show my extensions as', type: 'select',
         options: [{ value: 'library', label: 'App Library' }, { value: 'list', label: 'List' }], default: 'library' },
     { section: 'Toolbar and menus', key: 'popup.site_icon', label: 'Moss on website icons', type: 'checkbox', default: true,
-        help: 'A tab\'s icon gets a cap of moss while an extension runs there. The website can notice this.' },
+        help: 'A tab\'s icon is covered in moss while an extension made for that website runs, and gets a little moss when only extensions for all websites do. The website can notice this.' },
     { section: 'Toolbar and menus', key: 'popup.hide_disabled', label: 'Hide extensions that are off', type: 'checkbox', default: false },
     { section: 'Toolbar and menus', key: 'popup.badge', label: 'Toolbar icon badge', type: 'select',
         options: [

@@ -33,6 +33,7 @@ import { migrate_state, upgrade_examples, SCHEMA_VERSION } from './lib/migrate.j
 import { missing_permissions } from './lib/permissions.js';
 import { host_policy, resolve_settings } from './lib/settings.js';
 import { update_site_icon } from './lib/site_icon.js';
+import { site_summary } from './lib/site_rules.js';
 import { load_text, sources_create } from './lib/sources.js';
 import { load_modules, load_moss_enabled, load_scripts, load_settings_raw, load_updates, new_id, put_script, record_update, tokens_for } from './lib/store.js';
 import { load_studio_apps } from './lib/studio-moss.js';
@@ -473,10 +474,31 @@ function running_count(st, url) {
  * whatever the global switch says
  */
 function page_scripts_on(st, url) {
-    if (!/^(https?|file|ftp):/.test(url || '')) {
-        return 0;
+    return page_metas_on(st, url).length;
+}
+
+/*
+ * moss_on(st, url) -> how much moss the tab's icon gets: 'full' when an extension made for this
+ * website runs, 'some' when only extensions for all websites do, '' when none does
+ */
+function moss_on(st, url) {
+    const metas = st.enabled ? page_metas_on(st, url) : [];
+    for (const meta of metas) {
+        if (site_summary(meta) !== 'All websites') {
+            return 'full';
+        }
     }
-    let count = 0;
+    return metas.length > 0 ? 'some' : '';
+}
+
+/*
+ * page_metas_on(st, url) -> the headers of the page scripts that are on and cover url
+ */
+function page_metas_on(st, url) {
+    const metas = [];
+    if (!/^(https?|file|ftp):/.test(url || '')) {
+        return metas;
+    }
     for (const id of Object.keys(st.scripts)) {
         const s = st.scripts[id];
         const meta = st.metas[id];
@@ -486,10 +508,10 @@ function page_scripts_on(st, url) {
             continue;
         }
         if (url_matches(meta, url, with_blocked_pages(options, st.settings))) {
-            count++;
+            metas.push(meta);
         }
     }
-    return count;
+    return metas;
 }
 
 /*
@@ -522,7 +544,7 @@ async function refresh_badge(tab_id) {
 async function refresh_site_icon(tab) {
     const st = await get_state();
     try {
-        await update_site_icon(tab, st.settings['popup.site_icon'] && running_count(st, tab.url) > 0);
+        await update_site_icon(tab, st.settings['popup.site_icon'] ? moss_on(st, tab.url) : '');
     } catch (e) {
         // tab closed meanwhile, or a page Chrome keeps extensions out of
     }

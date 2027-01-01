@@ -8,22 +8,41 @@ import { to_base64 } from './sources.js';
 const MARK = 'moss-cap'; // tells Moss's icons apart from the site's own
 const LARGEST = 300000;  // bytes; tab icons are far smaller
 
-const CAP = '<g fill="#3FA34D"><rect x="76" y="118" width="360" height="100" rx="50"/><circle cx="106" cy="140" r="30"/><circle cx="158" cy="116" r="34"/>' +
-    '<circle cx="222" cy="106" r="34"/><circle cx="290" cy="106" r="34"/><circle cx="352" cy="116" r="34"/><circle cx="406" cy="140" r="30"/>' +
-    '<rect x="84" y="170" width="44" height="128" rx="22"/><rect x="194" y="190" width="36" height="58" rx="18"/><rect x="300" y="190" width="32" height="44" rx="16"/>' +
-    '<rect x="386" y="170" width="42" height="96" rx="21"/></g><g fill="#fff"><ellipse cx="208" cy="166" rx="24" ry="28"/><ellipse cx="304" cy="166" rx="24" ry="28"/></g>' +
-    '<g fill="#13201A"><circle cx="213" cy="171" r="15"/><circle cx="309" cy="171" r="15"/></g>';
+/*
+ * struct cover {
+ *     picture: string;   where the website's own icon goes: x, y, width, height
+ *     moss: string;      the drawing on top of it
+ * }
+ * full: an extension made for this website runs there. some: only ones for all websites do.
+ */
+const COVERS = {
+    full: {
+        picture: 'x="100" y="136" width="312" height="312"',
+        moss: '<g fill="#2F8A40"><rect x="66" y="150" width="62" height="270" rx="31"/><rect x="384" y="150" width="62" height="250" rx="31"/><rect x="70" y="404" width="372" height="58" rx="29"/>' +
+            '<circle cx="120" cy="410" r="34"/><circle cx="196" cy="424" r="28"/><circle cx="318" cy="424" r="30"/><circle cx="396" cy="404" r="38"/></g>' +
+            '<g fill="#3FA34D"><rect x="68" y="112" width="376" height="112" rx="54"/><circle cx="102" cy="134" r="34"/><circle cx="158" cy="110" r="36"/><circle cx="222" cy="102" r="36"/>' +
+            '<circle cx="290" cy="102" r="36"/><circle cx="354" cy="110" r="36"/><circle cx="410" cy="134" r="34"/><rect x="70" y="170" width="50" height="150" rx="25"/>' +
+            '<rect x="180" y="190" width="40" height="72" rx="20"/><rect x="300" y="190" width="36" height="54" rx="18"/><rect x="392" y="170" width="48" height="120" rx="24"/></g>' +
+            '<g fill="#fff"><ellipse cx="208" cy="162" rx="27" ry="31"/><ellipse cx="304" cy="162" rx="27" ry="31"/></g><g fill="#13201A"><circle cx="213" cy="168" r="17"/><circle cx="309" cy="168" r="17"/></g>',
+    },
+    some: {
+        picture: 'x="72" y="92" width="368" height="368"',
+        moss: '<g fill="#3FA34D"><rect x="60" y="82" width="246" height="52" rx="26"/><rect x="60" y="90" width="48" height="176" rx="24"/><rect x="124" y="100" width="36" height="96" rx="18"/>' +
+            '<rect x="196" y="100" width="30" height="62" rx="15"/><circle cx="98" cy="122" r="38"/><circle cx="152" cy="98" r="34"/><circle cx="214" cy="98" r="30"/><circle cx="268" cy="104" r="26"/></g>',
+    },
+};
 
 /*
- * capped_icon(picture, letter) -> SVG address of the site's icon under a cap of moss; a site
- * without an icon gets a tile with its first letter
+ * mossy_icon(picture, letter, amount) -> SVG address of the site's icon under 'full' or 'some'
+ * moss; a site without an icon gets a tile with its first letter
  */
-export function capped_icon(picture, letter) {
+export function mossy_icon(picture, letter, amount) {
+    const cover = COVERS[amount];
     const under = picture
-        ? `<image x="96" y="150" width="320" height="320" href="${picture}"/>`
-        : '<rect x="99" y="153" width="314" height="314" rx="76" fill="#fff" stroke="#ddd8c8" stroke-width="6"/>' +
-            `<text x="256" y="425" font-family="sans-serif" font-weight="700" font-size="190" text-anchor="middle" fill="#13201A">${/^[A-Z0-9]$/.test(letter) ? letter : ''}</text>`;
-    return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" id="${MARK}" viewBox="52 64 408 408">${under}${CAP}</svg>`);
+        ? `<image ${cover.picture} href="${picture}"/>`
+        : `<rect ${cover.picture} rx="76" fill="#fff" stroke="#ddd8c8" stroke-width="6"/>` +
+            `<text x="256" y="395" font-family="sans-serif" font-weight="700" font-size="190" text-anchor="middle" fill="#13201A">${/^[A-Z0-9]$/.test(letter) ? letter : ''}</text>`;
+    return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" id="${MARK}" viewBox="52 64 408 408">${under}${cover.moss}</svg>`);
 }
 
 /*
@@ -51,24 +70,25 @@ async function read_picture(address) {
 
 
 /*
- * read_page() — runs in the website -> { capped, address, fresh }: is the cap on, where the
- * site's own icon is, and did the site bring a new icon since
+ * read_page() — runs in the website -> { amount, address, fresh }: how much moss is on, where
+ * the site's own icon is, and did the site bring a new icon since
  */
 function read_page() {
     const own = document.querySelectorAll('link[rel~="icon" i]:not([data-moss-icon])');
     const kept = document.querySelectorAll('link[data-moss-rel]');
     const links = own.length ? own : kept;
+    const mine = document.querySelector('link[data-moss-icon]');
     return {
-        capped: document.querySelector('link[data-moss-icon]') !== null,
+        amount: mine === null ? '' : mine.dataset.mossIcon,
         address: links.length ? links[links.length - 1].href : new URL('/favicon.ico', location.href).href,
         fresh: own.length > 0,
     };
 }
 
 /*
- * put_on(address) — runs in the website: show this icon, keeping the site's own links for later
+ * put_on(address, amount) — runs in the website: show this icon, keeping the site's own links for later
  */
-function put_on(address) {
+function put_on(address, amount) {
     for (const link of document.querySelectorAll('link[rel~="icon" i]:not([data-moss-icon])')) {
         link.dataset.mossRel = link.rel;
         link.rel = 'moss-kept';
@@ -78,7 +98,7 @@ function put_on(address) {
         before.remove();
     }
     const mine = document.createElement('link');
-    mine.dataset.mossIcon = '';
+    mine.dataset.mossIcon = amount;
     mine.rel = 'icon';
     mine.type = 'image/svg+xml';
     mine.href = address;
@@ -109,23 +129,24 @@ function take_off() {
 }
 
 /*
- * update_site_icon(tab, on) — put the cap on a tab's icon, or take it off. Safe to call often.
+ * update_site_icon(tab, amount) — 'full' or 'some' moss on a tab's icon, or '' to take it off.
+ * Safe to call often.
  */
-export async function update_site_icon(tab, on) {
-    if (!/^https?:/.test(tab.url || '') || (!on && !(tab.favIconUrl || '').includes(MARK))) {
+export async function update_site_icon(tab, amount) {
+    if (!/^https?:/.test(tab.url || '') || (amount === '' && !(tab.favIconUrl || '').includes(MARK))) {
         return;
     }
     const target = { tabId: tab.id };
-    if (!on) {
+    if (amount === '') {
         await chrome.scripting.executeScript({ target, func: take_off });
         return;
     }
     const [answer] = await chrome.scripting.executeScript({ target, func: read_page });
     const page = answer.result;
-    if (page.capped && !page.fresh) {
+    if (page.amount === amount && !page.fresh) {
         return;
     }
     const letter = new URL(tab.url).hostname.replace(/^www\./, '').slice(0, 1).toUpperCase();
-    const address = capped_icon(await read_picture(page.address), letter);
-    await chrome.scripting.executeScript({ target, func: put_on, args: [address] });
+    const address = mossy_icon(await read_picture(page.address), letter, amount);
+    await chrome.scripting.executeScript({ target, func: put_on, args: [address, amount] });
 }

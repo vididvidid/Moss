@@ -7,7 +7,7 @@ import { COLLECTIONS } from '../src/lib/collections.js';
 import { by_folder, problem_of } from '../src/lib/extensions_list.js';
 import { fork_offer, github_offer, offers_for_site, search_market, short_count, site_names } from '../src/lib/market.js';
 import { plain_access } from '../src/lib/plain_access.js';
-import { capped_icon } from '../src/lib/site_icon.js';
+import { mossy_icon } from '../src/lib/site_icon.js';
 import { plain_site } from '../src/lib/site_rules.js';
 
 const ENTRY = { id: 7, name: ' Dark\n mode ', description: 'x', users: [{ name: 'Ana' }], total_installs: 5, license: 'MIT',
@@ -126,10 +126,11 @@ test('websites read as plain names only when that means the same', function () {
     assert.equal(plain_site('https://example.com/*'), 'https://example.com/*');
 });
 
-test('the moss cap covers a picture, or a letter when a website has none', function () {
-    const picture = decodeURIComponent(capped_icon('data:image/png;base64,AAAA', 'S'));
+test('moss covers a picture, or a letter when a website has none', function () {
+    const picture = decodeURIComponent(mossy_icon('data:image/png;base64,AAAA', 'S', 'full'));
     assert.match(picture, /href="data:image\/png;base64,AAAA"/);
     assert.match(picture, /id="moss-cap"/);
-    assert.match(decodeURIComponent(capped_icon('', 'S')), />S<\/text>/);
-    assert.match(decodeURIComponent(capped_icon('', '<')), /><\/text>/);
+    assert.ok(decodeURIComponent(mossy_icon('data:image/png;base64,AAAA', 'S', 'some')).length < picture.length, 'some moss is less than full');
+    assert.match(decodeURIComponent(mossy_icon('', 'S', 'full')), />S<\/text>/);
+    assert.match(decodeURIComponent(mossy_icon('', '<', 'full')), /><\/text>/);
 });
