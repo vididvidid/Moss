@@ -17,6 +17,8 @@ const CHANGES = [
 
 // Ready-made extensions shown further down, with the creature each one gets.
 const IDEAS = ['dark_site', 'hide_parts', 'page_notes', 'price_watch', 'video_speed', 'easy_read', 'quick_replies', 'word_list'];
+// How far the moss reaches over the demo with 0, 1, 2, 3 or 4 changes.
+const GROWN = [34, 58, 78, 96, 116];
 
 const page = document.querySelector('#page');
 const power = document.querySelector('#power');
@@ -61,6 +63,7 @@ function show() {
         }
         style.textContent = on ? chosen_css() : '';
     }
+    document.querySelector('#cover').style.setProperty('--grow', (on ? GROWN[chosen.size] : GROWN[0]) + '%');
     power.disabled = button.disabled = chosen.size === 0;
     power.setAttribute('aria-checked', String(on));
     face.src = icon_url(app_icon(seed()));
@@ -77,9 +80,33 @@ function pick(control, change) {
     on = chosen.size > 0;
     told.textContent = on ? 'Turn it off and on to compare. Then take it home.' : 'Pick a change to start.';
     show();
+    if (on) {
+        let_go(7);
+    }
     face.classList.remove('pop');
     void face.offsetWidth; // restarts the animation
     face.classList.add('pop');
+}
+
+/*
+ * let_go(count) -> spores that rise from the moss
+ */
+function let_go(count) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return;
+    }
+    const cover = document.querySelector('#cover');
+    for (let i = 0; i < count; i++) {
+        const spore = document.createElement('i');
+        spore.className = 'spore';
+        spore.style.left = Math.random() * cover.offsetWidth * 0.8 + 'px';
+        spore.style.top = '-12px';
+        spore.style.setProperty('--x', Math.random() * 180 - 40 + 'px');
+        spore.style.setProperty('--y', -60 - Math.random() * 190 + 'px');
+        spore.style.setProperty('--time', 1.6 + Math.random() * 1.8 + 's');
+        spore.addEventListener('animationend', function () { spore.remove(); });
+        cover.parentElement.append(spore);
+    }
 }
 
 /*
@@ -150,6 +177,7 @@ document.querySelector('#export').addEventListener('submit', async function (eve
         return;
     }
     const name = await take_home(site);
+    let_go(26);
     told.textContent = 'Saved as ' + name + '. To use it, open ' + document.querySelector('#address').textContent + ', turn on Developer mode and drag the file there.';
 });
 

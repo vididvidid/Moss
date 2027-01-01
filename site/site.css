@@ -1,11 +1,13 @@
 /* The Moss website. Colours and type are the ones Moss itself uses. */
 @font-face { font-family: Nunito; src: url("Nunito-Latin.woff2") format("woff2"); font-weight: 400 800; font-display: swap; }
-:root { color-scheme: light; --deep: #04432a; --cream: #f7f6ee; --ink: #162c20; --soft: #4b6152; --green: #036a34; --spore: #f8b734; }
+@property --grow { syntax: "<percentage>"; inherits: false; initial-value: 30%; }
+:root { color-scheme: light; --deep: #173a2b; --cream: #f7f6ee; --ink: #1a3226; --soft: #4b6152; --green: #2c6a3c; --spore: #f3b846; --mist: #e2eadc; }
 * { box-sizing: border-box; min-width: 0; }
 html { scroll-behavior: smooth; }
 body { margin: 0; background: var(--cream); color: var(--ink); font: 17px/1.55 Nunito, system-ui, sans-serif; overflow-x: clip; }
 img { display: block; max-width: 100%; height: auto; }
 a { color: var(--green); }
+h2, h3 { font-weight: 700; }
 h1, h2, h3 { margin: 0; line-height: 1.1; text-wrap: balance; }
 h2 { font-size: clamp(28px, 4vw, 42px); }
 h3 { font-size: 22px; }
@@ -14,25 +16,42 @@ ol, ul { margin: 0; padding: 0; list-style: none; }
 :focus-visible { outline: 3px solid var(--spore); outline-offset: 3px; }
 .hero, section, footer { padding-inline: max(20px, calc((100vw - 1120px) / 2)); }
 
-.hero { position: relative; padding-bottom: clamp(70px, 9vw, 130px); background: var(--deep); color: #fff; }
-.hero a { color: #fff; }
+.hero { position: relative; padding-bottom: clamp(70px, 9vw, 130px); background: var(--mist); }
+.hero nav a:not(.button) { color: var(--ink); }
 nav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 26px; padding-block: 18px; }
 nav a { padding-block: 10px; text-decoration: none; font-weight: 600; }
 nav a:hover { text-decoration: underline; }
 nav .brand { display: flex; align-items: center; gap: 10px; margin-right: auto; font-size: 24px; font-weight: 800; }
 .pitch { margin-top: clamp(12px, 2.4vw, 30px); }
-h1 { font-size: clamp(40px, 6.4vw, 76px); font-weight: 800; letter-spacing: -0.025em; }
-.pitch > p { max-width: 560px; text-wrap: balance; margin-top: 12px; font-size: 20px; }
+h1 { font-size: clamp(42px, 6.6vw, 80px); font-weight: 700; letter-spacing: -0.025em; }
+.pitch > p { max-width: 560px; color: #2a4436; text-wrap: balance; margin-top: 12px; font-size: 20px; }
 nav .button { padding: 10px 22px; color: #2b1d00; }
 .button { display: inline-block; padding: 14px 28px; border-radius: 999px; background: var(--spore); color: #2b1d00; font-weight: 800; text-decoration: none; }
 .hero .button { color: #2b1d00; }
 
+/* The valley. Each layer is one picture; far ones move less when the page scrolls. */
+.scene { position: absolute; inset: 0; overflow: hidden; --w: max(100vw, 1500px); }
+.scene i { position: absolute; left: calc(50% - var(--w) / 2); width: var(--w); background: center top / 100% auto no-repeat; }
+.scene .sky { top: -40px; aspect-ratio: 2400 / 1500; background-image: url("scene/sky.webp"); }
+.scene .far { top: calc(var(--w) * 0.155); aspect-ratio: 2400 / 900; background-image: url("scene/far.webp"); }
+.scene .near { top: calc(var(--w) * 0.185); aspect-ratio: 2400 / 1000; background-image: url("scene/near.webp"); -webkit-mask-image: linear-gradient(#000 60%, transparent 96%); mask-image: linear-gradient(#000 60%, transparent 96%); }
+.scene .mist { left: 0; top: calc(var(--w) * 0.2); width: 4800px; height: 420px; background: url("scene/mist.webp") 0 0 / 2400px 100% repeat-x; }
+.scene .low { top: calc(var(--w) * 0.32); height: 560px; }
+.scene .trunk { display: none; left: 0; bottom: 0; width: 430px; height: 1179px; background: url("scene/trunk.webp") left bottom / 100% auto no-repeat; }
+@media (min-width: 1720px) { .scene .trunk { display: block; } }
+.hero nav, .pitch { position: relative; z-index: 1; }
+/* A forest floor that ends where the page begins. */
+.ledge { position: relative; z-index: 2; display: block; height: clamp(110px, 11vw, 200px); margin-top: calc(-1 * clamp(40px, 4vw, 76px)); margin-bottom: clamp(-90px, -5vw, -40px); background: url("scene/ledge.webp") center top / max(100vw, 1000px) auto repeat-x; pointer-events: none; }
+/* Moss on the corner of the demo. It grows with every change that is switched on. */
+.cover { position: absolute; z-index: 2; left: -8px; top: 0; width: min(72%, 620px); transform: translateY(-25.5%); aspect-ratio: 1500 / 420; background: url("scene/corner.webp") 0 0 / 100% auto no-repeat; pointer-events: none; -webkit-mask-image: linear-gradient(97deg, #000 calc(var(--grow) - 5%), transparent var(--grow)); mask-image: linear-gradient(97deg, #000 calc(var(--grow) - 5%), transparent var(--grow)); transition: --grow 1.6s cubic-bezier(0.3, 0.7, 0.2, 1); }
+.spore { position: absolute; z-index: 3; width: 5px; height: 5px; border-radius: 50%; background: #e7a93a; pointer-events: none; }
+
 /* The demo: a website on the left, the three steps on the right */
-.try { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) 340px; margin-top: 34px; border-radius: 32px; background: #fefefa; color: var(--ink); box-shadow: 0 30px 70px rgba(1, 22, 13, 0.45); }
+.try { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) 340px; margin-top: clamp(50px, 6vw, 84px); border-radius: 28px; background: #fefefa; box-shadow: 0 34px 70px -12px rgba(17, 45, 33, 0.5), 0 4px 14px rgba(17, 45, 33, 0.16); }
 .moss { position: absolute; right: 74px; bottom: calc(100% - 3px); width: 190px; }
 #pupils { transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.window { display: flex; flex-direction: column; overflow: hidden; border-radius: 32px 0 0 32px; background: #e5edd8; }
-.bar { display: flex; align-items: center; gap: 7px; padding: 12px 20px; }
+.window { display: flex; flex-direction: column; overflow: hidden; border-radius: 28px 0 0 28px; background: #e3e9d8; }
+.bar { display: flex; align-items: center; gap: 7px; padding: 30px 20px 12px; }
 .bar i { width: 11px; height: 11px; border-radius: 50%; background: #b3c4a8; }
 .bar span { flex: 1; margin-left: 12px; padding: 4px 16px; border-radius: 999px; background: #fefefa; color: var(--soft); font-size: 14px; }
 iframe { display: block; flex: 1; width: 100%; min-height: 500px; border: 0; background: #fff; }
@@ -42,7 +61,7 @@ iframe { display: block; flex: 1; width: 100%; min-height: 500px; border: 0; bac
 #changes { display: grid; gap: 8px; }
 #changes button { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 18px; background: #ecf2e4; color: var(--ink); font-size: 17px; transition: background 0.2s, color 0.2s, transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
 #changes button::after { content: ""; width: 20px; height: 20px; border: 2px solid #8ba592; border-radius: 50%; }
-#changes button:hover { background: #d9efcf; }
+#changes button:hover { background: #dfe8d0; }
 #changes button:active { transform: scale(0.97); }
 #changes [aria-pressed="true"], #changes [aria-pressed="true"]:hover { background: var(--green); color: #fff; }
 #changes [aria-pressed="true"]::after { border-color: #fff; background: radial-gradient(circle, #fff 42%, transparent 46%); }
@@ -60,7 +79,6 @@ button:disabled { cursor: default; }
 #export .button:disabled { background: #e3e6d8; color: #58665a; }
 #told { min-height: 50px; color: var(--soft); font-size: 15px; line-height: 1.45; }
 .button:hover { background: #ffc957; }
-.ground { position: absolute; inset: auto 0 -1px; width: 100%; height: clamp(150px, 18vw, 250px); }
 
 .why { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px 64px; align-items: start; padding-top: clamp(56px, 8vw, 110px); }
 .why h2, .ways h2, .ideas h2 { font-size: clamp(34px, 5.2vw, 58px); letter-spacing: -0.02em; }
@@ -81,7 +99,7 @@ figcaption b { display: block; font-size: 26px; line-height: 1.25; }
 .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 48px; }
 .pair figure { display: flex; flex-direction: column; justify-content: space-between; gap: 28px; padding: 32px; border-radius: 32px; background: #e4eeda; }
 .pair img { width: 100%; margin-block: auto; border-radius: 30px; }
-.pair .ask { background: var(--spore); color: #2b1d00; }
+.pair .ask { background: var(--deep); color: #fff; }
 .ideas { padding-block: clamp(56px, 8vw, 100px); background: var(--deep); color: #fff; }
 #gallery { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 34px 24px; margin-top: 40px; }
 #gallery img { width: 88px; margin-bottom: 14px; border-radius: 22px; }
@@ -94,7 +112,7 @@ figcaption b { display: block; font-size: 26px; line-height: 1.25; }
 .trust ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px; margin-top: 28px; }
 .trust b { display: block; margin-bottom: 4px; font-size: 22px; color: var(--green); }
 
-.install { padding-block: clamp(48px, 7vw, 88px); background: #d9efcf; }
+.install { padding-block: clamp(48px, 7vw, 88px); background: #dfe8d0; }
 fieldset { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 0; padding: 0; border: 0; }
 legend { float: left; margin-right: 10px; padding: 10px 0; font-weight: 700; }
 fieldset label { position: relative; padding: 10px 20px; border-radius: 999px; background: #fff; font-weight: 700; cursor: pointer; }
@@ -122,8 +140,15 @@ button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; bac
 details { border-bottom: 1px solid #cfd8c4; }
 summary { padding: 18px 0; font-size: 19px; font-weight: 700; cursor: pointer; }
 details p { max-width: 680px; padding: 0 0 20px; }
-footer { display: grid; justify-items: center; gap: 10px; padding-block: 44px; background: #d9efcf; text-align: center; }
-footer .small { max-width: 520px; color: var(--soft); font-size: 15px; }
+footer { position: relative; display: grid; justify-items: center; align-content: start; gap: 12px; min-height: max(560px, 40vw); padding-block: clamp(60px, 7vw, 110px) 40px; background: var(--mist); text-align: center; }
+footer > :not(.scene) { position: relative; }
+footer .call { font-size: clamp(38px, 5.6vw, 68px); font-weight: 700; line-height: 1.1; letter-spacing: -0.025em; }
+footer .button { margin: 8px 0 clamp(200px, 22vw, 400px); padding: 16px 34px; font-size: 19px; }
+footer > p:not(.call), footer > p:not(.call) a { color: #f4f6ea; }
+footer .scene::after { content: ""; position: absolute; inset: auto 0 0; height: 300px; background: linear-gradient(transparent, #173a2b 62%); }
+footer .scene .far { top: calc(var(--w) * 0.18); }
+footer .scene .near { top: calc(var(--w) * 0.21); }
+footer .small { max-width: 520px; font-size: 15px; }
 footer .small a { padding: 0; }
 footer a { display: inline-block; padding: 10px; }
 
@@ -142,6 +167,16 @@ footer a { display: inline-block; padding: 10px; }
   .wide img { border-width: 4px; border-radius: 18px; }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .mist { animation: drift 150s linear infinite; }
+  .low { animation-duration: 95s; animation-direction: reverse; }
+  @keyframes drift { to { transform: translateX(-2400px); } }
+  .spore { animation: rise var(--time) cubic-bezier(0.2, 0.6, 0.4, 1) forwards; }
+  @keyframes rise { 15% { opacity: 1; } to { transform: translate(var(--x), var(--y)); opacity: 0; } }
+  @supports (animation-timeline: scroll()) {
+    .hero .sky, .hero .far { animation: sink linear both; animation-timeline: scroll(); animation-range: 0 1000px; }
+    .hero .far { --far: 60px; }
+    @keyframes sink { to { transform: translateY(var(--far, 130px)); } }
+  }
   #face.pop { animation: pop 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
   @keyframes pop { from { transform: scale(0.6) rotate(-12deg); } }
   #changes:not(:has([aria-pressed="true"])) button:first-child { animation: invite 2.4s ease-in-out infinite; }

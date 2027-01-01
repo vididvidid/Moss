@@ -16,6 +16,7 @@
 </head>
 <body>
 <header class="hero" data-part="top">
+<div class="scene" aria-hidden="true"><i class="sky"></i><i class="far"></i><i class="mist"></i><i class="near"></i><i class="mist low"></i><i class="trunk"></i></div>
 <nav aria-label="Main">
 <a class="brand" href="#top"><img src="moss.svg" width="40" height="40" alt="">Moss</a>
 <a href="#about">What is Moss</a>
@@ -37,6 +38,7 @@
 <g id="pupils"><g fill="#13201a"><circle cx="200" cy="186" r="18"/><circle cx="312" cy="186" r="18"/></g><g fill="#fff"><circle cx="194" cy="178" r="6"/><circle cx="306" cy="178" r="6"/></g></g>
 <path d="M243 220q13 12 26 0" fill="none" stroke="#13201a" stroke-width="7" stroke-linecap="round"/>
 </svg>
+<i class="cover" id="cover" aria-hidden="true"></i>
 <div class="window">
 <p class="bar" aria-hidden="true"><i></i><i></i><i></i><span>dailypebble.example</span></p>
 <iframe id="page" src="daily.html" title="A made-up newspaper website that you can change" sandbox="allow-same-origin"></iframe>
@@ -54,15 +56,10 @@
 <p id="told" role="status">Pick a change to start.</p>
 </div>
 </div>
-<svg class="ground" viewBox="0 0 1440 230" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-<path fill="#0b5a37" d="M0 110C210 30 420 60 640 104s500 30 800-44v170H0z"/>
-<g fill="none" stroke="#3db46d" stroke-width="5" stroke-linecap="round"><path d="M190 150C188 110 180 80 170 52M1215 130c-2-36 8-62 20-88M1310 130c0-20-4-36-10-50"/></g>
-<g fill="#f8b734"><ellipse cx="168" cy="42" rx="8" ry="13"/><ellipse cx="1238" cy="34" rx="8" ry="13"/><ellipse cx="1298" cy="74" rx="6" ry="10"/></g>
-<path fill="#f7f6ee" d="M0 176c260-50 470-26 720-4s480 26 720-22V240H0z"/>
-</svg>
 </header>
 
 <main>
+<i class="ledge" aria-hidden="true"></i>
 <section class="why" data-part="about" id="about">
 <h2>Writing the code was never the hard part</h2>
 <div class="story">
@@ -161,7 +158,9 @@
 </main>
 
 <footer data-part="end">
-<img src="moss.svg" width="56" height="56" alt="">
+<div class="scene" aria-hidden="true"><i class="sky"></i><i class="far"></i><i class="mist"></i><i class="near"></i></div>
+<p class="call">Make the web yours</p>
+<a class="button" href="#install">Get Moss free</a>
 <p>Moss is free and open source.</p>
 <p class="small">This website counts which parts are used, without cookies and without what you type. <a href="https://github.com/vididvidid/Moss/blob/main/PRIVACY.md#this-website">What is counted</a></p>
 <p><a href="https://github.com/vididvidid/Moss">GitHub</a> <a href="https://github.com/vididvidid/Moss/blob/main/docs/studio.md">Guide</a> <a href="https://github.com/vididvidid/Moss/blob/main/PRIVACY.md">Privacy</a> <a href="https://github.com/vididvidid/Moss/blob/main/SECURITY.md">Security</a></p>
