@@ -452,7 +452,7 @@ async function watch_script(path, output) {
  * main() -> run the selected command
  */
 async function main() {
-    const args = parseArgs({ allowPositionals: true, options: { evidence: { type: 'string' }, previous: { type: 'string' }, out: { type: 'string' }, json: { type: 'boolean' }, port: { type: 'string' }, 'new-code': { type: 'boolean' } } });
+    const args = parseArgs({ allowPositionals: true, options: { evidence: { type: 'string' }, previous: { type: 'string' }, key: { type: 'string' }, out: { type: 'string' }, json: { type: 'boolean' }, port: { type: 'string' }, 'new-code': { type: 'boolean' } } });
     const [command, path] = args.positionals;
     const output = args.values.out;
     const json = args.values.json;
@@ -472,6 +472,11 @@ async function main() {
     }
     if (command === 'store' && args.positionals.length === 1 && output) {
         const files = await store_files(resolve(import.meta.dirname, '..'));
+        if (args.values.key) {
+            // Dragged onto the extensions page, a package with a key takes the place of the older one.
+            const key = (await readFile(args.values.key, 'utf8')).replace(/-----[^-]+-----|\s/g, '');
+            files[0].content = JSON.stringify({ ...JSON.parse(files[0].content), key }, null, 2);
+        }
         await writeFile(output, zip(files), { flag: 'wx' });
         console.log(output + ': Moss ' + JSON.parse(files[0].content).version + ', ' + files.length + ' files. Upload it at https://chrome.google.com/webstore/devconsole');
         return;
@@ -494,7 +499,7 @@ async function main() {
     if (!path || args.positionals.length !== 2 || !(
         (command === 'check' && output === undefined) || command === 'report' || (['build', 'dev', 'pack', 'review'].includes(command) && output)
     )) {
-        throw new Error('Usage: node tools/moss.js init <page-toast|selection-collector> <dir> | check <file> | report <file> [--out <json>] | review <file> --out <dir> [--previous <report>] [--evidence <json>] | bridge [--port <number>] [--new-code] | capabilities [query] | diff <before.json> <after.json> | <build|dev|pack> <file> --out <path> | store --out <new zip>');
+        throw new Error('Usage: node tools/moss.js init <page-toast|selection-collector> <dir> | check <file> | report <file> [--out <json>] | review <file> --out <dir> [--previous <report>] [--evidence <json>] | bridge [--port <number>] [--new-code] | capabilities [query] | diff <before.json> <after.json> | <build|dev|pack> <file> --out <path> | store --out <new zip> [--key <public key>]');
     }
     try {
         if (command === 'review') {

@@ -28,9 +28,11 @@ Moss is a Chrome extension that makes other extensions. Dark mode for one site, 
 
 ## Install
 
-1. Download `moss-….zip` from the [latest release](https://github.com/vididvidid/Moss/releases/latest) and unzip it.
-2. Open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and pick the unzipped folder.
-3. Open Moss's **Details** there and turn on **Allow User Scripts**.
+1. Download [moss-install.zip](https://github.com/vididvidid/Moss/releases/latest/download/moss-install.zip). Don't unzip it.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Drag the file onto that page. Then open Moss's **Details** there and turn on **Allow User Scripts**.
+
+The [Moss website](https://vididvidid.github.io/Moss/#install) shows the same steps for Edge, Brave, Opera and Vivaldi. To update, drag the new file onto the page again.
 
 Now click Moss in the toolbar and choose **New extension**. It needs Chrome 120 or newer, or another browser built on Chromium.
 

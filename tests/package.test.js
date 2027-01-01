@@ -5,9 +5,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, posix } from 'node:path';
+import { inflateRawSync } from 'node:zlib';
 
 const ROOT = join(import.meta.dirname, '..');
 
@@ -23,6 +24,16 @@ function names_in(zip) {
         at += 46 + length + zip.readUInt16LE(at + 30) + zip.readUInt16LE(at + 32);
     }
     return names;
+}
+
+/*
+ * first_file(zip) -> the JSON of the first file in a zip, which is manifest.json
+ */
+function first_file(zip) {
+    const entry = zip.indexOf(Buffer.from([0x50, 0x4b, 1, 2]));
+    const start = 30 + zip.readUInt16LE(26) + zip.readUInt16LE(28);
+    const bytes = zip.subarray(start, start + zip.readUInt32LE(entry + 20));
+    return JSON.parse(zip.readUInt16LE(entry + 10) === 0 ? bytes : inflateRawSync(bytes));
 }
 
 test('the package holds every file Moss loads', function () {
@@ -56,6 +67,21 @@ test('the package holds every file Moss loads', function () {
             }
         }
         assert.deepEqual(missing, []);
+    } finally {
+        rmSync(folder, { recursive: true, force: true });
+    }
+});
+
+test('a package with a key keeps its identity, and the store package has none', function () {
+    const folder = mkdtempSync(join(tmpdir(), 'moss-key-'));
+    try {
+        const pem = join(folder, 'key.txt');
+        writeFileSync(pem, '-----BEGIN PUBLIC KEY-----\nQUJD\nREVG\n-----END PUBLIC KEY-----\n');
+        for (const [name, extra, key] of [['store', [], undefined], ['install', ['--key', pem], 'QUJDREVG']]) {
+            const file = join(folder, name + '.zip');
+            execFileSync(process.execPath, [join(ROOT, 'tools/moss.js'), 'store', '--out', file, ...extra]);
+            assert.equal(first_file(readFileSync(file)).key, key, name);
+        }
     } finally {
         rmSync(folder, { recursive: true, force: true });
     }

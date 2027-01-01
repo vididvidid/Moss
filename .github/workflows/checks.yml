@@ -38,11 +38,14 @@ jobs:
           test "$version" = "$(node -p "require('./package.json').version")"
           grep -q "MOSS_VERSION = '$version'" src/lib/bundler.js
       - name: Make the package
-        run: node tools/moss.js store --out "$RUNNER_TEMP/moss.zip"
+        run: |
+          node tools/moss.js store --out "$RUNNER_TEMP/moss.zip"
+          # The one people drag onto the extensions page. Its key lets a newer one replace it.
+          node tools/moss.js store --key tools/install-key.txt --out "$RUNNER_TEMP/moss-install.zip"
       - uses: actions/upload-artifact@v7
         with:
           name: moss
-          path: ${{ runner.temp }}/moss.zip
+          path: ${{ runner.temp }}/moss*.zip
           if-no-files-found: error
 
   browser:
@@ -117,11 +120,13 @@ jobs:
           sha256sum "$file" > "$file.sha256"
           {
             echo "## Install"
-            echo "1. Download \`$file\` below and unzip it."
-            echo "2. Open \`chrome://extensions\`, turn on **Developer mode**, choose **Load unpacked** and pick the unzipped folder."
-            echo "3. Open Moss's **Details** there and turn on **Allow User Scripts**."
+            echo "1. Download \`moss-install.zip\` below. Don't unzip it."
+            echo "2. Open \`chrome://extensions\` and turn on **Developer mode**."
+            echo "3. Drag the file onto that page. Then open Moss's **Details** there and turn on **Allow User Scripts**."
             echo
-            echo "Already have an older copy? Put the new files in the same folder, then press **Reload** on Moss's card. Your extensions stay."
+            echo "To update, drag the new file onto the page again. Your extensions stay."
+            echo
+            echo "Did you add Moss with **Load unpacked**? Then unzip \`$file\` into the same folder and press **Reload** on Moss's card instead."
           } > notes.md
-          gh release create "v$version" "$file" "$file.sha256" --repo "$GITHUB_REPOSITORY" \
+          gh release create "v$version" package/moss-install.zip "$file" "$file.sha256" --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --title "Moss $version" --notes-file notes.md --generate-notes

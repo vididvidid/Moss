@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Moss: make your own browser extensions</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Make your own browser extensions in three simple steps, no code needed. Free and open source.">
+<meta name="theme-color" content="#04432a">
+<meta property="og:title" content="Moss: make the web yours">
+<meta property="og:description" content="Make your own browser extensions in three simple steps, no code needed.">
+<meta property="og:image" content="https://vididvidid.github.io/Moss/social.png">
+<meta property="og:url" content="https://vididvidid.github.io/Moss/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="moss.svg">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="hero">
+<nav aria-label="Main">
+<a class="brand" href="#top"><img src="moss.svg" width="40" height="40" alt="">Moss</a>
+<a href="#make">What it makes</a>
+<a href="#questions">Questions</a>
+<a href="https://github.com/vididvidid/Moss">GitHub</a>
+</nav>
+<div class="pitch" id="top">
+<h1>Make the web yours</h1>
+<p>Dark mode for one site. Fewer ads. Notes on any page. Make your own browser extensions in three simple steps, no code needed.</p>
+<p class="actions"><a class="button" href="#install">Get Moss free</a> <span>Windows, Mac and Linux</span></p>
+</div>
+<svg class="ground" viewBox="0 0 1440 230" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<path fill="#0b5a37" d="M0 110C210 30 420 60 640 104s500 30 800-44v170H0z"/>
+<g fill="none" stroke="#3db46d" stroke-width="5" stroke-linecap="round"><path d="M190 150C188 110 180 80 170 52M1215 130c-2-36 8-62 20-88M1310 130c0-20-4-36-10-50"/></g>
+<g fill="#f8b734"><ellipse cx="168" cy="42" rx="8" ry="13"/><ellipse cx="1238" cy="34" rx="8" ry="13"/><ellipse cx="1298" cy="74" rx="6" ry="10"/></g>
+<path fill="#f7f6ee" d="M0 176c260-50 470-26 720-4s480 26 720-22V240H0z"/>
+</svg>
+</header>
+
+<main>
+<section class="show">
+<img src="home.png" width="1280" height="760" alt="Moss Home with extensions sorted into folders">
+<ol class="three">
+<li><b>Make</b>Pick a ready-made one, stack blocks, or describe it to an AI.</li>
+<li><b>Use</b>Switch it on. It works on the page right away.</li>
+<li><b>Export</b>Save it as an extension of its own and share it.</li>
+</ol>
+</section>
+
+<section class="install" id="install">
+<h2>Install it in three steps</h2>
+<p id="other" hidden></p>
+<fieldset id="browsers"><legend>Your browser</legend></fieldset>
+<ol class="steps">
+<li>
+<h3>Download Moss</h3>
+<p>Keep it as it is. There is nothing to unzip.</p>
+<a class="button" id="download" href="https://github.com/vididvidid/Moss/releases/latest/download/moss-install.zip">Download</a>
+</li>
+<li>
+<h3>Open the extensions page</h3>
+<p>Paste this into the address bar, then turn on <b>Developer mode</b> there.</p>
+<p class="address"><code id="address">chrome://extensions</code><button id="copy" type="button">Copy</button></p>
+</li>
+<li>
+<h3>Drag the file onto that page</h3>
+<p>Let go when it says <b>Drop to install</b>.</p>
+<svg viewBox="0 0 260 120" role="img" aria-label="The downloaded file is dragged onto the extensions page">
+<rect x="70" y="6" width="184" height="108" rx="14" fill="#fff" stroke="#b9cdb4" stroke-width="2"/>
+<path d="M71 32h182" stroke="#b9cdb4" stroke-width="2"/><circle cx="86" cy="19" r="4" fill="#b9cdb4"/><circle cx="100" cy="19" r="4" fill="#b9cdb4"/>
+<rect x="114" y="46" width="112" height="54" rx="12" fill="none" stroke="#04803d" stroke-width="2" stroke-dasharray="6 6"/>
+<path d="M50 84C76 98 92 92 112 80" fill="none" stroke="#f8b734" stroke-width="4" stroke-linecap="round"/>
+<g class="file"><rect x="8" y="42" width="48" height="58" rx="10" fill="#04432a"/><image href="moss.svg" x="17" y="52" width="30" height="30"/><rect x="18" y="88" width="28" height="4" rx="2" fill="#8fd6a3"/></g>
+</svg>
+</li>
+</ol>
+<p class="last"><b>One last switch.</b> On the extensions page press <b>Details</b> on Moss's card and turn on <b>Allow User Scripts</b>, so your extensions can work on websites. Then click Moss in the toolbar.</p>
+</section>
+
+<section class="make" id="make">
+<div>
+<h2>Start from what you want, not from code</h2>
+<ul>
+<li><b>Change a website.</b> Dark mode, bigger text, hide what distracts you.</li>
+<li><b>Make a small tool.</b> A button that counts, cleans or saves.</li>
+<li><b>Find a ready-made one.</b> Search, add it, and change it later.</li>
+<li><b>Describe it to an AI.</b> Use the one you already have. Moss checks the result before you switch it on.</li>
+</ul>
+</div>
+<img src="demo.gif" width="1280" height="800" loading="lazy" alt="A bright website is turned dark in Moss: choose it, switch it on, and save it as an extension of its own.">
+</section>
+
+<section class="code">
+<h2>If you write code</h2>
+<ul>
+<li><b>Your userscripts work.</b> Bring scripts from Tampermonkey or Violentmonkey and export them as real Manifest V3 extensions.</li>
+<li><b>Read all of it.</b> Plain JavaScript, no dependencies, no build step, MIT license.</li>
+<li><b>Help build it.</b> There are <a href="https://github.com/vididvidid/Moss/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22">good first issues</a> waiting, and a star helps others find Moss.</li>
+</ul>
+</section>
+
+<section class="questions" id="questions">
+<h2>Questions</h2>
+<details><summary>Why Developer mode?</summary><p>Browsers ask for it when an extension comes from outside their store. Leave it on, or the browser may switch Moss off.</p></details>
+<details><summary>How do I update Moss?</summary><p>Download it here again and drag the new file onto the same page. It takes the place of the old one and your extensions stay. If you first installed Moss from an unzipped folder, put the new files in that folder and press <b>Reload</b> instead.</p></details>
+<details><summary>I have more than one browser</summary><p>Repeat steps 2 and 3 in each of them with the same file. Choose the browser above to see its address.</p></details>
+<details><summary>What happens to my data?</summary><p>Your extensions and what they save stay on your computer. If you use an AI, your request goes to the one you chose. Reports that help improve Moss are off until you say yes. <a href="https://github.com/vididvidid/Moss/blob/main/PRIVACY.md">Read the privacy page</a>.</p></details>
+<details><summary>Does it work in Firefox, Safari or on a phone?</summary><p>Not yet. Moss needs Chrome 120 or newer on a computer, or another browser built on Chromium.</p></details>
+<details><summary>Something went wrong</summary><p><a href="https://github.com/vididvidid/Moss/issues/new/choose">Tell us what happened</a> and we will help.</p></details>
+</section>
+</main>
+
+<footer>
+<img src="moss.svg" width="56" height="56" alt="">
+<p>Moss is free and open source.</p>
+<p><a href="https://github.com/vididvidid/Moss">GitHub</a> <a href="https://github.com/vididvidid/Moss/blob/main/docs/studio.md">Guide</a> <a href="https://github.com/vididvidid/Moss/blob/main/PRIVACY.md">Privacy</a> <a href="https://github.com/vididvidid/Moss/blob/main/SECURITY.md">Security</a></p>
+</footer>
+<script src="site.js"></script>
+</body>
+</html>
