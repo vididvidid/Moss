@@ -24,26 +24,27 @@ nav a:hover { text-decoration: underline; }
 nav .brand { display: flex; align-items: center; gap: 10px; margin-right: auto; font-size: 24px; font-weight: 800; }
 .pitch { margin-top: clamp(12px, 2.4vw, 30px); }
 h1 { font-size: clamp(42px, 6.6vw, 80px); font-weight: 700; letter-spacing: -0.025em; }
-.pitch > p { max-width: 560px; color: #2a4436; text-wrap: balance; margin-top: 12px; font-size: 20px; }
+.pitch > p { max-width: 560px; color: var(--ink); text-wrap: balance; margin-top: 12px; font-size: 20px; }
 nav .button { padding: 10px 22px; color: #2b1d00; }
 .button { display: inline-block; padding: 14px 28px; border-radius: 999px; background: var(--spore); color: #2b1d00; font-weight: 800; text-decoration: none; }
 .hero .button { color: #2b1d00; }
 
-/* The valley. Each layer is one picture; far ones move less when the page scrolls. */
-.scene { position: absolute; inset: 0; overflow: hidden; --w: max(100vw, 1500px); }
+/* The valley. Words stand in open sky: --down keeps every ridge below them, and the high peak is
+   on the side without text. Each layer is one picture; far ones move less when the page scrolls. */
+.scene { position: absolute; inset: 0; overflow: hidden; --w: max(100vw, 1500px); --down: 100px; background: linear-gradient(#cbddd6, var(--mist) 500px); }
 .scene i { position: absolute; left: calc(50% - var(--w) / 2); width: var(--w); background: center top / 100% auto no-repeat; }
-.scene .sky { top: -40px; aspect-ratio: 2400 / 1500; background-image: url("scene/sky.webp"); }
-.scene .far { top: calc(var(--w) * 0.155); aspect-ratio: 2400 / 900; background-image: url("scene/far.webp"); }
-.scene .near { top: calc(var(--w) * 0.185); aspect-ratio: 2400 / 1000; background-image: url("scene/near.webp"); -webkit-mask-image: linear-gradient(#000 60%, transparent 96%); mask-image: linear-gradient(#000 60%, transparent 96%); }
-.scene .mist { left: 0; top: calc(var(--w) * 0.2); width: 4800px; height: 420px; background: url("scene/mist.webp") 0 0 / 2400px 100% repeat-x; }
-.scene .low { top: calc(var(--w) * 0.32); height: 560px; }
+.scene .sky { top: calc(var(--down) - 40px); aspect-ratio: 2400 / 1500; background-image: url("scene/sky.webp"); -webkit-mask-image: linear-gradient(transparent, #000 160px); mask-image: linear-gradient(transparent, #000 160px); }
+.scene .far { top: calc(var(--down) + var(--w) * 0.155); aspect-ratio: 2400 / 900; background-image: url("scene/far.webp"); }
+.scene .near { top: calc(var(--down) + var(--w) * 0.185); aspect-ratio: 2400 / 1000; background-image: url("scene/near.webp"); -webkit-mask-image: linear-gradient(#000 60%, transparent 96%); mask-image: linear-gradient(#000 60%, transparent 96%); }
+.scene .mist { left: 0; top: calc(var(--down) + var(--w) * 0.2); width: 4800px; height: 420px; background: url("scene/mist.webp") 0 0 / 2400px 100% repeat-x; }
+.scene .low { top: calc(var(--down) + var(--w) * 0.32); height: 560px; }
 .scene .trunk { display: none; left: 0; bottom: 0; width: 430px; height: 1179px; background: url("scene/trunk.webp") left bottom / 100% auto no-repeat; }
 @media (min-width: 1720px) { .scene .trunk { display: block; } }
 .hero nav, .pitch { position: relative; z-index: 1; }
 /* A forest floor that ends where the page begins. */
 .ledge { position: relative; z-index: 2; display: block; height: clamp(110px, 11vw, 200px); margin-top: calc(-1 * clamp(40px, 4vw, 76px)); margin-bottom: clamp(-90px, -5vw, -40px); background: url("scene/ledge.webp") center top / max(100vw, 1000px) auto repeat-x; pointer-events: none; }
 /* Moss on the corner of the demo. It grows with every change that is switched on. */
-.cover { position: absolute; z-index: 2; left: -8px; top: 0; width: min(72%, 620px); transform: translateY(-25.5%); aspect-ratio: 1500 / 420; background: url("scene/corner.webp") 0 0 / 100% auto no-repeat; pointer-events: none; -webkit-mask-image: linear-gradient(97deg, #000 calc(var(--grow) - 5%), transparent var(--grow)); mask-image: linear-gradient(97deg, #000 calc(var(--grow) - 5%), transparent var(--grow)); transition: --grow 1.6s cubic-bezier(0.3, 0.7, 0.2, 1); }
+.cover { position: absolute; z-index: 2; left: -8px; top: 0; width: min(72%, 620px); transform: translateY(-28%); aspect-ratio: 1500 / 420; background: url("scene/corner.webp") 0 0 / 100% auto no-repeat; pointer-events: none; -webkit-mask-image: linear-gradient(97deg, #000 calc(var(--grow) - 5%), transparent var(--grow)); mask-image: linear-gradient(97deg, #000 calc(var(--grow) - 5%), transparent var(--grow)); transition: --grow 1.6s cubic-bezier(0.3, 0.7, 0.2, 1); }
 .spore { position: absolute; z-index: 3; width: 5px; height: 5px; border-radius: 50%; background: #e7a93a; pointer-events: none; }
 
 /* The demo: a website on the left, the three steps on the right */
@@ -51,7 +52,7 @@ nav .button { padding: 10px 22px; color: #2b1d00; }
 .moss { position: absolute; right: 74px; bottom: calc(100% - 3px); width: 190px; }
 #pupils { transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .window { display: flex; flex-direction: column; overflow: hidden; border-radius: 28px 0 0 28px; background: #e3e9d8; }
-.bar { display: flex; align-items: center; gap: 7px; padding: 30px 20px 12px; }
+.bar { display: flex; align-items: center; gap: 7px; padding: 42px 20px 12px 66px; }
 .bar i { width: 11px; height: 11px; border-radius: 50%; background: #b3c4a8; }
 .bar span { flex: 1; margin-left: 12px; padding: 4px 16px; border-radius: 999px; background: #fefefa; color: var(--soft); font-size: 14px; }
 iframe { display: block; flex: 1; width: 100%; min-height: 500px; border: 0; background: #fff; }
@@ -146,8 +147,9 @@ footer .call { font-size: clamp(38px, 5.6vw, 68px); font-weight: 700; line-heigh
 footer .button { margin: 8px 0 clamp(200px, 22vw, 400px); padding: 16px 34px; font-size: 19px; }
 footer > p:not(.call), footer > p:not(.call) a { color: #f4f6ea; }
 footer .scene::after { content: ""; position: absolute; inset: auto 0 0; height: 300px; background: linear-gradient(transparent, #173a2b 62%); }
-footer .scene .far { top: calc(var(--w) * 0.18); }
-footer .scene .near { top: calc(var(--w) * 0.21); }
+footer .scene { --down: 130px; }
+footer .scene .far { top: calc(var(--down) + var(--w) * 0.18); }
+footer .scene .near { top: calc(var(--down) + var(--w) * 0.21); }
 footer .small { max-width: 520px; font-size: 15px; }
 footer .small a { padding: 0; }
 footer a { display: inline-block; padding: 10px; }
@@ -157,6 +159,8 @@ footer a { display: inline-block; padding: 10px; }
   .try { margin-top: 84px; }
   .window { border-radius: 32px 32px 0 0; }
   iframe { min-height: 360px; }
+  .hero .scene { --down: 190px; }
+  footer .scene { --down: 170px; }
   .moss { right: 24px; width: 120px; }
   .steps svg { max-width: 320px; }
   nav { gap: 0 18px; }

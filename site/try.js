@@ -81,7 +81,7 @@ function pick(control, change) {
     told.textContent = on ? 'Turn it off and on to compare. Then take it home.' : 'Pick a change to start.';
     show();
     if (on) {
-        let_go(7);
+        let_go(5);
     }
     face.classList.remove('pop');
     void face.offsetWidth; // restarts the animation
@@ -101,8 +101,8 @@ function let_go(count) {
         spore.className = 'spore';
         spore.style.left = Math.random() * cover.offsetWidth * 0.8 + 'px';
         spore.style.top = '-12px';
-        spore.style.setProperty('--x', Math.random() * 180 - 40 + 'px');
-        spore.style.setProperty('--y', -60 - Math.random() * 190 + 'px');
+        spore.style.setProperty('--x', Math.random() * 90 - 30 + 'px');
+        spore.style.setProperty('--y', -20 - Math.random() * 55 + 'px');
         spore.style.setProperty('--time', 1.6 + Math.random() * 1.8 + 's');
         spore.addEventListener('animationend', function () { spore.remove(); });
         cover.parentElement.append(spore);
@@ -177,7 +177,7 @@ document.querySelector('#export').addEventListener('submit', async function (eve
         return;
     }
     const name = await take_home(site);
-    let_go(26);
+    let_go(14);
     told.textContent = 'Saved as ' + name + '. To use it, open ' + document.querySelector('#address').textContent + ', turn on Developer mode and drag the file there.';
 });
 
