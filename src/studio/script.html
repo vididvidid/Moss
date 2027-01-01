@@ -10,10 +10,12 @@
   <link rel="stylesheet" href="../workspace/workspace.css">
   <link rel="stylesheet" href="header.css">
   <link rel="stylesheet" href="script.css">
+  <link rel="stylesheet" href="page_blocks.css">
   <link rel="stylesheet" href="ai.css">
   <link rel="stylesheet" href="detail.css">
   <link rel="stylesheet" href="../motion.css">
   <link rel="stylesheet" href="../ambient.css">
+  <link rel="stylesheet" href="panel_bar.css">
 </head>
 <body>
   <header>
@@ -53,6 +55,7 @@
           <button class="btn" id="format" title="Alt+Shift+F">Tidy the code</button>
           <button class="btn" id="convert" hidden></button>
           <button class="btn" id="download-file" hidden>Download the code</button>
+          <button class="btn" id="earlier" hidden>Earlier versions</button>
           <button class="btn danger" id="delete">Delete</button>
         </div>
       </details>
@@ -60,14 +63,38 @@
     </div>
     <nav class="tabs" id="tabs" aria-label="Edit">
       <button data-tab="basics" data-for="script">Basics</button>
+      <button data-tab="blocks" id="blocks-tab" hidden>Blocks</button>
       <button data-tab="code">Code</button>
       <button data-tab="options" data-for="script">Advanced</button>
       <button data-tab="bundle">Contents</button>
       <button data-tab="values" data-for="script">Saved data</button>
     </nav>
     <div class="pane scroll" data-pane="basics" hidden>
+      <section id="live" class="live" aria-labelledby="live-name" hidden>
+        <h1 id="live-name"></h1>
+        <div class="segments" id="live-compare" role="group" aria-label="Compare the website">
+          <button type="button" data-on="true" aria-pressed="true">With it</button>
+          <button type="button" data-on="false" aria-pressed="false">Without it</button>
+        </div>
+        <p id="live-say" role="status"></p>
+        <button class="btn primary" id="live-go" type="button" hidden></button>
+        <button class="btn primary" id="live-fix" type="button" hidden>Fix it with AI</button>
+        <div id="live-commands" hidden></div>
+        <details id="live-details" hidden><summary>Show details</summary><pre id="live-facts"></pre></details>
+        <div id="live-ask" hidden>
+          <p>Is it what you wanted?</p>
+          <div id="live-seen"><button class="btn primary" id="live-good" type="button">Yes</button></div>
+        </div>
+        <div class="live-more">
+          <button class="btn ghost" id="live-undo" type="button" hidden>Undo the last change</button>
+          <button class="btn ghost" id="live-studio" type="button">Open in Studio</button>
+        </div>
+      </section>
       <div class="basics">
-        <div id="ready" class="ready" hidden><p id="ready-text"></p><button class="btn primary" id="open-site" type="button">Open the website</button></div>
+        <div id="site-look" hidden></div>
+        <div id="colors-row" hidden><h2 id="colors-title">Colors</h2><div id="colors" role="group" aria-labelledby="colors-title"></div></div>
+        <div id="values-row" hidden><h2>Settings</h2><div id="own-values"></div></div>
+        <div id="ready" class="ready" hidden><p id="ready-text"></p><button class="btn primary" id="open-site" type="button">See it live</button></div>
         <div id="icon-field"></div>
         <label>Name<input id="basic-name" maxlength="80"></label>
         <label>What it does<input id="basic-description" maxlength="300"></label>
@@ -83,6 +110,17 @@
         <ul id="basic-access"></ul>
       </div>
       <div id="ai-place"></div>
+    </div>
+    <div class="pane scroll" data-pane="blocks" hidden>
+      <div id="blocks-work">
+        <div id="blocks-bar"><button class="btn primary" id="blocks-try" type="button">Try it</button><p id="blocks-say" role="status"></p></div>
+        <div id="blocks-stacks"></div>
+        <div id="blocks-palette"></div>
+      </div>
+      <div id="blocks-by-hand" hidden>
+        <p>The code was changed by hand, so the blocks no longer match it. Go on under Code, or go back to the blocks and lose those changes.</p>
+        <button class="btn" id="blocks-again" type="button">Go back to the blocks</button>
+      </div>
     </div>
     <div class="pane" data-pane="code" hidden>
       <div class="editor">
@@ -103,6 +141,12 @@
     </div>
     <div class="problems" id="problems" role="status"></div>
   </main>
+  <dialog id="earlier-dialog" class="studio-dialog">
+    <h2>Earlier versions</h2>
+    <p class="hint">Moss keeps the last 20. Bringing one back keeps the version you have now too.</p>
+    <div id="earlier-list"></div>
+    <form method="dialog"><button class="btn">Close</button></form>
+  </dialog>
   <dialog id="export-dialog">
     <form method="dialog" class="export">
       <h2>Export as its own extension</h2>

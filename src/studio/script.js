@@ -28,8 +28,15 @@ import { export_only, site_address } from '../lib/ai-site.js';
 import { is_local, watch_local_files } from '../workspace/local_watch.js';
 import { module_template, template } from '../workspace/new_code.js';
 import { install_ai } from './ai_ui.js';
+import { install_beside, open_beside } from './beside.js';
+import { install_page_blocks } from './page_blocks_ui.js';
+import { install_panel_bar, remember_site } from './panel_bar.js';
 import { check_code } from './check_code.js';
+import { colors_in, swap_color } from '../lib/code_colors.js';
+import { change_value, values_in } from '../lib/code_values.js';
 import { install_detail } from './detail.js';
+import { matching_tab } from './site_layout.js';
+import { make_look } from './site_look.js';
 import { fill_choices, open_choice } from './picker.js';
 import { render_basics, wire_basics } from './script_basics.js';
 import { clear_values, render_bundle, render_values, save_values } from './script_bundle.js';
@@ -52,7 +59,8 @@ export async function select(kind, id, force) {
     app.sel = { kind: kind, id: id };
     app.dirty = false;
     $('dirty').hidden = true;
-    history.replaceState(null, '', kind === 'script' ? `?id=${id}` : `?module=${encodeURIComponent(id)}`);
+    const beside = new URLSearchParams(location.search).get('tab');
+    history.replaceState(null, '', kind === 'script' ? `?id=${id}${beside ? '&tab=' + beside : ''}` : `?module=${encodeURIComponent(id)}`);
 
     let code = '';
     if (kind === 'script') {
@@ -122,6 +130,7 @@ export function render_toolbar() {
     $('steps').hidden = kind !== 'script';
     $('use').ariaPressed = String(s !== null && !!s.enabled);
     $('download-file').hidden = kind === 'builtin';
+    $('earlier').hidden = kind !== 'script';
     $('format').hidden = kind === 'builtin';
     $('update').hidden = src === null;
     $('update').title = src !== null ? `Fetch the latest version from ${src.label || src.url}` : '';
@@ -152,6 +161,8 @@ export function render_tabs() {
         render_bundle(null);
     } else if (app.tab === 'values') {
         render_values();
+    } else if (app.tab === 'blocks' && page_blocks !== null) {
+        page_blocks.refresh();
     }
 }
 
@@ -611,23 +622,137 @@ async function use_extension() {
 }
 
 /*
- * render_ready() — while a website extension is on, offer to open its website
+ * show_earlier() — the earlier versions of this extension, each with a button to bring it back
+ */
+async function show_earlier() {
+    const rows = [];
+    for (const version of await store.load_versions(app.sel.id)) {
+        const meta = parse_meta(version.code).meta;
+        rows.push(h('div', { class: 'earlier-row' },
+            h('span', null, h('strong', null, new Date(version.saved).toLocaleString()), h('small', null, meta.name + (meta.version ? ', version ' + meta.version : ''))),
+            h('button', { class: 'btn', type: 'button', on_click: async function () {
+                replace_code(version.code);
+                await save();
+                $('earlier-dialog').close();
+            } }, 'Bring back')));
+    }
+    $('earlier-list').replaceChildren(...(rows.length > 0 ? rows : [h('p', null, 'No earlier versions yet. Each change you save adds one.')]));
+    $('earlier-dialog').showModal();
+}
+
+/*
+ * render_ready() — offer to open its website with Studio beside it, switched on
  */
 function render_ready() {
     const s = current();
     const waiting = s !== null && export_only(s.code);
-    const address = s !== null && s.enabled ? site_address(s.code) : '';
-    $('ready').hidden = !address && !waiting;
-    $('open-site').hidden = !address;
-    $('ready-text').textContent = waiting ? 'This kind starts working after 3 Export. Fill in your server under Code first.' :
-        address ? 'It is on for ' + new URL(address).host + '.' : '';
-    $('open-site').onclick = function () { chrome.tabs.create({ url: address }); };
+    const address = s !== null ? site_address(s.code) : '';
+    const visible = s !== null && !waiting && mode_of(s, parse_meta(s.code).meta) !== 'extension' && (s.enabled || address !== '');
+    $('ready').hidden = !visible && !waiting;
+    $('open-site').hidden = !visible;
+    const where = address ? new URL(address).host : 'the websites below';
+    $('ready-text').textContent = waiting ? 'This kind starts working after 3 Export. Fill in its settings above first.' :
+        s !== null && s.enabled ? 'It is on for ' + where + '. See it there and improve it.' : 'Open ' + where + ' with Studio next to it, and see every change there.';
+    $('open-site').onclick = function () {
+        open_beside(s.id, s.code, address).catch(function (error) { toast(error.message, 'error'); });
+        if (!s.enabled) {
+            $('enabled').click(); // the same switch the person would press
+        }
+    };
+}
+
+const START_WITH_BLOCKS = new URLSearchParams(location.search).has('blocks'); // selecting a script rewrites the address
+let page_blocks = null; // the Blocks tab, only beside a website
+let show_change = null; // beside a website: loads it again with the new code
+
+/*
+ * save_and_show() — what Save does: beside a website, the change shows there too
+ */
+async function save_and_show() {
+    const before = app.sel.kind === 'script' ? current().code : '';
+    await save();
+    if (show_change !== null && !app.dirty && current().code !== before) {
+        await show_change(before);
+    }
+}
+
+const MOST_COLORS = 10;
+const MOST_VALUES = 8;
+let look = null;
+
+/*
+ * show_look() — the website with this extension's design on it, when there is one to show
+ */
+async function show_look() {
+    const s = current();
+    const code = $('code').value;
+    const meta = parse_meta(code).meta;
+    if (s === null || export_only(code) || mode_of(s, meta) === 'extension' || (meta.match.length === 0 && meta.include.length === 0)) {
+        return;
+    }
+    look = make_look($('site-look'));
+    const tab = await matching_tab(code);
+    await look.show({ tab_id: tab === null ? 0 : tab.id, address: site_address(code), code });
 }
 
 /*
- * install_code_ai() — the same Build with AI card as the visual editor, for changes to this code
+ * show_colors() — one swatch for each of the design's main colours. Picking shows it at once in
+ * the preview; closing the picker writes it into the code.
  */
-async function install_code_ai() {
+function show_colors() {
+    const code = $('code').value;
+    const colors = $('code').readOnly ? [] : colors_in(code).slice(0, MOST_COLORS);
+    $('colors-row').hidden = colors.length === 0;
+    if ($('colors').dataset.shown === colors.join()) {
+        return;
+    }
+    $('colors').dataset.shown = colors.join();
+    $('colors').replaceChildren();
+    for (const color of colors) {
+        const input = h('input', { type: 'color', value: color, 'aria-label': 'Color ' + color, title: color });
+        input.addEventListener('input', function () {
+            if (look !== null) {
+                look.set_code(swap_color($('code').value, color, input.value));
+            }
+        });
+        input.addEventListener('change', function () { replace_code(swap_color($('code').value, color, input.value)); });
+        $('colors').append(input);
+    }
+}
+
+/*
+ * show_values() — a plain field for each value the extension lets people change
+ */
+function show_values() {
+    const values = $('code').readOnly ? [] : values_in($('code').value).slice(0, MOST_VALUES);
+    $('values-row').hidden = values.length === 0;
+    const shown = JSON.stringify(values);
+    if ($('own-values').dataset.shown === shown) {
+        return;
+    }
+    $('own-values').dataset.shown = shown;
+    $('own-values').replaceChildren();
+    for (const item of values) {
+        const kind = { string: 'text', number: 'number', boolean: 'checkbox' }[typeof item.value];
+        const input = h('input', { type: kind, step: 'any', class: kind === 'checkbox' ? 'switch' : '' });
+        input[kind === 'checkbox' ? 'checked' : 'value'] = item.value;
+        input.addEventListener('change', function () {
+            const value = kind === 'checkbox' ? input.checked : kind === 'number' ? Number(input.value) : input.value;
+            const code = change_value($('code').value, item.name, value);
+            // These fields are right already. Drawing them again would take the next one away while it is typed in.
+            $('own-values').dataset.shown = JSON.stringify(values_in(code).slice(0, MOST_VALUES));
+            replace_code(code);
+        });
+        $('own-values').append(h('label', { class: kind === 'checkbox' ? 'on-line' : '' }, item.label, input, item.note ? h('small', null, item.note) : null));
+    }
+}
+
+/*
+ * install_code_ai(tab_id) — the same Build with AI card as the visual editor, for changes to this
+ * code. tab_id: the website this page is beside, or 0
+ */
+async function install_code_ai(tab_id) {
+    let beside = null;
     const page = new DOMParser().parseFromString(await (await fetch('index.html')).text(), 'text/html');
     $('ai-place').append(document.importNode(page.getElementById('ai-card'), true));
     for (const id of ['ai-settings', 'ai-review']) {
@@ -636,23 +761,59 @@ async function install_code_ai() {
     $('ai-card').querySelector('h3').textContent = 'Change it with AI';
     $('ai-request').placeholder = 'Make the background a little lighter';
     $('ai-fresh-row').hidden = true;
-    install_ai({
+    /*
+     * use_code(code) — put code in the editor and save it
+     */
+    async function use_code(code) {
+        replace_code(code);
+        await save();
+    }
+
+    const host = {
         draft: function () { return null; },
         accept: function () {},
         check: function () { return Promise.resolve(); },
         can_change: function () { return true; },
         project: function () { return app.sel.id; },
         accept_code: async function (code) {
-            replace_code(code);
-            await save();
+            const before = current().code;
+            await use_code(code);
+            if (beside !== null) {
+                page_blocks.refresh();
+                void beside.changed(before);
+                return '';
+            }
             // Say it is done only once Chrome has the new code.
             await chrome.runtime.sendMessage({ type: 'sync.wait' });
             render_ready();
             return current().enabled ? 'Done. Reload the website to see it.' : 'Done. Choose 2 Use to try it.';
         },
-        check_site: function (code) { return check_code(document.querySelector('iframe'), code); },
+        check_site: function (code) { return check_code(document.querySelector('iframe[src="sandbox.html"]'), code); },
         code: function () { return $('code').value; },
-    });
+    };
+    if (tab_id === 0) {
+        install_ai(host);
+        show_colors();
+        show_values();
+        void show_look();
+        return;
+    }
+    document.body.classList.add('beside');
+    remember_site(app.sel.id);
+    $('live').hidden = false;
+    $('live-name').textContent = parse_meta(current().code).meta.name;
+    host.report = function () { return beside === null ? '' : beside.report(); };
+    host.tab = function () { return beside === null ? Promise.resolve(null) : beside.tab(); };
+    const assistant = install_ai(host);
+    beside = install_beside({ id: app.sel.id, tab_id, code: host.code, use_code, ask: assistant.ask });
+    show_change = beside.changed;
+    $('tabs').querySelector('[data-tab=basics]').textContent = 'Live';
+    $('tabs').append($('save'));
+    page_blocks = install_page_blocks({ tab_id, code: host.code, set_code: replace_code, show: save_and_show });
+    if (!$('blocks-tab').hidden && START_WITH_BLOCKS) {
+        app.tab = 'blocks';
+        render_tabs();
+    }
 }
 
 /*
@@ -673,6 +834,11 @@ function wire() {
         $('dirty').hidden = false;
         update_gutter();
         refresh_problems();
+        show_colors();
+        show_values();
+        if (look !== null) {
+            look.set_code($('code').value);
+        }
     });
     $('code').addEventListener('keydown', on_editor_key);
     $('code').addEventListener('blur', function () {
@@ -691,7 +857,7 @@ function wire() {
         if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
             event.preventDefault();
             if (app.sel !== null && app.sel.kind !== 'builtin') {
-                save();
+                void save_and_show();
             }
         }
     });
@@ -710,7 +876,7 @@ function wire() {
         render_tabs();
         format_editor(false);
     });
-    $('save').addEventListener('click', save);
+    $('save').addEventListener('click', save_and_show);
     $('use').addEventListener('click', use_extension);
     $('export').addEventListener('click', open_export);
     $('enabled').addEventListener('change', async function () {
@@ -718,6 +884,7 @@ function wire() {
         render_toolbar();
     });
     $('delete').addEventListener('click', delete_selected);
+    $('earlier').addEventListener('click', show_earlier);
     $('override').addEventListener('click', override_builtin);
     $('convert').addEventListener('click', convert_selected);
     $('download-file').addEventListener('click', download_selected);
@@ -772,6 +939,7 @@ async function open_module(name) {
  */
 async function main() {
     mount_wordmark(document);
+    install_panel_bar();
     install_motion();
     void install_ambient();
     init_theme($('theme-toggle'), function (pref) {
@@ -809,7 +977,11 @@ async function main() {
         const site = params.get('new');
         app.tab = 'code';
         await create_script(template(/^https?:\/\/[^/\s]+$/i.test(site) ? site : ''));
-        await install_code_ai();
+        const tab_id = Number(params.get('tab')) || 0;
+        if (tab_id !== 0) {
+            app.scripts[app.sel.id] = await store.patch_script(app.sel.id, { enabled: true }); // next to its website it shows at once
+        }
+        await install_code_ai(tab_id);
     } else if (params.has('module')) {
         app.tab = 'code';
         await open_module(params.get('module'));
@@ -820,7 +992,7 @@ async function main() {
             return;
         }
         await select('script', id);
-        await install_code_ai();
+        await install_code_ai(Number(params.get('tab')) || 0);
     } else {
         location.replace('../dashboard/index.html');
         return;

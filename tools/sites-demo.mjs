@@ -12,6 +12,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdir, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { GOALS } from '../src/lib/recipe_goals.js';
 import { caption, film, open_moss, panel_text, pause, press, press_panel, VIDEO } from './demo-kit.mjs';
 import { create_bridge } from './moss-bridge.js';
 
@@ -34,8 +35,10 @@ async function make(kit, recipe, site) {
         await page.locator('#new-address').pressSequentially(site, { delay: VIDEO ? 40 : 0 });
     }
     const card = page.locator(`[data-recipe=${recipe}]`);
-    if (!await card.isVisible()) {
-        await press(page, page.locator('#new-more-sites summary'));
+    for (const goal of GOALS) {
+        if (goal.recipes.includes(recipe) && !await card.isVisible()) {
+            await press(page, page.locator(`[data-goal=${goal.id}]`));
+        }
     }
     await press(page, card);
     await page.waitForURL(/script\.html\?id=/);

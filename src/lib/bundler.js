@@ -42,7 +42,7 @@ for (const feature of Object.values(FEATURES)) {
     }
 }
 
-export const MOSS_VERSION = '0.2.3';
+export const MOSS_VERSION = '0.2.4';
 const REQUIRE_RE = /\brequire\(\s*(['"])([^'"\n]+)\1\s*\)/g;
 
 /*
@@ -155,8 +155,9 @@ function is_strict(meta, opt, settings) {
 }
 
 /*
- * plan(script, { sources, settings, target }) -> struct plan
+ * plan(script, { sources, settings, target, watch }) -> struct plan
  *   sources: struct sources (see sources.js); target: 'moss' or 'export'
+ *   watch: the live preview is open, so the script reports that it started and every mistake
  */
 export async function plan(script, args) {
     const sources = args.sources;
@@ -297,7 +298,8 @@ export async function plan(script, args) {
         warnings.push('An @resource line could not be read — expected "@resource name https://…".');
     }
 
-    const transport = pick_transport(mode, target, host_features.length);
+    const watch = !!args.watch && !raw;
+    const transport = pick_transport(mode, target, host_features.length + (watch ? 1 : 0));
     const placed = mode === 'extension' ? null : targets(meta, opt);
     const context_menu = placed !== null && placed.run_at === 'context_menu';
     return {
@@ -322,6 +324,7 @@ export async function plan(script, args) {
         delay: Number(opt.delay) || 0,
         early: placed !== null && placed.run_at === 'document_start' && host_features.includes('values'),
         context_menu: context_menu,
+        watch: watch,
     };
 }
 
@@ -422,6 +425,9 @@ export async function build(p, args) {
         log_prefix: settings['runtime.log_prefix'] || 'Moss',
         values_backend: settings['runtime.values_backend'] || 'extension',
     };
+    if (p.watch) {
+        ctx.watch = `moss/${slug}${file_extension(p.meta.format)}`;
+    }
 
     const parts = [
         `// ${p.meta.name} — bundled by Moss ${MOSS_VERSION} (${p.mode}, features: ${feature_names.join(', ') || 'none'})`,

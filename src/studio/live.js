@@ -16,6 +16,7 @@ import { with_icons } from '../lib/app_icon.js';
 import { load_looks, seed_for } from '../lib/extensions_list.js';
 import { png_icons } from '../lib/icon_png.js';
 import { zip } from '../lib/zip.js';
+import { install_panel_bar } from './panel_bar.js';
 import { answer_request } from './web_answers.js';
 
 install_watch();
@@ -123,7 +124,7 @@ function run_live_action(code, input) {
             }
             resolve(event.data.result);
         };
-        document.querySelector('iframe').contentWindow.postMessage(
+        document.querySelector('iframe[src="sandbox.html"]').contentWindow.postMessage(
             {
                 kind: 'moss-studio-action',
                 code: code,
@@ -440,6 +441,7 @@ async function main() {
     });
 
     mount_wordmark(document);
+    install_panel_bar();
     install_motion();
     void install_ambient();
     init_theme(by_id('theme-toggle'));

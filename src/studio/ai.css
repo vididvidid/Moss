@@ -53,3 +53,19 @@
 .build-steps .is-done::before { content: "✓"; display: grid; place-items: center; border: 0; font-size: 11px; font-weight: 700; color: var(--accent-fg); background: var(--accent-fill); animation: none; }
 .build-steps .is-now { color: var(--fg); }
 .build-note.build-note { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+
+/* The website with the design on it (site_look.js) */
+.studio-dialog.is-wide { width: min(880px, 94vw); }
+.site-look { display: grid; gap: 12px; min-width: 0; }
+.site-look[hidden], .site-look [hidden] { display: none !important; }
+.look-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.look-name { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.site-look .look-bar button { margin: 0; }
+.look-view { position: relative; overflow: hidden; background: var(--bg-2); border: 1px solid var(--border); border-radius: var(--r-md); }
+.look-view iframe { position: absolute; inset: 0 auto auto 0; border: 0; background: #fff; transform-origin: 0 0; }
+.site-look .look-note { margin: 0; color: var(--muted); font-size: 14px; }
+.studio-dialog .site-look { margin-top: 16px; }
+/* The picture is tall, so the decision stays in view */
+.studio-dialog.is-wide #ai-accept { position: sticky; bottom: 0; z-index: 1; }
+.studio-dialog.is-wide .look-view { max-height: 38vh; }
+.studio-dialog.is-wide #ai-review-places, .studio-dialog.is-wide h3:has(+ #ai-review-places) { display: none; }

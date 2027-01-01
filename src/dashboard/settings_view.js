@@ -4,6 +4,7 @@
  */
 import { parse_meta } from '../lib/meta.js';
 import { load_update } from '../lib/moss_update.js';
+import { bring_back, list_copies } from '../lib/safety_copy.js';
 import { resolve_settings, SETTINGS, SETTINGS_PAGES } from '../lib/settings.js';
 import * as store from '../lib/store.js';
 import { $, app, apply_appearance, h, hooks, schema_input, toast, value_or } from '../workspace/common.js';
@@ -77,6 +78,24 @@ async function render_trash() {
     }
     if ($('trash')) {
         $('trash').replaceChildren(...rows);
+    }
+}
+
+/*
+ * render_safety() — the copies Moss made by itself
+ */
+async function render_safety() {
+    const rows = [];
+    for (const copy of await list_copies()) {
+        rows.push(h('div', { class: 'list-row' },
+            h('span', { class: 'row-text' }, new Date(copy.saved).toLocaleDateString(), h('small', null, copy.count + (copy.count === 1 ? ' extension' : ' extensions'))),
+            h('button', { class: 'btn', on_click: async function () {
+                const count = await bring_back(copy);
+                toast(count === 0 ? 'Nothing is missing. All of them are here.' : 'Brought back ' + count + (count === 1 ? ' extension' : ' extensions'));
+            } }, 'Bring back missing')));
+    }
+    if ($('safety')) {
+        $('safety').replaceChildren(...(rows.length > 0 ? rows : [h('div', { class: 'list-row' }, 'The first copy comes soon after you add an extension.')]));
     }
 }
 
@@ -207,11 +226,15 @@ const EXTRAS = {
             h('p', { class: 'list-note', id: 'check-all-result', role: 'status' })];
     },
     backup: function () {
+        void render_safety();
         return [h('div', { class: 'list-card' },
             button('backup-export', 'Download a backup', export_backup),
             button('backup-import', 'Restore a backup…', function () { $('backup-file').click(); }),
             button('backup-select', 'Back up some extensions…', open_backup_picker),
             button('scripts-zip', 'Download all code as a zip', export_scripts_zip)),
+        h('h2', null, 'Safety copies'),
+        h('div', { class: 'list-card', id: 'safety' }),
+        h('p', { class: 'list-note' }, 'Once a day Moss keeps a copy inside this browser, in case its storage is damaged. Removing Moss removes them, so download a backup too.'),
         h('p', { class: 'list-note' }, 'A backup is one file with your code extensions, shared code, settings and saved data. For an extension built with parts, also choose Export → Download editable source in Studio.')];
     },
     trash: function () {

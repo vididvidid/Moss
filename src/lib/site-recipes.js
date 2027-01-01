@@ -10,7 +10,9 @@
  *     website: struct website;       see ai-site.js
  * }
  */
+import { APP_RECIPES } from './site-recipes-apps.js';
 import { DAILY_RECIPES } from './site-recipes-daily.js';
+import { WANTED_RECIPES } from './site-recipes-wanted.js';
 
 // Turns light pages dark on any site: flip the lightness, then flip pictures back.
 const DARK_CSS = `html {
@@ -174,8 +176,8 @@ panel({ title: 'Sheet summary', body: text, position: 'bottom-right', width: 280
 
 const PROXY_CODE = `// Your own server. Ask your VPN or proxy provider for these three values.
 const SCHEME = 'https'; // https, http, socks5 or socks4
-const HOST = 'proxy.example.com';
-const PORT = 443;
+const HOST = 'proxy.example.com'; // The address of your server
+const PORT = 443; // The number after the address
 
 /*
  * connect() — send the browser's traffic through the server
@@ -226,4 +228,6 @@ export const RECIPES = {
         website: { name: 'Proxy switch', description: 'Connects the browser to your own proxy server', background: true, code: PROXY_CODE },
     },
     ...DAILY_RECIPES,
+    ...WANTED_RECIPES,
+    ...APP_RECIPES,
 };

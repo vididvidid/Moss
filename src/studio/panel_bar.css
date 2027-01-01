@@ -1,0 +1,14 @@
+/* Moss in the side panel: a bar at the bottom, as in a phone app */
+.in-panel { --bar: 64px; padding-bottom: var(--bar); }
+#panel-bar { position: fixed; z-index: 7; inset: auto 0 0; display: flex; height: var(--bar); padding: 4px; background: color-mix(in srgb, var(--bg) 84%, transparent); backdrop-filter: blur(20px) saturate(1.6); border-top: 1px solid var(--border); }
+#panel-bar a { display: grid; flex: 1; min-width: 0; place-content: center; justify-items: center; gap: 4px; color: var(--muted); font-size: 11px; font-weight: 600; text-decoration: none; border-radius: var(--r-sm); transition: color 150ms, transform 150ms; }
+#panel-bar a:active { transform: scale(.94); }
+#panel-bar a:focus-visible { outline-offset: -3px; }
+#panel-bar [aria-current] { color: var(--accent); }
+#panel-bar .glyph { width: 24px; height: 24px; }
+/* The bar takes over from the links at the top, and short messages stay above it. */
+.in-panel .top .views { display: none; }
+.in-panel .toasts { bottom: calc(var(--bar) + 16px); }
+body.in-panel > #status { bottom: calc(var(--bar) + 16px); }
+@media (prefers-reduced-motion: reduce) { #panel-bar a { transition: none; } }
+.in-panel .home-head .btn { padding-inline: 12px; white-space: nowrap; }

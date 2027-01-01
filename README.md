@@ -11,11 +11,20 @@
 
 ## What is it?
 
-Moss is a Chrome extension that makes other extensions. Dark mode for one site, fewer ads, notes on a page, your own charts: start from a ready-made one, build it from blocks, or describe it to an AI.
+Moss is a Chrome extension that makes other extensions. Dark mode for one site, fewer ads, notes on a page, your own charts: start from a ready-made one, snap blocks together, describe it to an AI, or write the code.
 
-1. **Make.** Choose **New extension** and say what you want to change or build.
-2. **Use.** Moss switches it on.
+1. **Make.** Open a website, press the Moss icon and choose **New extension**.
+2. **Use.** Moss switches it on, and you see it work on the website next to you.
 3. **Export.** Download it as an extension of its own, and share it.
+
+![Moss in the side panel of a newspaper website: three blocks hide the ads, color the heading and enlarge the text](docs/design/beside.webp)
+
+- **Work beside the website.** All of Moss fits in the side panel, and every change shows on the real page.
+- **Know what went wrong.** Moss says in plain words whether it works. If an AI cannot fix it, one press goes back to the version that did.
+- **Build more than small changes.** A screen recorder and a game come ready-made, and a switch for your own VPN or proxy server.
+- **Lose nothing.** Moss keeps a safety copy every day and the last 20 versions of each extension.
+
+Building with blocks on a website is new and still experimental.
 
 ![Moss Home with extensions sorted into folders](docs/design/home.png)
 

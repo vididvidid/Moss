@@ -22,6 +22,7 @@ import { resolve_settings } from '../lib/settings.js';
 import { load_moss_enabled, load_scripts, load_settings_raw, save_moss_enabled } from '../lib/store.js';
 import { load_studio_apps } from '../lib/studio-moss.js';
 import { init_theme } from '../lib/theme.js';
+import { show_beside, start_new } from '../studio/side_panel.js';
 import { install_watch } from '../lib/watch.js';
 
 install_watch();
@@ -158,10 +159,22 @@ function show_front() {
 }
 
 /*
+ * edit(item) — next to its website when it runs there now, otherwise in a tab of its own
+ */
+async function edit(item) {
+    if (chrome.sidePanel && item.app === null && item.script !== null && item.script.enabled && runs_here(item)) {
+        await show_beside(popup.tab, 'script.html?id=' + encodeURIComponent(item.script.id));
+        window.close();
+        return;
+    }
+    await open_page(item.href);
+}
+
+/*
  * open_item(item, back) — what one extension is and what can be done with it
  */
 function open_item(item, back) {
-    const actions = [{ label: 'Edit', run: function () { void open_page(item.href); } }];
+    const actions = [{ label: 'Edit', run: function () { void edit(item); } }];
     const commands = el('div', 'app-commands');
     for (const command of popup.commands) {
         if (item.script !== null && command.script_id === item.script.id) {
@@ -328,7 +341,6 @@ function render_moss_enabled(on) {
  * wire() — connect every button
  */
 function wire() {
-    const site = /^https?:/.test(popup.url) ? new URL(popup.url) : null;
     $('reload').addEventListener('click', reload_tab);
     $('fix').addEventListener('click', function () {
         chrome.tabs.create({ url: `chrome://extensions/?id=${chrome.runtime.id}` });
@@ -356,8 +368,9 @@ function wire() {
             go_page(page_now + step);
         }
     });
-    $('new-here').addEventListener('click', function () {
-        void open_page('studio/index.html?new=' + (site ? encodeURIComponent(site.origin) : ''));
+    $('new-here').addEventListener('click', async function () {
+        await start_new(popup.tab);
+        window.close();
     });
     $('moss-enabled').addEventListener('change', async function () {
         const on = $('moss-enabled').checked;

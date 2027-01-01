@@ -8,6 +8,7 @@ import { glyph, mount_wordmark } from '../lib/glyphs.js';
 import { install_motion } from '../lib/motion.js';
 import { follow_pointer, moss_face } from '../lib/moss_face.js';
 import { news_panel, watch_news } from '../lib/news_view.js';
+import { bring_back, lost_copy } from '../lib/safety_copy.js';
 import * as store from '../lib/store.js';
 import { init_theme } from '../lib/theme.js';
 import { install_watch } from '../lib/watch.js';
@@ -21,6 +22,7 @@ import { import_files, import_picked, lookup, open_import } from './import.js';
 import { ask_once, render_improve } from './improve.js';
 import { install_library, render_library } from './library.js';
 import { install_settings, save_setting } from './settings_view.js';
+import { install_panel_bar, open_new, PANEL_TAB } from '../studio/panel_bar.js';
 
 const views = {};
 
@@ -98,6 +100,23 @@ function on_storage_change(changes, area) {
 }
 
 /*
+ * offer_lost() — when every extension is gone without being deleted, offer the newest safety copy
+ */
+async function offer_lost() {
+    const copy = await lost_copy();
+    if (copy === null) {
+        return;
+    }
+    $('lost-text').textContent = 'Your extensions are missing. Moss kept a copy of ' + copy.count + ' on ' + new Date(copy.saved).toLocaleDateString() + '.';
+    $('lost').hidden = false;
+    $('lost-back').onclick = async function () {
+        const count = await bring_back(copy);
+        $('lost').hidden = true;
+        toast('Brought back ' + count + (count === 1 ? ' extension' : ' extensions'));
+    };
+}
+
+/*
  * open_news() — what is new in Moss
  */
 async function open_news() {
@@ -139,6 +158,12 @@ function wire() {
         }
     });
     $('import').addEventListener('click', open_import);
+    if (PANEL_TAB !== 0) {
+        $('new').addEventListener('click', function (event) {
+            event.preventDefault();
+            void open_new();
+        });
+    }
     $('im-url').addEventListener('keydown', function (event) {
         if (event.key === 'Enter') {
             event.preventDefault();
@@ -202,6 +227,7 @@ async function main() {
         return;
     }
     mount_wordmark(document);
+    install_panel_bar();
     install_motion();
     void install_ambient();
     void watch_news($('moss-mark'));
@@ -228,6 +254,7 @@ async function main() {
     show_view();
     setInterval(watch_local_files, 1500);
     void ask_once(save_setting);
+    offer_lost().catch(function (error) { console.warn('Moss: safety copies cannot be read', error); });
     if (params.has('install')) {
         // Opened by the service worker for a userscript link.
         open_import();

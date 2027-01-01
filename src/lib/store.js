@@ -9,6 +9,7 @@
  *   tokens   { [id]: secret }                         — authenticates script ports
  *   updates  { [id]: { checked_at, status, error, version, updated_at } } — see updater.js
  *   values:<id>                                       — a script's GM values
+ *   versions:<id> [{ code, saved }]                   — earlier code of a script, newest first
  *   schema_version: 2                                 — see migrate.js
  *
  * struct script {
@@ -20,6 +21,8 @@
  *     created_at, updated_at: number;
  * }
  */
+const MOST_VERSIONS = 20;
+
 /*
  * area() -> chrome.storage.local
  */
@@ -88,10 +91,23 @@ export function new_id() {
 }
 
 /*
- * put_script(script) -> the stored struct script (created or replaced)
+ * load_versions(id) -> [{ code, saved }], the earlier code of a script, newest first
+ */
+export function load_versions(id) {
+    return read(`versions:${id}`, []);
+}
+
+/*
+ * put_script(script) -> the stored struct script (created or replaced); code that it replaces is
+ * kept as an earlier version
  */
 export async function put_script(script) {
     const scripts = await load_scripts();
+    const before = scripts[script.id];
+    if (before !== undefined && before.code !== script.code) {
+        const versions = [{ code: before.code, saved: before.updated_at || Date.now() }].concat(await load_versions(script.id));
+        await area().set({ [`versions:${script.id}`]: versions.slice(0, MOST_VERSIONS) });
+    }
     scripts[script.id] = Object.assign({ options: {}, source: null }, script, { updated_at: Date.now() });
     await area().set({ scripts: scripts });
     return scripts[script.id];
@@ -117,7 +133,7 @@ export async function remove_script(id) {
     const scripts = await load_scripts();
     delete scripts[id];
     await area().set({ scripts: scripts });
-    await area().remove(`values:${id}`);
+    await area().remove([`values:${id}`, `versions:${id}`]);
 }
 
 /*
@@ -165,12 +181,13 @@ export async function restore_script(id) {
  */
 export async function purge_trash(id) {
     const trash = await load_trash();
-    if (id === null) {
-        await area().set({ trash: {} });
-        return;
+    const gone = [];
+    for (const key of id === null ? Object.keys(trash) : [id]) {
+        delete trash[key];
+        gone.push(`versions:${key}`);
     }
-    delete trash[id];
     await area().set({ trash: trash });
+    await area().remove(gone);
 }
 
 /*

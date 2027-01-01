@@ -219,6 +219,7 @@ export const BUILTIN_MODULES = {
     'moss/ui/toast': 'src/modules/moss/ui/toast.js',
     'moss/ui/panel': 'src/modules/moss/ui/panel.js',
     'moss/ui/modal': 'src/modules/moss/ui/modal.js',
+    'moss/ui/screen': 'src/modules/moss/ui/screen.js',
     'moss/ui/fab': 'src/modules/moss/ui/fab.js',
     'moss/ui/form': 'src/modules/moss/ui/form.js',
     'moss/ui/settings': 'src/modules/moss/ui/settings.js',

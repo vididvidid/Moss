@@ -172,8 +172,8 @@ body > main { display: grid; grid-template-columns: minmax(0,1fr) minmax(360px,4
 .inspector #more > details { border-top: 1px solid var(--border); padding: 0; }
 .inspector #more > details[open] { padding-bottom: 20px; }
 .inspector #more > summary { color: var(--muted); }
-:is(#new-more, #new-more-sites) { margin-top: 12px; }
-:is(#new-more, #new-more-sites) summary { padding: 8px 0; font-weight: 600; color: var(--accent); }
+#new-more { margin-top: 12px; }
+#new-more summary { padding: 8px 0; font-weight: 600; color: var(--accent); }
 #new-others { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* New extension */
@@ -191,3 +191,20 @@ body > main { display: grid; grid-template-columns: minmax(0,1fr) minmax(360px,4
 #new-where-problem { margin: 6px 0; }
 #new-where-problem:empty { display: none; }
 .studio-dialog > .new-where { margin: 4px 0 12px; font-weight: 600; }
+/* A request about a website: the stage shows that website, not a popup */
+.stage.is-site > :not(.preview-heading, #site-look), .stage.is-site .preview-heading > :not(h1) { display: none !important; }
+#site-look { margin-top: 16px; }
+/* New extension: goals, and ideas for the AI */
+#new-goals, #new-ideas { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip-choice { min-height: 36px; padding: 8px 12px; font-size: 14px; font-weight: 600; text-align: start; color: var(--fg); background: var(--bg-2); border-radius: var(--r-full); }
+.chip-choice:hover { background: var(--accent-soft); }
+.chip-choice[aria-pressed=true] { color: var(--accent); background: var(--accent-soft); }
+.new-card.is-other { background: transparent; border: 1px dashed var(--border); }
+/* In the side panel of a website: the New screen is the whole page, then only the AI card */
+body.beside > :is(header, #save-state), .beside .stage, .beside .inspector > :not(.ai-card) { display: none !important; }
+.beside > main { display: block; padding: 16px; }
+.beside .inspector { max-height: none; padding: 0; background: none; box-shadow: none; }
+.beside #new-extension { position: static; width: auto; max-width: none; max-height: none; margin: 0; padding: 24px 16px; background: none; box-shadow: none; }
+.beside:has(#new-extension[open]) > main, .beside #new-extension form[method=dialog] { display: none; }
+.beside .new-card, .beside .chip-choice:not([aria-pressed=true]) { background: var(--bg); }
+.beside #new-describe { grid-template-columns: minmax(0, 1fr); }

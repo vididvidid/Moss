@@ -8,6 +8,7 @@ import { install_watch } from '../lib/watch.js';
 import { request_permissions_for } from '../lib/permissions.js';
 import { resolve_settings } from '../lib/settings.js';
 import * as store from '../lib/store.js';
+import { start_new } from '../studio/side_panel.js';
 import { arrange, inventory, page_slice, site_recipe } from './library.js';
 
 install_watch();
@@ -549,8 +550,9 @@ function create_view() {
         screen_area.append(item);
     }
     screen_area.append(
-        control(site_url ? 'New extension for this site' : 'New extension', 'btn primary', function () {
-            return open_page('studio/index.html?new=' + encodeURIComponent(site_url ? new URL(site_url).origin : ''));
+        control(site_url ? 'New extension for this site' : 'New extension', 'btn primary', async function () {
+            await start_new(tab);
+            window.close();
         }),
     );
 }

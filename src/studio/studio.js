@@ -6,6 +6,9 @@ import { COMPONENTS, make_block, PARTS } from '../lib/studio-components.js';
 import { CAPABILITIES, needed_capabilities } from '../lib/studio-capabilities.js';
 import { access_items } from '../lib/studio-access.js';
 import { block_origins, BLOCKS, compile_blocks } from '../lib/studio-blocks.js';
+import { plain_error } from '../lib/live_check.js';
+import { make_look } from './site_look.js';
+import { tab_site } from './site_layout.js';
 import { install_ai } from './ai_ui.js';
 import { install_blocks } from './blocks_ui.js';
 import { make_drop_list, make_draggable, moved } from './drag.js';
@@ -21,7 +24,7 @@ import { add_project, MAX_PROJECTS, PROJECT_ACTIVE, PROJECT_STORAGE, project_ids
 import { install_detail } from './detail.js';
 import { install_icon } from './icon_ui.js';
 import { install_new } from './new_ui.js';
-import { recipe_code } from '../lib/ai-site.js';
+import { export_only, recipe_code } from '../lib/ai-site.js';
 import { new_id, put_script } from '../lib/store.js';
 import { check_code } from './check_code.js';
 import { fill_code_choices, open_choice } from './picker.js';
@@ -31,6 +34,10 @@ import { install_ambient } from '../lib/ambient.js';
 import { install_motion } from '../lib/motion.js';
 import { init_theme } from '../lib/theme.js';
 import { install_watch } from '../lib/watch.js';
+import { request_permissions_for } from '../lib/permissions.js';
+import { parse_meta } from '../lib/meta.js';
+import { install_panel_bar } from './panel_bar.js';
+import { new_blocks } from '../lib/page_blocks.js';
 import { with_icons } from '../lib/app_icon.js';
 import { load_looks, seed_for } from '../lib/extensions_list.js';
 import { png_icons } from '../lib/icon_png.js';
@@ -46,7 +53,9 @@ const FIELDS = ['release', 'name', 'sample', 'label', 'field_label', 'field_type
 const preview_collections = new Map();
 const preview_inputs = new Map();
 const undo = [];
+const panel_tab = Number(new URLSearchParams(location.search).get('tab')) || 0; // the website's tab, in its side panel
 const redo = [];
+let assistant = null;
 let project_id = 'original';
 let saved_source = null;
 let projects = ['original'];
@@ -129,7 +138,7 @@ function run_sample(code, input, check = false, compare = false) {
                 reject(new Error(event.data.result));
             }
         };
-        document.querySelector('iframe').contentWindow.postMessage(
+        document.querySelector('iframe[src="sandbox.html"]').contentWindow.postMessage(
             { kind: 'moss-studio-action', code, input, check, entries, append: append_entry.toString(), capabilities: draft.capabilities }, '*', [channel.port2],
         );
     });
@@ -803,9 +812,28 @@ function update_preview_count() {
 }
 
 /*
+ * try_action(action, input) -> its result; when it fails, the preview offers help from the AI.
+ * The request is only written down: an error can repeat what was typed, so the person sends it.
+ */
+async function try_action(action, input) {
+    by_id('preview-fix').hidden = true;
+    try {
+        return await run_sample(action.code, input);
+    } catch (error) {
+        by_id('preview-fix-text').textContent = plain_error(error.message);
+        by_id('preview-fix').hidden = false;
+        by_id('preview-fix-ask').onclick = function () {
+            assistant.ask('"' + action.label + '" stops with this error: ' + error.message + '\nFix it.', false);
+        };
+        throw error;
+    }
+}
+
+/*
  * render_preview() -> draw sample controls for the selected browser placement
  */
 function render_preview() {
+    by_id('preview-fix').hidden = true;
     update_preview_count();
     const preview = by_id('preview');
     const place = by_id('preview-place').value || draft.places[0];
@@ -924,7 +952,7 @@ function render_preview() {
         if (place === 'menu' && !input.text.trim()) {
             return 'Select some text first.';
         }
-        return run_sample(current_action(id || action.id).code, input);
+        return try_action(current_action(id || action.id), input);
     });
     if (['shortcut', 'toolbar', 'alarm'].includes(place)) {
         const field = preview.querySelector('form input, form textarea, form select');
@@ -976,11 +1004,26 @@ function create_project(starter, site) {
 }
 
 /*
- * open_code(code) — save a website extension, switched off, and open it in the code editor
+ * open_code(code, view) — save a website extension and open it, on the Blocks tab for '&blocks': switched off in the code editor, or
+ * switched on next to its website when this is the side panel
  */
-async function open_code(code) {
-    const script = await put_script({ id: new_id(), code, enabled: false, created_at: Date.now() });
-    location.href = 'script.html?id=' + encodeURIComponent(script.id);
+async function open_code(code, view = '') {
+    if (panel_tab !== 0) {
+        await request_permissions_for(code); // first await: keeps the press
+    }
+    const script = await put_script({ id: new_id(), code, enabled: panel_tab !== 0 && !export_only(code), created_at: Date.now() });
+    const page = 'script.html?id=' + encodeURIComponent(script.id);
+    if (panel_tab !== 0 && parse_meta(code).meta.sandbox === 'extension') {
+        // It works in the background, so this website has nothing to show. Studio has all of it.
+        await chrome.tabs.create({ url: 'src/studio/' + page });
+        window.close();
+        return;
+    }
+    if (panel_tab !== 0) {
+        // Chrome opens this address when the person comes back to the website's tab.
+        await chrome.sidePanel.setOptions({ tabId: panel_tab, path: 'src/studio/' + page + '&tab=' + panel_tab + view, enabled: true });
+    }
+    location.href = page + (panel_tab !== 0 ? '&tab=' + panel_tab : '') + view;
 }
 
 /*
@@ -1876,10 +1919,13 @@ function start() {
         }
     });
     const starts = install_new({
+        beside: panel_tab,
         create: create_project,
         create_site: function (recipe, site) { return open_code(recipe_code(recipe, site)); },
+        create_blocks: function (name) { void open_code(new_blocks(name), '&blocks'); },
         describe: function (text) {
             by_id('ai-request').value = text;
+            by_id('ai-request').dispatchEvent(new Event('input')); // show the website it names
             by_id('ai-fresh').checked = true;
             by_id('ai-build').click();
         },
@@ -1913,10 +1959,16 @@ function start() {
     });
     show_icon = install_icon(by_id('icon-field'));
     show_icon(project_id, '');
-    install_ai({
+    const look = make_look(by_id('site-look'));
+    let seen = 0;
+    assistant = install_ai({
         draft: function () { return draft; },
         accept: function (spec) {
             replace_project(spec);
+            if (panel_tab !== 0) {
+                // A tool with its own window, not a change to this website: it needs all of Studio.
+                void chrome.tabs.create({ url: 'src/studio/index.html?project=' + encodeURIComponent(project_id) });
+            }
             by_id('preview-place').value = spec.places[0];
             render_preview();
         },
@@ -1924,10 +1976,29 @@ function start() {
         can_change: function () { return draft.kind !== 'recorder'; },
         project: function () { return project_id; },
         accept_code,
-        check_site: function (code) { return check_code(document.querySelector('iframe'), code); },
+        check_site: function (code) { return check_code(document.querySelector('iframe[src="sandbox.html"]'), code); },
         code: function () { return null; },
+        tab: panel_tab === 0 ? undefined : function () { return tab_site(panel_tab); },
+        site_seen: function (tab) {
+            if (panel_tab !== 0) {
+                return; // the website itself is right here
+            }
+            // A request about a website: show that website instead of a popup.
+            const id = tab === null ? 0 : tab.id;
+            if (id === seen) {
+                return;
+            }
+            seen = id;
+            document.querySelector('.stage').classList.toggle('is-site', id !== 0);
+            if (id === 0) {
+                look.clear();
+            } else {
+                void look.show({ tab_id: id, address: '', code: '' });
+            }
+        },
     });
     mount_wordmark(document);
+    install_panel_bar();
     install_motion();
     void install_ambient();
     init_theme(by_id('theme-toggle'));
@@ -1935,6 +2006,7 @@ function start() {
     install_layouts();
     install_groups();
     refresh();
+    document.body.classList.toggle('beside', panel_tab !== 0);
     const params = new URLSearchParams(location.search);
     const requested_project = params.get('project');
     if (requested_project) {
@@ -1951,7 +2023,9 @@ function start() {
             status(error.message + ' Your current draft is unchanged.');
         }
     } else if (params.has('new')) {
-        history.replaceState(null, '', location.pathname);
+        if (panel_tab === 0) {
+            history.replaceState(null, '', location.pathname);
+        }
         starts.open(params.get('new'));
     } else if (params.has('ai')) {
         history.replaceState(null, '', location.pathname);

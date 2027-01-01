@@ -6,7 +6,7 @@ Last changed: 1 January 2027
 
 ## What stays on your computer
 
-Your extensions, their code and saved data, settings, AI keys and GitHub token are kept in Chrome's storage for Moss. So is a short list of errors that happened inside Moss, which you can see and clear under **Settings → About Moss**. Removing Moss from Chrome deletes all of it.
+Your extensions, their code and saved data, settings, AI keys and GitHub token are kept in Chrome's storage for Moss. So is a short list of errors that happened inside Moss, which you can see and clear under **Settings → About Moss**. Once a day Moss also puts a safety copy of your extensions, their saved data and your settings in a second place in this browser; the newest five and the fullest one are kept, so an extension you delete can stay in a copy for some days. Removing Moss from Chrome deletes all of it.
 
 ## What Moss connects to
 
@@ -16,7 +16,8 @@ Your extensions, their code and saved data, settings, AI keys and GitHub token a
 | An extension runs on a website, for the moss on its tab icon. You can switch it off | the website you are on | a plain request for that website's own icon |
 | You search in Discover | Greasy Fork or GitHub | your search words |
 | You add or update an extension from a link | that link | a plain request; your GitHub token only to GitHub, if you saved one |
-| You ask an AI | the AI you chose | your description and the code it works on. If you tick **Show the AI how this website is built**, also the names of that page's parts and its main colours, never its words |
+| Studio shows a design on a website | that website | plain requests for the pictures and styles of its page. The copy of the page stays on your computer |
+| You ask an AI | the AI you chose | your description and the code it works on. In the live preview also what went wrong: the error and the names of page parts that were not found. If you tick **Show the AI how this website is built**, also the names of that page's parts and its main colours, never its words |
 | An extension runs | whatever that extension connects to | what its code sends |
 
 Every service you connect to can see your internet address, as any website can.

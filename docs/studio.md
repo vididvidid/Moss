@@ -64,26 +64,114 @@ the checks and the AI instructions all read that table.
 
 ## Change a website
 
-**New extension → Change a website** has ready-made website extensions. Each is ordinary code in `src/lib/site-recipes.js`
-or `src/lib/site-recipes-daily.js`; adding an entry there adds a card.
+**New extension → Change a website** has ready-made website extensions, arranged by what people want
+to do. Type the website first and those made for it come first. **Something else** goes to the AI.
 
-| Chrome Web Store category | Ready-made |
+| Goal | Ready-made |
 | --- | --- |
-| Accessibility | Dark mode, easier reading |
-| Privacy & Security | YouTube ad remover, VPN or proxy switch |
-| Tools | Remove ads and clutter |
-| Workflow & Planning | Google Sheets helper, notes on any page |
-| Shopping | Price history |
-| Entertainment | Video speed |
-| Communication | Quick replies |
-| Education | Highlight words to learn |
-| Well-being | YouTube without the feed |
-| Developer Tools | Inspect fonts and colors |
+| New look | Dark mode, a color mood, easier reading |
+| Hide things | Ads and clutter, YouTube ads, cookie banners, Google with only links, posts with a word |
+| Stay focused | YouTube without Shorts or without the feed, a time limit |
+| Read and watch | Translate or read aloud what you select, video speed, highlight words to learn |
+| Save and copy | Tables for Excel, a page as text, allow copy and right click, notes on any page |
+| Work and shop | Quick replies, refresh by itself, price history, Google Sheets helper, proxy switch, inspect fonts and colors |
+
+Each is ordinary code in `src/lib/site-recipes.js`, `site-recipes-daily.js` or `site-recipes-wanted.js`.
+Its goal is chosen in `src/lib/recipe_goals.js`.
+
+They were chosen from use, in January 2027: the 300 Firefox add-ons with the most daily users, 100
+changes people published for an AI website changer, and questions on Stack Exchange and Hacker News.
+Left out on purpose: downloading videos, which the store forbids for YouTube and most sites do not
+allow, going around paywalls, password managers, and ad blockers for every website, which need
+lists that are kept up to date every day.
 
 An extension cannot be a VPN by itself: traffic needs a server. The proxy switch connects Chrome to a
 server you already have, and works only as an export, because Chrome undoes a proxy when the
 extension that set it is removed. `npm run test:sites` makes, uses and exports each of these on
 real websites. It needs the internet, and a failure can mean that a website changed.
+
+## See the design on the website
+
+When a request names a website that is open in a tab, the preview shows that website. After the AI
+has answered, **Before** and **After** show its design there, before you accept anything. Under
+**Basics** the same preview follows every change, and **Colors** lists the main colors of the
+design: press one to change it everywhere.
+
+It is a still copy made on your computer: no scripts, nothing you typed into the page, and a design
+cannot load anything from elsewhere in it. New buttons and other behavior show under **See it live**.
+
+Answers copied from a chat often carry extra backslashes. Moss mends those, and reads an answer as
+soon as it is pasted. If one is really broken, a note for the chat is copied for you.
+
+## Make it next to the website
+
+Open a website, press the Moss icon and choose **New extension**. Studio opens in Chrome's side
+panel, next to that website, and the website stays in view the whole time:
+
+1. Say what you want in your own words, pick a ready-made change, or choose **Write code**.
+2. The website changes at once. Moss says whether it works there.
+3. Ask for another change, or open the **Code** tab, edit it and press **Save**.
+
+If two fixes by the AI do not help, Moss offers the last version that worked. **Edit** in the
+popup opens an extension the same way when it runs on the website you are on.
+
+Every change you save keeps the version before it. Find the last 20 under **Earlier versions**
+in the code editor's menu.
+
+## All of Moss in the side panel
+
+The bar at the bottom of the side panel goes to every part of Moss, and the website stays in view:
+
+- **This site**: the extension you are making for this website, or a new one.
+- **Extensions**, **Discover**, **Settings** and **Guide**: the same as on Home.
+
+An extension that you open from **Extensions** opens in the panel. When it is for another website,
+one press takes the tab there. Moss asks before you leave code that is not saved or an AI that is
+still writing. In an empty Moss side panel, press **Open Moss here**.
+
+## Build with blocks (experimental)
+
+For people who would rather snap blocks together than ask an AI or write code. Open a website,
+press the Moss icon, then **New extension → Build with blocks**:
+
+1. Choose when it starts: when the page opens, when you press a button or a key, or again and again.
+2. Add blocks under it: hide, color, resize, change words, click, show a message, read aloud, wait.
+   **Pick on the page** lets you point at the part you mean, or at everything like it.
+3. Press **Try it**. The website next to it loads again with your blocks.
+
+Blocks become ordinary code, which you can read under **Code**. When you change that code by
+hand, the code counts from then on.
+
+## Recorders, games and VPNs
+
+An extension does not have to be about one website. Under **Play and record** there is a screen
+recorder and a game, and the AI can build others. They wait until you start them: press the Moss
+icon and then the button the extension added, or press the same button in the side panel.
+
+**Settings** shows what an extension lets you change, such as a speed or a server address. These
+are the lines `const NAME = value; // note` at the start of its code.
+
+A **VPN or proxy switch** sends your traffic to a server that you already have. Fill in its
+address under Settings, then choose **3 Export**: Chrome allows this only in an extension of its
+own. Moss has no servers and cannot give you one.
+
+## See it live
+
+Once a website extension is on, **See it live** opens the website with Moss beside it, in Chrome's
+side panel. Moss loads the website again after every change and says how it went:
+
+- **It works**, and asks whether it is what you wanted. Say what you see, such as **Nothing changed**
+  or **The page looks broken**, and it becomes the request for the AI.
+- **Something went wrong**, in plain words. **Fix it with AI** sends the error and the names of page
+  parts that were not found. **Show details** lists exactly these facts. You review the answer first.
+- **The part it should change is not on this page**, when nothing its code names is there.
+
+**Without it** shows the website as it was, and **Undo the last change** goes back up to ten versions
+until the browser closes. While the panel is open, this one extension also reports mistakes that
+happen later, such as in a button. Exported extensions never contain that code.
+
+A browser without side panels opens the website alone. In the visual editor, a tool that stops with
+an error in the preview offers **Fix it with AI** too; the request is written down, and you send it.
 
 ## Build with AI
 

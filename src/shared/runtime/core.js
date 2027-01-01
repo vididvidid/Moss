@@ -166,6 +166,24 @@ function moss_core(ctx) {
     }
 
     /*
+     * watch() — live preview: also report mistakes that happen after the start, such as in a
+     * button. ctx.watch is this bundle's file name, which tells its errors from the website's.
+     */
+    function watch() {
+        g.addEventListener('error', function (event) {
+            if (String(event.filename).indexOf(ctx.watch) >= 0) {
+                report(event.error || event.message);
+            }
+        });
+        g.addEventListener('unhandledrejection', function (event) {
+            if (String(event.reason && event.reason.stack).indexOf(ctx.watch) >= 0) {
+                report(event.reason);
+            }
+        });
+        rt.transport.call('ran', []).catch(function () {});
+    }
+
+    /*
      * start(main) — run the user's script once everything it needs is ready
      */
     function start(main) {
@@ -176,6 +194,9 @@ function moss_core(ctx) {
          * run() — call main with one argument per API name
          */
         function run() {
+            if (ctx.watch && rt.transport !== null) {
+                watch();
+            }
             try {
                 const args = [];
                 for (const name of ctx.params) {

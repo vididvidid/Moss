@@ -143,6 +143,25 @@ $('pick').addEventListener('change', function () {
     }
 });
 
+/*
+ * offer_moss() — in Moss itself, the empty panel opens all of Moss. An exported extension ships
+ * this file too, in another folder, and has nothing to open.
+ */
+function offer_moss() {
+    if (!location.pathname.startsWith('/src/')) {
+        return;
+    }
+    const button = document.createElement('button');
+    button.id = 'open-moss';
+    button.textContent = 'Open Moss here';
+    button.addEventListener('click', async function () {
+        const tab_id = side.tab_id;
+        void chrome.sidePanel.setOptions({ tabId: tab_id, path: 'src/dashboard/index.html?tab=' + tab_id, enabled: true });
+        await chrome.sidePanel.open({ tabId: tab_id });
+    });
+    $('empty').append(button);
+}
+
 chrome.tabs.onActivated.addListener(function (info) {
     if (info.windowId === side.window_id) {
         follow(info.tabId);
@@ -155,6 +174,7 @@ chrome.tabs.onActivated.addListener(function (info) {
 async function main() {
     const win = await chrome.windows.getCurrent();
     side.window_id = win.id;
+    offer_moss();
     connect();
     await follow_active();
 }

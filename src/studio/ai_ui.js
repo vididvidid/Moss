@@ -1,14 +1,16 @@
 'use strict';
 
 import { ask, BRIDGE_URL, chat_prompt, CONNECTIONS, list_models, load_ai, load_key, save_connection } from '../lib/ai-providers.js';
-import { build_code_proposal, build_proposal, code_prompt, parse_reply, repair_prompt, system_prompt, user_prompt } from '../lib/ai-studio.js';
+import { build_code_proposal, build_proposal, code_prompt, for_chat, parse_reply, repair_prompt, system_prompt, user_prompt } from '../lib/ai-studio.js';
 import { access_items } from '../lib/studio-access.js';
 import { actions_for } from '../lib/studio-actions.js';
 import { BLOCKS } from '../lib/studio-blocks.js';
 import { PLACES } from '../lib/studio.js';
 import { make_progress } from './ai_progress.js';
 import { fill_chat } from './chat_fill.js';
-import { read_layout, site_tab } from './site_layout.js';
+import { matching_tab, read_layout, site_tab } from './site_layout.js';
+import { make_look } from './site_look.js';
+import { site_address } from '../lib/ai-site.js';
 
 /*
  * by_id(id) -> Studio control
@@ -28,7 +30,12 @@ function by_id(id) {
  *     accept_code: (code) -> Promise;     use a reviewed website extension; may resolve to a message
  *     check_site: (code) -> Promise;      rejects when its code has a syntax error
  *     code: () -> string;                 the open code extension, or null in the visual editor
+ *     report: () -> string;               optional, what went wrong on the website, or ''
+ *     site_seen: (tab, code) -> void;     optional, the website the request is about: { id, host } or null,
+ *                                         and the code for it once there is an answer, or ''
+ *     tab: () -> Promise;                 optional, { id, host } of the website next to this page
  * }
+ * Returns { ask(text, send) }: write a request in the card, and send it when send is true.
  */
 export function install_ai(host) {
     const settings = by_id('ai-settings');
@@ -40,6 +47,7 @@ export function install_ai(host) {
     let proposal = null;
     let pending = null;
     let layout_tab = null;
+    const look = make_look(by_id('ai-review-look'));
 
     /*
      * say(message) -> show progress or a problem under the request
@@ -77,7 +85,7 @@ export function install_ai(host) {
         by_id('ai-connection').textContent = entry ? entry.label : 'Connect an AI';
         by_id('ai-card').classList.toggle('is-folded', !entry);
         by_id('ai-disclosure').textContent = entry ?
-            'Sends your request' + (by_id('ai-fresh').checked ? '' : ' and this extension') + ' to ' + entry.label + '. You review the result before it is used.' :
+            'Sends your request' + (by_id('ai-fresh').checked ? '' : host.report ? ', this extension and what went wrong' : ' and this extension') + ' to ' + entry.label + '. You review the result before it is used.' :
             'Use an API key, a terminal assistant such as Claude Code or Codex, a local model, or a chat you are signed in to.';
         by_id('ai-build').textContent = entry && entry.kind === 'chat' ? 'Open ' + entry.label + ' with this request' : 'Build';
     }
@@ -195,6 +203,8 @@ export function install_ai(host) {
         const is_code = next.code !== undefined;
         by_id('ai-review-name').textContent = is_code ? next.name : next.spec.name;
         by_id('ai-review-summary').textContent = next.summary;
+        review.classList.toggle('is-wide', is_code && next.places === 'On the website itself');
+        look.clear();
         const places = [];
         for (const place of is_code ? [] : next.spec.places) {
             places.push(PLACES[place]);
@@ -218,6 +228,17 @@ export function install_ai(host) {
         }
         review.showModal();
         review.scrollTop = 0;
+        if (is_code && next.places === 'On the website itself') {
+            void show_look(next.code);
+        }
+    }
+
+    /*
+     * show_look(code) — the website with the proposed design, before anything is used
+     */
+    async function show_look(code) {
+        const tab = await matching_tab(code);
+        await look.show({ tab_id: tab === null ? 0 : tab.id, address: site_address(code), code });
     }
 
     /*
@@ -284,16 +305,20 @@ export function install_ai(host) {
             say('Reading the layout of ' + layout_tab.host + '…');
             request.prompt += '\n\nPAGE LAYOUT of ' + layout_tab.host + '\n' + await read_layout(layout_tab.id);
         }
+        const report = host.report ? host.report() : '';
+        if (report) {
+            request.prompt += '\n\n' + report;
+        }
         const entry = CONNECTIONS[state.active];
         if (entry.kind === 'chat') {
             pending = request;
-            const words = chat_prompt(system_prompt(), [{ role: 'user', content: request.prompt }]);
+            const words = for_chat(chat_prompt(system_prompt(), [{ role: 'user', content: request.prompt }]));
             await navigator.clipboard.writeText(words); // in case the box cannot be filled
             by_id('ai-paste').hidden = false;
             say('Opening ' + entry.label + '…');
             const filled = await fill_chat(entry.url, words) === 'filled';
             say((filled ? 'Your request is in ' + entry.label + '. Press send there' : 'Your request is copied. In ' + entry.label + ', click the message box, press Ctrl+V (Cmd+V on a Mac) and send it') +
-                '. Then copy the whole answer and paste it here.');
+                '. Then press Copy on the answer and paste it here.');
             return;
         }
         running = new AbortController();
@@ -316,9 +341,12 @@ export function install_ai(host) {
      */
     async function offer_layout() {
         const text = by_id('ai-request').value + '\n' + (host.code() || '').slice(0, 2000);
-        layout_tab = await site_tab(text);
+        layout_tab = host.tab ? await host.tab() : await site_tab(text);
         by_id('ai-layout-row').hidden = layout_tab === null;
         by_id('ai-layout-site').textContent = layout_tab === null ? '' : layout_tab.host;
+        if (host.site_seen) {
+            host.site_seen(by_id('ai-request').value.trim() === '' ? null : layout_tab);
+        }
     }
 
     /*
@@ -367,17 +395,38 @@ export function install_ai(host) {
             running.abort();
         }
     });
-    by_id('ai-read-reply').addEventListener('click', async function () {
-        try {
-            if (!pending) {
-                throw new Error('Copy the request first.');
-            }
-            show_proposal(await check_reply(by_id('ai-reply').value, pending));
-            say('');
-        } catch (error) {
-            say(error.message + ' Ask the chat to correct it, then paste the new answer.');
+
+    /*
+     * read_answer() — check the pasted answer. When it cannot be used, the note for the chat is
+     * already copied.
+     */
+    async function read_answer() {
+        const text = by_id('ai-reply').value.trim();
+        if (text === '') {
+            say('Paste the whole answer first.');
+            return;
         }
-    });
+        const code = host.code();
+        // The request is gone after a reload, but the answer still is for what is open here.
+        const request = pending || { draft: host.draft(), fresh: code === null && (by_id('ai-fresh').checked || !host.can_change()), code: code || '' };
+        try {
+            const next = await check_reply(text, request);
+            say('');
+            show_proposal(next);
+        } catch (error) {
+            const entry = CONNECTIONS[state.active];
+            const chat = entry ? entry.label : 'the chat';
+            try {
+                await navigator.clipboard.writeText(for_chat(repair_prompt(error.message)));
+                say('This answer has a mistake that Moss could not mend. A note for ' + chat + ' is copied: paste it there, then paste the new answer here. (' + error.message + ')');
+            } catch (blocked) {
+                say(error.message + ' Ask ' + chat + ' to correct it, then paste the new answer.');
+            }
+        }
+    }
+    by_id('ai-read-reply').addEventListener('click', function () { void read_answer(); });
+    by_id('ai-reply').addEventListener('paste', function () { setTimeout(read_answer, 0); });
+    review.addEventListener('close', function () { look.clear(); });
     by_id('ai-accept').addEventListener('click', function () {
         review.close();
         if (proposal.project !== host.project()) {
@@ -396,8 +445,31 @@ export function install_ai(host) {
         show_active();
         say('Done. Try it in the preview, or describe another change. Undo brings back the previous version.');
     });
-    load_ai().then(function (loaded) {
+    const ready = load_ai().then(function (loaded) {
         state = loaded;
         show_active();
     });
+
+    /*
+     * ask_for(text, send) — write a request in the card, and send it when send is true
+     */
+    async function ask_for(text, send) {
+        await ready;
+        const field = by_id('ai-request');
+        field.value = text;
+        by_id('ai-card').scrollIntoView({ block: 'nearest' });
+        field.focus();
+        field.setSelectionRange(text.length, text.length);
+        await offer_layout();
+        if (!send) {
+            say('Add anything that helps, then press ' + by_id('ai-build').textContent + '.');
+            return;
+        }
+        await build();
+    }
+    return {
+        ask: function (text, send) {
+            ask_for(text, send).catch(function (error) { say(error.message); });
+        },
+    };
 }

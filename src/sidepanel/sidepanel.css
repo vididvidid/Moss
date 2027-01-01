@@ -10,3 +10,4 @@ body { display: flex; flex-direction: column; background: var(--bg); color: var(
 #frame { flex: 1; border: 0; width: 100%; }
 .empty { margin: auto; padding: 24px; text-align: center; color: var(--muted); max-width: 280px; }
 .empty strong { color: var(--fg); }
+#open-moss { min-height: 44px; margin-top: 8px; padding: 8px 24px; color: #ffffff; background: #04803d; border: 0; border-radius: 999px; font: 600 14px system-ui, sans-serif; cursor: pointer; }

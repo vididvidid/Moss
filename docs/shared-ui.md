@@ -10,6 +10,7 @@ and notices. The following modules are available to scripts and exported bundles
 | Toast | [toast.js](../src/modules/moss/ui/toast.js) | [Page tools](../src/examples/page-tools.user.js) and the page-toast starter | Save and import notices |
 | Panel | [panel.js](../src/modules/moss/ui/panel.js) | UI kit re-export only | Editor and options panels |
 | Modal | [modal.js](../src/modules/moss/ui/modal.js) | Shared settings module | Import and export dialogs |
+| Screen | [screen.js](../src/modules/moss/ui/screen.js) | The Snake example; games and boards | None |
 | Form | [form.js](../src/modules/moss/ui/form.js) | Shared settings module | Settings fields |
 
 The UI core puts components in a closed shadow root. Use `core.root()` to

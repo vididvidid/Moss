@@ -31,11 +31,12 @@ import { build, build_relay, plan, with_blocked_pages } from './lib/bundler.js';
 import { parse_meta, url_matches } from './lib/meta.js';
 import { migrate_state, upgrade_examples, SCHEMA_VERSION } from './lib/migrate.js';
 import { missing_permissions } from './lib/permissions.js';
+import { keep_copy } from './lib/safety_copy.js';
 import { host_policy, resolve_settings } from './lib/settings.js';
 import { update_site_icon } from './lib/site_icon.js';
 import { site_summary } from './lib/site_rules.js';
 import { load_text, sources_create } from './lib/sources.js';
-import { load_modules, load_moss_enabled, load_scripts, load_settings_raw, load_updates, new_id, put_script, record_update, tokens_for } from './lib/store.js';
+import { load_modules, load_moss_enabled, load_scripts, load_settings_raw, load_updates, new_id, patch_script, put_script, record_update, tokens_for } from './lib/store.js';
 import { load_studio_apps } from './lib/studio-moss.js';
 import { check_moss_update, restart_now, restart_when_quiet, update_done, update_waiting } from './lib/moss_update.js';
 import { forget_insights, insights_on, note_problem, note_use, problem_from, send_insights } from './lib/insights.js';
@@ -193,7 +194,7 @@ function record_error(script, message, conn) {
     error_writes = error_writes.then(async function () {
         const got = await chrome.storage.session.get('script_errors');
         const errors = got.script_errors || {};
-        const list = [{ at: Date.now(), message: message }].concat(errors[script.id] || []);
+        const list = [{ at: Date.now(), message: message, tab_id: conn ? conn.tab_id : undefined }].concat(errors[script.id] || []);
         errors[script.id] = list.slice(0, 5);
         await chrome.storage.session.set({ script_errors: errors });
         const mode = (await get_state()).settings['popup.badge'];
@@ -206,6 +207,13 @@ function record_error(script, message, conn) {
             await chrome.action.setBadgeText({ text: '!' });
         }
     }).catch(function () {});
+}
+
+/*
+ * live_script() -> id of the extension shown in the live preview, or undefined
+ */
+async function live_script() {
+    return (await chrome.storage.session.get('live_script')).live_script;
 }
 
 const snapshot_timers = {};
@@ -226,7 +234,7 @@ function refresh_snapshot(script_id) {
                 return;
             }
             const sources = sources_create(st.modules, st.settings);
-            const p = await plan(s, { sources: sources, settings: st.settings, target: 'moss', device_enabled: !!chrome.debugger });
+            const p = await plan(s, { sources: sources, settings: st.settings, target: 'moss', device_enabled: !!chrome.debugger, watch: s.id === await live_script() });
             if (!p.early || p.errors.length > 0) {
                 return;
             }
@@ -248,6 +256,11 @@ const host = moss_host({
     },
     get_script: get_script,
 });
+
+// An extension in the live preview says that it started on a page.
+host.handlers.ran = function (conn, script) {
+    return chrome.storage.session.set({ live_ran: { id: script.id, tab_id: conn.tab_id, at: Date.now() } });
+};
 
 // Sandboxed scripts connect from the USER_SCRIPT world…
 if (chrome.runtime.onUserScriptConnect) {
@@ -273,6 +286,22 @@ chrome.runtime.onConnect.addListener(function (port) {
         return;
     }
     host.attach_port(port, { script_id: port.name.slice('moss-bg:'.length), trusted: true, tab_id: null });
+});
+
+// The live preview holds a connection while it is open. Once it closes, the extension is built as
+// usual again, and one that was only off for a comparison goes back on.
+chrome.runtime.onConnect.addListener(function (port) {
+    if (port.name !== 'moss-live' || !port.sender || !String(port.sender.url).startsWith(chrome.runtime.getURL('src/studio/'))) {
+        return;
+    }
+    port.onDisconnect.addListener(async function () {
+        const got = await chrome.storage.session.get(['live_script', 'live_off']);
+        await chrome.storage.session.remove(['live_script', 'live_off', 'live_ran']);
+        if (got.live_off && (await load_scripts())[got.live_off]) {
+            await patch_script(got.live_off, { enabled: true });
+        }
+        schedule_sync();
+    });
 });
 
 // ---------- building & registering ----------
@@ -326,13 +355,14 @@ async function build_all() {
     if (!st.enabled) {
         return out; // switched off globally: nothing is registered or run
     }
+    const live = await live_script();
     for (const id of Object.keys(st.scripts)) {
         const s = st.scripts[id];
         if (!s.enabled) {
             continue;
         }
         try {
-            const p = await plan(s, { sources: sources, settings: st.settings, target: 'moss', device_enabled: !!chrome.debugger });
+            const p = await plan(s, { sources: sources, settings: st.settings, target: 'moss', device_enabled: !!chrome.debugger, watch: id === live });
             if (p.errors.length > 0) {
                 throw new Error(p.errors.join('\n'));
             }
@@ -827,6 +857,7 @@ chrome.alarms.onAlarm.addListener(function (alarm) {
     if (alarm.name === UPDATE_ALARM) {
         run_updates({ all: false });
         void tend_moss();
+        keep_copy(Date.now()).catch(function (error) { console.warn('Moss: no safety copy today', error); });
     }
 });
 

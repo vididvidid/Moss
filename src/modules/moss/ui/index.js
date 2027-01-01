@@ -15,6 +15,7 @@ module.exports = {
     button: require('moss/ui/button'),
     toast: require('moss/ui/toast'),
     panel: require('moss/ui/panel'),
+    screen: require('moss/ui/screen'),
     fab: require('moss/ui/fab'),
     modal: modal.modal,
     alert: modal.alert,

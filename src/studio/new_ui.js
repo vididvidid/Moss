@@ -3,6 +3,7 @@
  * The one place where an extension begins: describe it, pick an example, or bring your own.
  */
 import { glyph } from '../lib/glyphs.js';
+import { GOALS, suggested } from '../lib/recipe_goals.js';
 import { RECIPES } from '../lib/site-recipes.js';
 import { site_pattern } from '../lib/site_rules.js';
 import { TEMPLATES } from '../lib/studio-templates.js';
@@ -23,8 +24,13 @@ const STEP_TITLES = {
     start: 'What do you want to make?', site: 'Change a website', tool: 'Make a small tool', describe: 'Describe it to an AI',
 };
 
-// The website extensions people ask for most stay in view; the rest are one tap away.
-const FIRST_RECIPES = ['dark_site', 'video_ads', 'hide_parts', 'sheet_summary', 'page_notes', 'price_watch'];
+// Starting points for the AI that no ready-made extension covers. Pressing one writes it down.
+const IDEAS = [
+    'Make this website look like an old film, with one color and large titles',
+    'Move the button I use most to the top of the page',
+    'Add a button that copies the title, the price and the link',
+    'Show only results with four stars or more',
+];
 
 /*
  * origin_of(text) -> the origin of a website as people type it, '' for an empty field; throws
@@ -54,10 +60,14 @@ function by_id(id) {
  * install_new(host) -> { open(site) }
  *   host.create(starter, site): make the project; host.describe(text): hand it to the AI
  *   host.create_site(recipe, site): make an extension that changes a website
+ *   host.create_blocks(name): make one with blocks for that website; only beside a website
+ *   host.beside: the website's tab when this is its side panel, where only that website is changed; 0
  */
 export function install_new(host) {
     const dialog = by_id('new-extension');
     let site = '';
+    let goal = '';
+    let first = 'start';
 
     /*
      * begin(starter) -> true once the new project is open
@@ -97,7 +107,7 @@ export function install_new(host) {
         const problem = by_id('new-where-problem');
         problem.textContent = '';
         try {
-            const address = origin_of(by_id('new-address').value);
+            const address = host.beside && site ? site : origin_of(by_id('new-address').value);
             const sites = RECIPES[id].website.sites;
             if (address === '' && sites && sites.length === 0) {
                 throw new Error('Type the website first, such as example.com.');
@@ -110,18 +120,40 @@ export function install_new(host) {
     }
 
     /*
+     * show_recipes() — the choices for this goal and website, and the AI for everything else
+     */
+    function show_recipes() {
+        for (const button of by_id('new-goals').children) {
+            button.setAttribute('aria-pressed', String(button.dataset.goal === goal));
+        }
+        by_id('new-sites').replaceChildren();
+        for (const id of suggested(goal, site === '' ? '' : new URL(site).host)) {
+            const recipe = RECIPES[id];
+            add_card('new-sites', recipe.title, recipe.note, recipe.icon, function () { void begin_site(id); }).dataset.recipe = id;
+        }
+        const own = add_card('new-sites', host.beside ? 'Say it in your words' : 'Something else',
+            host.beside ? 'An AI builds it for this website' : 'Say it in your words to an AI', 'plus', function () { go('describe'); });
+        own.classList.add('is-other');
+        if (host.beside) {
+            const blocks = add_card('new-sites', 'Build with blocks', 'Experimental. No AI and no code', 'blocks', function () { host.create_blocks(new URL(site).hostname); });
+            blocks.id = 'new-blocks';
+            by_id('new-sites').prepend(own, blocks);
+        }
+    }
+
+    /*
      * go(step) — show one question
      */
     function go(step) {
         for (const part of dialog.querySelectorAll('[data-step]')) {
             part.hidden = part.dataset.step !== step;
         }
-        by_id('new-title').textContent = STEP_TITLES[step];
-        by_id('new-back').hidden = step === 'start';
-        by_id('new-own').hidden = step !== 'start';
+        by_id('new-title').textContent = host.beside && step === 'site' ? 'Change ' + new URL(site).host : STEP_TITLES[step];
+        by_id('new-back').hidden = step === first;
+        by_id('new-own').hidden = step !== first;
         by_id('new-problem').textContent = '';
         const field = { site: 'new-address', describe: 'new-request' }[step];
-        if (field) {
+        if (field && !by_id(field).closest('[hidden]')) {
             by_id(field).focus();
         }
     }
@@ -129,12 +161,29 @@ export function install_new(host) {
     for (const button of dialog.querySelectorAll('[data-go]')) {
         button.addEventListener('click', function () { go(button.dataset.go); });
     }
-    by_id('new-back').addEventListener('click', function () { go('start'); });
-    for (const [id, recipe] of Object.entries(RECIPES)) {
-        const place = FIRST_RECIPES.includes(id) ? 'new-sites' : 'new-sites-more';
-        const card = add_card(place, recipe.title, recipe.note, recipe.icon, function () { void begin_site(id); });
-        card.dataset.recipe = id;
-        card.title = recipe.category;
+    by_id('new-back').addEventListener('click', function () { go(first); });
+    for (const { id, title } of [{ id: '', title: 'Popular' }, ...GOALS]) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'chip-choice';
+        button.dataset.goal = id;
+        button.textContent = title;
+        button.addEventListener('click', function () {
+            goal = id;
+            show_recipes();
+        });
+        by_id('new-goals').append(button);
+    }
+    for (const idea of IDEAS) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'chip-choice';
+        button.textContent = idea;
+        button.addEventListener('click', function () {
+            by_id('new-request').value = idea;
+            by_id('new-request').focus();
+        });
+        by_id('new-ideas').append(button);
     }
     const listed = new Set();
     for (const [id, title, note, symbol] of CHOICES) {
@@ -161,6 +210,7 @@ export function install_new(host) {
             site = ''; // still being typed; the message comes with the choice
         }
         by_id('new-code').href = 'script.html?new=' + encodeURIComponent(site);
+        show_recipes();
     });
     by_id('new-describe').addEventListener('submit', function (event) {
         event.preventDefault();
@@ -170,7 +220,7 @@ export function install_new(host) {
             return;
         }
         if (begin('blank')) {
-            host.describe(site ? text + '\nIt is for ' + site + '.' : text);
+            host.describe(site ? text + (host.beside ? '\nThe website I have open is ' + site + '. Use only that one when this is about a website.' : '\nIt is for ' + site + '.') : text);
         }
     });
 
@@ -185,8 +235,22 @@ export function install_new(host) {
         by_id('new-request').value = '';
         by_id('new-code').href = 'script.html?new=' + encodeURIComponent(site);
         by_id('new-discover').href = '../dashboard/index.html#discover' + (site ? '/site/' + encodeURIComponent(new URL(site).hostname) : '');
-        dialog.showModal();
-        go('start');
+        goal = '';
+        show_recipes();
+        if (host.beside && site) {
+            first = 'site';
+            by_id('new-where').hidden = true;
+            by_id('new-what').hidden = true;
+            by_id('new-ask').textContent = 'What should change on ' + new URL(site).host + '?';
+            by_id('new-full').hidden = false;
+            by_id('new-code').href += '&tab=' + host.beside;
+            by_id('new-own').querySelector('[href*=import]').hidden = true;
+            by_id('new-full').href = 'index.html?new=' + encodeURIComponent(site);
+            dialog.show(); // it is the whole panel, so nothing lies behind it
+        } else {
+            dialog.showModal();
+        }
+        go(first);
     }
     return { open };
 }

@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="detail.css">
 <link rel="stylesheet" href="../motion.css">
 <link rel="stylesheet" href="../ambient.css">
+<link rel="stylesheet" href="panel_bar.css">
 <header>
   <a class="brand" href="../dashboard/index.html" aria-label="Back to your extensions"><img width="32" height="32" alt="" src="../../icons/moss.svg"><span class="brand-wordmark" data-wordmark>Moss</span> <span class="brand-sub">Studio</span></a>
   <div class="projects">
@@ -47,6 +48,7 @@
     <button id="arrange" class="btn" type="button" aria-pressed="false">Arrange parts</button>
     <select aria-label="Preview placement" id="preview-place"></select>
   </div>
+  <div id="site-look" hidden></div>
   <label id="preview-site" hidden>Try a page address<input id="preview-url" type="url"><output id="site-result"></output></label>
   <div class="canvas" id="preview-canvas">
     <div class="browser-frame" id="browser-frame" data-place="popup">
@@ -79,6 +81,7 @@
     <button class="btn" id="undo-preview">Undo last selection</button>
     <button class="btn" id="reset-preview">Reset preview</button>
   </div>
+  <div class="preview-adopt" id="preview-fix" role="status" hidden><span id="preview-fix-text"></span><button class="btn primary" id="preview-fix-ask" type="button">Fix it with AI</button></div>
   <p id="preview-hint">Try the controls here. Your test input stays in this preview.</p>
   <div class="permissions"><h2>Browser access</h2><ul id="access"></ul></div>
 </section>
@@ -301,12 +304,12 @@
     </div>
   </div>
   <div class="new-step" data-step="site" hidden>
-    <label class="new-where" for="new-address">1. Which website?
+    <label class="new-where" id="new-where" for="new-address">1. Which website?
     <input id="new-address" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="codeforces.com"></label>
     <p id="new-where-problem" class="error" role="alert"></p>
-    <h3>2. What should it do?</h3>
+    <h3 id="new-what">2. What should it do?</h3>
+    <div id="new-goals" role="group" aria-label="What should it do?"></div>
     <div id="new-sites" class="new-cards"></div>
-    <details id="new-more-sites"><summary>More</summary><div id="new-sites-more" class="new-cards"></div></details>
   </div>
   <div class="new-step" data-step="tool" hidden>
     <p>Pick the closest one. You can change everything after.</p>
@@ -315,10 +318,11 @@
   </div>
   <div class="new-step" data-step="describe" hidden>
     <form id="new-describe">
-      <label for="new-request">What should it do, and on which website?</label>
+      <label for="new-request" id="new-ask">What should it do, and on which website?</label>
       <textarea id="new-request" rows="3" maxlength="8000" placeholder="Dark mode for codeforces.com"></textarea>
       <button class="btn primary">Build with AI</button>
     </form>
+    <div id="new-ideas" role="group" aria-label="Ideas to start from"></div>
   </div>
   <p id="new-problem" class="error" role="alert"></p>
   <div class="new-foot">
@@ -327,6 +331,7 @@
       <a class="btn ghost" href="../dashboard/index.html?import">Import</a>
       <a class="btn ghost" id="new-code" href="script.html?new=">Write code</a>
     </div>
+    <a class="btn ghost" id="new-full" target="_blank" hidden>More choices</a>
     <form method="dialog"><button class="btn ghost">Cancel</button></form>
   </div>
 </dialog>
@@ -356,6 +361,7 @@
 <dialog id="ai-review" class="studio-dialog">
   <h2 id="ai-review-name"></h2>
   <p id="ai-review-summary"></p>
+  <div id="ai-review-look" hidden></div>
   <h3>Where it appears</h3>
   <p id="ai-review-places"></p>
   <h3>What it can access</h3>

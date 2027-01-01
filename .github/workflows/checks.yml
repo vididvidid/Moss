@@ -63,6 +63,10 @@ jobs:
           - { name: library, script: library-smoke }
           - { name: home, script: home-smoke }
           - { name: ai, script: ai-code-smoke }
+          - { name: live, script: live-smoke }
+          - { name: look, script: look-smoke }
+          - { name: beside, script: beside-smoke }
+          - { name: wanted, script: wanted-smoke }
           - { name: launcher, script: browser-smoke, only: 'launcher,toast,collector' }
           - { name: layout, script: browser-smoke, only: 'catalog_layout' }
           - { name: studio, script: browser-smoke, only: 'studio' }

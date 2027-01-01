@@ -12,6 +12,7 @@ import { load_studio_apps, remove_studio_from_moss } from '../lib/studio-moss.js
 import { remove_project } from '../lib/studio-projects.js';
 import { BUILTIN_MODULES } from '../shared/features.js';
 import { $, app, h, toast } from '../workspace/common.js';
+import { edit_page } from '../studio/panel_bar.js';
 import { tile } from './split.js';
 
 // The dialog shows one folder, or one extension; key and folder say which.
@@ -88,7 +89,7 @@ function draw_dialog() {
     }
     const close = h('button', { class: 'dialog-close', type: 'button', 'aria-label': 'Close', on_click: function () { $('app-dialog').close(); } }, '✕');
     if (item !== null) {
-        const actions = [{ label: 'Edit in Studio', style: 'primary', run: function () { location.href = '../' + item.href; } }];
+        const actions = [{ label: 'Edit in Studio', style: 'primary', run: function () { location.href = '../' + edit_page(item); } }];
         if (item.app) {
             actions.push({ label: 'Open', run: function () { location.href = '../studio/live.html?app=' + encodeURIComponent(item.app.id); } });
         }
@@ -136,7 +137,7 @@ function extension_row(item) {
     const picture = app_picture(item);
     picture.classList.add('tile');
     return h('div', { class: 'list-row extension', 'data-key': item.key },
-        h('a', { class: 'row-open', href: '../' + item.href }, picture,
+        h('a', { class: 'row-open', href: '../' + edit_page(item) }, picture,
             h('span', { class: 'row-text' }, h('strong', null, item.name),
                 h('small', { class: wrong ? 'row-problem' : null, title: wrong || null }, wrong ? 'Needs attention · ' + wrong : item.note))),
         item.script ? h('input', {

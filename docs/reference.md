@@ -10,6 +10,12 @@ Home shows an App Library: folders by subject, with the rest of a full folder as
 
 While an extension made for a website runs there, moss covers that tab's icon. When only extensions for all websites run, the icon gets a little moss in one corner. The website can notice this, and websites whose rules forbid embedded pictures keep their plain icon. Turn it off under **Settings → Toolbar and menus → Moss on website icons**.
 
+## Nothing gets lost
+
+- **Earlier versions:** the code editor's menu brings back any of the last 20 versions of an extension, also after an automatic update.
+- **Safety copies:** once a day Moss copies your extensions and their saved data to a second place in this browser. If they ever disappear, Home offers to bring them back, and Settings → Backup lists the copies. Extensions that exist now are never replaced.
+- Removing Moss removes both. A backup file (Settings → Backup) is the only copy outside the browser. Drafts of tools made from parts are in a backup only when you download their source.
+
 ## Updates and news
 
 Moss from the Chrome Web Store updates itself while nobody is using it. See your version, check for a new one, or turn this off under **Settings → About Moss**. A dot on the Moss mark in the dashboard means there is news. [How to publish Moss and post news](publishing.md).
@@ -134,7 +140,8 @@ src/lib/meta.js           header parsing (.moss and userscript), match patterns 
 src/lib/formats.js        .moss ⇄ userscript conversion, file extensions
 src/lib/studio-blocks.js  one table: every logic block, its settings and the code it becomes
 src/lib/ai-providers.js   one table: every AI connection; ai-studio.js checks the answers
-src/lib/site-recipes.js   ready-made website extensions; ai-site.js turns them and AI answers into code
+src/lib/recipe_goals.js   the ready-made website extensions arranged by goal
+src/lib/site-recipes.js   ready-made website extensions (also -daily, -wanted and -apps); ai-site.js turns them and AI answers into code
 src/lib/js_tokens.js      JavaScript tokenizer (editor colours + formatter)
 src/lib/js_format.js      the editor's auto-format
 src/lib/bundler.js        plan() decides features, modules, permissions; build() assembles the code
@@ -147,6 +154,12 @@ src/modules/moss/dom/     query, wait, url, util (+ index = all)
 src/background.js         registers scripts with chrome.userScripts, runs the API host
 src/runner/               offscreen document + sandboxed iframes for extension-mode scripts
 src/dashboard/            Home: the extension list, Settings, the Guide, import and backup
+src/lib/page_blocks.js    blocks for websites: what each one means and the code it becomes; page_picker.js points at parts
+src/lib/code_values.js    the constants of an extension that are shown as settings
+src/lib/mend_json.js      reads AI answers that a chat website damaged on the way through the clipboard
+src/lib/safety_copy.js    the daily copy of every extension in IndexedDB, and bringing it back
+src/studio/panel_bar.js   the bar at the bottom of the side panel, for all of Moss
+src/studio/side_panel.js  opens Studio next to a website; beside.js is the live preview there
 src/studio/               the only editor: index.html (parts), script.html (code), live.html (Use)
 src/workspace/            helpers shared by Home and Studio
 src/motion.css            colour band, depth and movement of Moss's own pages, off for reduced motion
