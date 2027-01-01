@@ -47,6 +47,7 @@ const other = document.querySelector('#other');
 if (/Android|iPhone|iPad/.test(agent) || (agent.includes('Macintosh') && navigator.maxTouchPoints > 1)) {
     other.textContent = 'Moss works on a computer. Open this page there to install it.';
     other.hidden = false;
+    document.querySelector('#send').hidden = false;
 } else if (!agent.includes('Chrome/')) {
     other.textContent = 'Moss does not work in this browser yet. Open this page in Chrome, Edge, Brave, Opera or Vivaldi.';
     other.hidden = false;
@@ -57,7 +58,27 @@ document.querySelector('#copy').addEventListener('click', async function () {
     try {
         await navigator.clipboard.writeText(address.textContent);
         document.querySelector('#copy').textContent = 'Copied';
+        address.closest('li').classList.add('done');
     } catch {
         getSelection().selectAllChildren(address); // the visitor can copy it with the keyboard
+    }
+});
+
+document.querySelector('#download').addEventListener('click', function (event) {
+    event.target.closest('li').classList.add('done');
+});
+
+document.querySelector('#send').addEventListener('click', async function (event) {
+    const url = location.origin + location.pathname;
+    const button = event.target;
+    try {
+        if (navigator.share) {
+            await navigator.share({ title: 'Moss: make the web yours', url });
+        } else {
+            await navigator.clipboard.writeText(url);
+            button.textContent = 'Link copied';
+        }
+    } catch {
+        // The visitor closed the share sheet.
     }
 });

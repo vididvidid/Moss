@@ -1,7 +1,7 @@
 /* The Moss website. Colours and type are the ones Moss itself uses. */
 @font-face { font-family: Nunito; src: url("Nunito-Latin.woff2") format("woff2"); font-weight: 400 800; font-display: swap; }
 @property --grow { syntax: "<percentage>"; inherits: false; initial-value: 30%; }
-:root { color-scheme: light; --deep: #173a2b; --cream: #f7f6ee; --ink: #1a3226; --soft: #4b6152; --green: #2c6a3c; --spore: #f3b846; --mist: #e2eadc; }
+:root { color-scheme: light; --deep: #173a2b; --cream: #f7f6ee; --ink: #1a3226; --soft: #4b6152; --green: #2c6a3c; --spore: #f3b846; --mist: #e2eadc; --ease-out: cubic-bezier(0.23, 1, 0.32, 1); }
 * { box-sizing: border-box; min-width: 0; }
 html { scroll-behavior: smooth; }
 body { margin: 0; background: var(--cream); color: var(--ink); font: 17px/1.55 Nunito, system-ui, sans-serif; overflow-x: clip; }
@@ -49,7 +49,7 @@ nav .button { padding: 10px 22px; color: #2b1d00; }
 
 /* The demo: a website on the left, the three steps on the right */
 .try { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) 340px; margin-top: clamp(50px, 6vw, 84px); border-radius: 28px; background: #fefefa; box-shadow: 0 34px 70px -12px rgba(17, 45, 33, 0.5), 0 4px 14px rgba(17, 45, 33, 0.16); }
-.moss { position: absolute; right: 74px; bottom: calc(100% - 3px); width: 190px; }
+.moss { transform-origin: bottom; position: absolute; right: 74px; bottom: calc(100% - 3px); width: 190px; }
 #pupils { transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .window { display: flex; flex-direction: column; overflow: hidden; border-radius: 28px 0 0 28px; background: #e3e9d8; }
 .bar { display: flex; align-items: center; gap: 7px; padding: 42px 20px 12px 66px; }
@@ -79,10 +79,35 @@ iframe { display: block; flex: 1; width: 100%; min-height: 500px; border: 0; bac
 button:disabled { cursor: default; }
 #export .button:disabled { background: #e3e6d8; color: #58665a; }
 #told { min-height: 50px; color: var(--soft); font-size: 15px; line-height: 1.45; }
-.button:hover { background: #ffc957; }
+#next { background: var(--green); color: #fff; text-align: center; }
+.button, button { transition: background 0.2s, transform 0.16s var(--ease-out); }
+.button:active, button:active { transform: scale(0.97); }
+@media (hover: hover) { .button:not(#next):hover { background: #ffc957; } #wishes button:not([aria-pressed="true"]):hover { background: #d6e5c8; } }
+
+/* A wish on the left, the working tool and its blocks on the right */
+.wish { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px); gap: 40px 72px; align-items: center; padding-block: clamp(56px, 8vw, 110px) clamp(64px, 9vw, 120px); }
+#wishes { display: grid; justify-items: start; gap: 12px; margin-top: 28px; }
+#wishes button { min-height: 60px; padding: 10px 28px; border-radius: 30px 30px 30px 8px; background: #e4eeda; color: var(--ink); font-size: 21px; text-align: left; }
+#wishes [aria-pressed="true"] { background: var(--green); color: #fff; }
+.own { max-width: 520px; margin-top: 28px; color: var(--soft); }
+.granted { padding: 28px; border-radius: 36px; background: var(--deep); color: #fff; }
+#tool { display: flex; flex-direction: column; min-height: 348px; padding: 24px; border-radius: 24px; background: #fefefa; color: var(--ink); }
+#tool h3 { display: flex; align-items: center; gap: 12px; }
+#tool h3 img { border-radius: 12px; }
+.work { display: grid; gap: 14px; margin-block: 18px; }
+.work label { display: grid; gap: 6px; color: var(--soft); font-size: 15px; }
+.work textarea, .work [type="number"] { width: 100%; padding: 12px 18px; border: 0; border-radius: 20px; background: #ecf2e4; color: var(--ink); font: 18px/1.45 Nunito, system-ui, sans-serif; resize: none; }
+.work [type="range"] { width: 100%; height: 32px; margin: 0; accent-color: var(--green); }
+.work button { min-height: 54px; font-size: 18px; }
+#tool output { margin-top: auto; font-size: 38px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.granted > p { margin: 22px 4px 10px; color: #b9d3c0; }
+#blocks { display: grid; gap: 4px; }
+#blocks li { padding: 11px 20px; border-radius: 8px; background: #2c6a3c; font-weight: 700; }
+#blocks li:first-child { border-radius: 20px 20px 8px 8px; background: var(--spore); color: #2b1d00; }
+#blocks li:last-child { border-radius: 8px 8px 20px 20px; background: #3d8450; }
 
 .why { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px 64px; align-items: start; padding-top: clamp(56px, 8vw, 110px); }
-.why h2, .ways h2, .ideas h2 { font-size: clamp(34px, 5.2vw, 58px); letter-spacing: -0.02em; }
+.why h2, .wish h2, .ideas h2, .home h2 { font-size: clamp(34px, 5.2vw, 58px); letter-spacing: -0.02em; }
 .story { display: grid; gap: 18px; font-size: 21px; }
 .story .by { color: var(--soft); font-size: 17px; }
 .paths { display: grid; grid-column: 1 / -1; gap: 14px; margin-top: 24px; }
@@ -94,21 +119,19 @@ button:disabled { cursor: default; }
 figure { margin: 0; }
 figcaption { max-width: 620px; font-size: 18px; }
 figcaption b { display: block; font-size: 26px; line-height: 1.25; }
-.ways { padding-block: clamp(64px, 9vw, 120px); }
 .wide { display: grid; gap: 22px; margin-top: 32px; }
 .wide img { width: 100%; border: 8px solid #fff; border-radius: 32px; box-shadow: 0 24px 60px rgba(4, 40, 25, 0.2); }
-.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 48px; }
-.pair figure { display: flex; flex-direction: column; justify-content: space-between; gap: 28px; padding: 32px; border-radius: 32px; background: #e4eeda; }
-.pair img { width: 100%; margin-block: auto; border-radius: 30px; }
-.pair .ask { background: var(--deep); color: #fff; }
 .ideas { padding-block: clamp(56px, 8vw, 100px); background: var(--deep); color: #fff; }
 #gallery { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 34px 24px; margin-top: 40px; }
 #gallery img { width: 88px; margin-bottom: 14px; border-radius: 22px; }
 #gallery b { display: block; font-size: 19px; line-height: 1.25; }
 #gallery span { color: #b9d3c0; font-size: 16px; }
-.home { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 56px; align-items: center; padding-block: clamp(64px, 9vw, 120px); }
-.home p { margin-top: 16px; font-size: 19px; }
-.home img { border-radius: 24px; box-shadow: 0 18px 44px rgba(4, 40, 25, 0.2); }
+.ideas .button { margin-top: 48px; }
+.home { padding-block: clamp(64px, 9vw, 120px); }
+.shelfed { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 56px; align-items: center; margin-top: clamp(48px, 7vw, 88px); }
+.shelfed h3 { font-size: 30px; }
+.shelfed p { margin-top: 16px; font-size: 19px; }
+.shelfed img { border-radius: 24px; box-shadow: 0 18px 44px rgba(4, 40, 25, 0.2); }
 .trust { padding-bottom: clamp(64px, 9vw, 120px); }
 .trust ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px; margin-top: 28px; }
 .trust b { display: block; margin-bottom: 4px; font-size: 22px; color: var(--green); }
@@ -120,11 +143,14 @@ fieldset label { position: relative; padding: 10px 20px; border-radius: 999px; b
 fieldset input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 fieldset label:has(:checked) { background: var(--green); color: #fff; }
 fieldset label:has(:focus-visible) { outline: 3px solid var(--spore); outline-offset: 3px; }
+.install .lead { max-width: 720px; }
 #other { max-width: 640px; margin-top: 18px; padding: 14px 20px; border-radius: 20px; background: #fdedc9; }
 .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 26px; counter-reset: step; }
 .steps li { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 28px; border-radius: 28px; background: #fefefa; counter-increment: step; }
 .steps li::before { content: counter(step); display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--deep); color: #fff; font-size: 20px; font-weight: 800; }
+.steps .done::before { content: "\2713"; background: #2f9f57; }
 .steps .button { margin-top: auto; }
+#send { margin-top: 14px; }
 .steps svg { width: 100%; margin-top: auto; }
 .address { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; margin-top: auto; padding: 6px 6px 6px 16px; border-radius: 24px; background: #ecf2e4; }
 code { flex: 1; font-size: 15px; overflow-wrap: anywhere; }
@@ -144,7 +170,13 @@ details p { max-width: 680px; padding: 0 0 20px; }
 footer { position: relative; display: grid; justify-items: center; align-content: start; gap: 12px; min-height: max(560px, 40vw); padding-block: clamp(60px, 7vw, 110px) 40px; background: var(--mist); text-align: center; }
 footer > :not(.scene) { position: relative; }
 footer .call { font-size: clamp(38px, 5.6vw, 68px); font-weight: 700; line-height: 1.1; letter-spacing: -0.025em; }
-footer .button { margin: 8px 0 clamp(200px, 22vw, 400px); padding: 16px 34px; font-size: 19px; }
+footer .button { margin-top: 8px; padding: 16px 34px; font-size: 19px; }
+/* Creatures around a place that is kept for the visitor's own */
+#shelf { display: flex; align-items: center; justify-content: center; gap: clamp(8px, 1.6vw, 20px); margin: clamp(28px, 4vw, 52px) 0 clamp(150px, 17vw, 320px); }
+#shelf img { width: clamp(34px, 6vw, 68px); border-radius: 26%; box-shadow: 0 8px 20px rgba(17, 45, 33, 0.28); }
+#yours { display: grid; place-items: center; width: clamp(72px, 11vw, 120px); aspect-ratio: 1; padding: 0; border: 3px dashed var(--green); border-radius: 28%; background: rgba(254, 254, 250, 0.72); color: var(--ink); font-size: 18px; font-weight: 800; text-decoration: none; }
+#yours:has(img) { border: 0; background: none; }
+#yours img { width: 100%; }
 footer > p:not(.call), footer > p:not(.call) a { color: #f4f6ea; }
 footer .scene::after { content: ""; position: absolute; inset: auto 0 0; height: 300px; background: linear-gradient(transparent, #173a2b 62%); }
 footer .scene { --down: 130px; }
@@ -155,18 +187,21 @@ footer .small a { padding: 0; }
 footer a { display: inline-block; padding: 10px; }
 
 @media (max-width: 860px) {
-  .try, .steps, .why, .pair, .home, .trust ul, .code ul { grid-template-columns: minmax(0, 1fr); }
+  .try, .steps, .why, .wish, .shelfed, .trust ul, .code ul { grid-template-columns: minmax(0, 1fr); }
   .try { margin-top: 84px; }
   .window { border-radius: 32px 32px 0 0; }
-  iframe { min-height: 360px; }
+  iframe { min-height: 250px; }
+  #changes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #changes button { padding: 0 12px 0 14px; font-size: 15px; text-align: left; white-space: nowrap; }
+  #changes button::after { width: 16px; height: 16px; }
   .hero .scene { --down: 190px; }
   footer .scene { --down: 170px; }
+  #shelf { margin-bottom: 240px; }
   .moss { right: 24px; width: 120px; }
   .steps svg { max-width: 320px; }
   nav { gap: 0 18px; }
   nav a[href^="#"]:not(.brand, .button) { display: none; }
   #gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .pair figure { padding: 22px; }
   .paths > div { grid-template-columns: minmax(0, 1fr); padding: 24px; }
   .wide img { border-width: 4px; border-radius: 18px; }
 }
@@ -185,6 +220,20 @@ footer a { display: inline-block; padding: 10px; }
   @keyframes pop { from { transform: scale(0.6) rotate(-12deg); } }
   #changes:not(:has([aria-pressed="true"])) button:first-child { animation: invite 2.4s ease-in-out infinite; }
   @keyframes invite { 50% { background: #c5e8b9; } }
+  /* One entrance: the words settle, and the creature looks over the edge. */
+  h1 { animation: settle 0.6s var(--ease-out) both; }
+  .pitch > p { animation: settle 0.6s 0.08s var(--ease-out) both; }
+  @keyframes settle { from { transform: translateY(14px); opacity: 0; } }
+  .body { animation: peek 0.8s 0.35s var(--ease-out) both; }
+  @keyframes peek { from { transform: translateY(262px); } }
+  .eyes { transform-box: fill-box; transform-origin: center; animation: blink 5.5s 2s infinite; }
+  @keyframes blink { 0%, 95%, 100% { transform: none; } 97.5% { transform: scaleY(0.08); } }
+  /* A wish comes true from the top block down. */
+  #tool > *, #blocks li { animation: land 0.32s var(--ease-out) both; }
+  #blocks li { animation-delay: 0.05s; }
+  #blocks li:nth-child(2) { animation-delay: 0.11s; }
+  #blocks li:nth-child(3) { animation-delay: 0.16s; }
+  @keyframes land { from { transform: translateY(-8px); opacity: 0; } }
   .file { animation: carry 3.6s ease-in-out infinite; }
   @keyframes carry { 0%, 15% { transform: none; } 60%, 85% { transform: translate(136px, -2px); opacity: 1; } 95% { transform: translate(136px, -2px); opacity: 0; } 100% { transform: none; opacity: 0; } }
 }

@@ -28,6 +28,7 @@ const face = document.querySelector('#face');
 const told = document.querySelector('#told');
 const chosen = new Set();
 let on = false;
+let hop = null;
 
 /*
  * chosen_css() -> the style sheet of everything that is picked
@@ -67,6 +68,38 @@ function show() {
     power.disabled = button.disabled = chosen.size === 0;
     power.setAttribute('aria-checked', String(on));
     face.src = icon_url(app_icon(seed()));
+    show_yours();
+}
+
+/*
+ * show_yours() -> the place kept on the shelf: empty, or the creature of what was made here
+ */
+function show_yours() {
+    const yours = document.querySelector('#yours');
+    if (chosen.size === 0) {
+        yours.replaceChildren('Yours');
+        return;
+    }
+    const icon = document.createElement('img');
+    icon.src = face.src;
+    icon.alt = 'The extension you made';
+    yours.replaceChildren(icon);
+}
+
+/*
+ * cheer() -> the creature on the panel bounces, from wherever it is now
+ */
+function cheer() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return;
+    }
+    if (hop !== null) {
+        hop.cancel();
+    }
+    hop = document.querySelector('.moss').animate([
+        { transform: 'scale(1)' }, { transform: 'scale(1.06, 0.88)', offset: 0.25 },
+        { transform: 'scale(0.97, 1.08)', offset: 0.55 }, { transform: 'scale(1)' },
+    ], { duration: 420, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
 }
 
 /*
@@ -82,6 +115,7 @@ function pick(control, change) {
     show();
     if (on) {
         let_go(5);
+        cheer();
     }
     face.classList.remove('pop');
     void face.offsetWidth; // restarts the animation
@@ -165,6 +199,23 @@ power.addEventListener('click', function () {
     on = !on;
     show();
 });
+
+// The shelf at the end: some of the ready-made ones around a place for the visitor's own.
+for (const id of ['dark_site', 'hide_parts', 'page_notes', '', 'price_watch', 'video_speed', 'easy_read']) {
+    const item = document.createElement('li');
+    if (id === '') {
+        const link = document.createElement('a');
+        link.id = 'yours';
+        link.href = '#try';
+        item.append(link);
+    } else {
+        const icon = document.createElement('img');
+        icon.src = icon_url(app_icon(id));
+        icon.alt = '';
+        item.append(icon);
+    }
+    document.querySelector('#shelf').append(item);
+}
 page.addEventListener('load', show);
 show();
 
@@ -178,6 +229,8 @@ document.querySelector('#export').addEventListener('submit', async function (eve
     }
     const name = await take_home(site);
     let_go(14);
+    cheer();
+    document.querySelector('#next').hidden = false;
     told.textContent = 'Saved as ' + name + '. To use it, open ' + document.querySelector('#address').textContent + ', turn on Developer mode and drag the file there.';
 });
 

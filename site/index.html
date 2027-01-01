@@ -19,25 +19,26 @@
 <div class="scene" aria-hidden="true"><i class="sky"></i><i class="far"></i><i class="mist"></i><i class="near"></i><i class="mist low"></i><i class="trunk"></i></div>
 <nav aria-label="Main">
 <a class="brand" href="#top"><img src="moss.svg" width="40" height="40" alt="">Moss</a>
-<a href="#about">What is Moss</a>
+<a href="#wish">What it does</a>
 <a href="#ideas">Ideas</a>
+<a href="#about">Why Moss</a>
 <a href="#questions">Questions</a>
 <a href="https://github.com/vididvidid/Moss">GitHub</a>
 <a class="button" href="#install">Get Moss</a>
 </nav>
 <div class="pitch" id="top">
 <h1>Make the web yours</h1>
-<p>With Moss, anyone can build a browser extension, no code needed. Try it on this newspaper.</p>
+<p>Moss lets anyone build a browser extension, no code needed. Go on, fix this noisy newspaper.</p>
 </div>
 <div class="try" id="try">
-<svg class="moss" viewBox="70 20 372 260" aria-hidden="true">
+<svg class="moss" viewBox="70 20 372 260" aria-hidden="true"><g class="body">
 <g fill="none" stroke="#3db46d" stroke-width="9" stroke-linecap="round"><path d="M150 136c-4-24-10-40-18-56M356 134c6-30 12-52 20-74"/></g>
 <g fill="#f2b544"><ellipse cx="129" cy="68" rx="11" ry="15" transform="rotate(-18 129 68)"/><ellipse cx="379" cy="48" rx="11" ry="15" transform="rotate(16 379 48)"/></g>
 <g fill="#3db46d"><path d="M90 300V254c0-66 48-114 108-114 30 0 50 12 58 28 8-16 28-28 58-28 60 0 108 48 108 114v46z"/><circle cx="98" cy="230" r="24"/><circle cx="114" cy="190" r="27"/><circle cx="146" cy="158" r="29"/><circle cx="190" cy="140" r="31"/><circle cx="232" cy="148" r="22"/><circle cx="280" cy="148" r="22"/><circle cx="322" cy="140" r="31"/><circle cx="366" cy="158" r="29"/><circle cx="398" cy="190" r="27"/><circle cx="414" cy="230" r="24"/></g>
-<g fill="#fff"><ellipse cx="200" cy="186" rx="29" ry="34"/><ellipse cx="312" cy="186" rx="29" ry="34"/></g>
-<g id="pupils"><g fill="#13201a"><circle cx="200" cy="186" r="18"/><circle cx="312" cy="186" r="18"/></g><g fill="#fff"><circle cx="194" cy="178" r="6"/><circle cx="306" cy="178" r="6"/></g></g>
+<g class="eyes"><g fill="#fff"><ellipse cx="200" cy="186" rx="29" ry="34"/><ellipse cx="312" cy="186" rx="29" ry="34"/></g>
+<g id="pupils"><g fill="#13201a"><circle cx="200" cy="186" r="18"/><circle cx="312" cy="186" r="18"/></g><g fill="#fff"><circle cx="194" cy="178" r="6"/><circle cx="306" cy="178" r="6"/></g></g></g>
 <path d="M243 220q13 12 26 0" fill="none" stroke="#13201a" stroke-width="7" stroke-linecap="round"/>
-</svg>
+</g></svg>
 <i class="cover" id="cover" aria-hidden="true"></i>
 <div class="window">
 <p class="bar" aria-hidden="true"><i></i><i></i><i></i><span>dailypebble.example</span></p>
@@ -54,12 +55,34 @@
 <button class="button" disabled><img id="face" width="34" height="34" alt="">Download my extension</button>
 </form>
 <p id="told" role="status">Pick a change to start.</p>
+<a class="button" id="next" href="#install" hidden>Make more with Moss</a>
 </div>
 </div>
 </header>
 
 <main>
 <i class="ledge" aria-hidden="true"></i>
+<section class="wish" data-part="wish" id="wish">
+<div>
+<h2>Say what you wish for</h2>
+<p class="lead">Press one. It becomes a tool that works.</p>
+<div id="wishes" role="group" aria-label="Wishes"></div>
+<p class="own">These three are examples. In Moss you write your own wish, with the AI you already have: Claude, ChatGPT, Gemini, Codex or one on your own computer. Nothing is switched on until you have seen it.</p>
+</div>
+<div class="granted">
+<div id="tool" aria-live="polite"></div>
+<p>Made of blocks you can swap</p>
+<ol id="blocks"></ol>
+</div>
+</section>
+
+<section class="ideas" data-part="ideas" id="ideas">
+<h2>What will you make first?</h2>
+<p class="lead">All of these come with Moss, ready to use and to change.</p>
+<ul id="gallery"></ul>
+<a class="button" href="#install">Get all of them free</a>
+</section>
+
 <section class="why" data-part="about" id="about">
 <h2>Writing the code was never the hard part</h2>
 <div class="story">
@@ -74,27 +97,16 @@
 </div>
 </section>
 
-<section class="ways" data-part="make" id="make">
-<h2>Build it your way</h2>
-<figure class="wide"><img src="studio.webp" width="1800" height="1156" loading="lazy" alt="Moss Studio: a word counter with its preview on the left and its settings on the right"><figcaption><b>Stack blocks.</b> Choose what a button does, step by step. The preview works while you build, so you always know what you will get.</figcaption></figure>
-<div class="pair">
-<figure><img src="start.webp" width="1100" height="673" loading="lazy" alt="Moss asks: What do you want to make? Change a website, make a small tool, find a ready-made one, or describe it to an AI"><figcaption><b>Start from something.</b> Pick the closest one and change everything after.</figcaption></figure>
-<figure class="ask"><img src="ask.webp" width="900" height="582" loading="lazy" alt="A request typed in Moss: a button that counts the words I selected and tells me how long they take to read"><figcaption><b>Or just say it.</b> Use the AI you already have: Claude, ChatGPT, Gemini, Codex or one on your own computer. Nothing is switched on until you have seen it.</figcaption></figure>
-</div>
-</section>
-
-<section class="ideas" data-part="ideas" id="ideas">
-<h2>What will you make first?</h2>
-<p class="lead">All of these come with Moss, ready to use and to change.</p>
-<ul id="gallery"></ul>
-</section>
-
 <section class="home" data-part="home">
+<h2>Change anything, any time</h2>
+<figure class="wide"><img src="studio.webp" width="1800" height="1156" loading="lazy" alt="Moss Studio: a word counter with its preview on the left and its settings on the right"><figcaption><b>Stack blocks.</b> Choose what a button does, step by step. The preview works while you build, so you always know what you will get.</figcaption></figure>
+<div class="shelfed">
 <div>
-<h2>Everything you make, in one place</h2>
+<h3>Everything you make, in one place</h3>
 <p>Each extension gets its own little creature. Sort them into folders, switch them off and on, and open any of them to change it.</p>
 </div>
 <img src="home.png" width="1280" height="760" loading="lazy" alt="Moss Home with extensions sorted into folders">
+</div>
 </section>
 
 <section class="trust" data-part="trust">
@@ -108,8 +120,9 @@
 
 <section class="install" data-part="install" id="install">
 <h2>Get Moss in three steps</h2>
-<p class="lead">Free, on Windows, Mac and Linux.</p>
+<p class="lead">Free, on Windows, Mac and Linux. Moss is not in the Chrome Web Store yet, so you add it by hand, once. Changed your mind? Remove it like any other extension.</p>
 <p id="other" hidden></p>
+<button id="send" type="button" hidden>Send this page to my computer</button>
 <fieldset id="browsers"><legend>Your browser</legend></fieldset>
 <ol class="steps">
 <li>
@@ -137,15 +150,6 @@
 <p class="last"><b>One last switch.</b> On the extensions page press <b>Details</b> on Moss's card and turn on <b>Allow User Scripts</b>, so your extensions can work on websites. Then click Moss in the toolbar.</p>
 </section>
 
-<section class="code" data-part="code">
-<h2>If you write code</h2>
-<ul>
-<li><b>Your userscripts work.</b> Bring scripts from Tampermonkey or Violentmonkey and export them as real Manifest V3 extensions.</li>
-<li><b>Read all of it.</b> Plain JavaScript, no dependencies, no build step, MIT license.</li>
-<li><b>Help build it.</b> There are <a href="https://github.com/vididvidid/Moss/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22">good first issues</a> waiting, and a star helps others find Moss.</li>
-</ul>
-</section>
-
 <section class="questions" data-part="questions" id="questions">
 <h2>Questions</h2>
 <details><summary>Why Developer mode?</summary><p>Browsers ask for it when an extension comes from outside their store. Leave it on, or the browser may switch Moss off.</p></details>
@@ -155,18 +159,29 @@
 <details><summary>Does it work in Firefox, Safari or on a phone?</summary><p>Not yet. Moss needs Chrome 120 or newer on a computer, or another browser built on Chromium.</p></details>
 <details><summary>Something went wrong</summary><p><a href="https://github.com/vididvidid/Moss/issues/new/choose">Tell us what happened</a> and we will help.</p></details>
 </section>
+
+<section class="code" data-part="code">
+<h2>If you write code</h2>
+<ul>
+<li><b>Your userscripts work.</b> Bring scripts from Tampermonkey or Violentmonkey and export them as real Manifest V3 extensions.</li>
+<li><b>Read all of it.</b> Plain JavaScript, no dependencies, no build step, MIT license.</li>
+<li><b>Help build it.</b> There are <a href="https://github.com/vididvidid/Moss/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22">good first issues</a> waiting, and a star helps others find Moss.</li>
+</ul>
+</section>
 </main>
 
 <footer data-part="end">
 <div class="scene" aria-hidden="true"><i class="sky"></i><i class="far"></i><i class="mist"></i><i class="near"></i></div>
 <p class="call">Make the web yours</p>
 <a class="button" href="#install">Get Moss free</a>
+<ul id="shelf"></ul>
 <p>Moss is free and open source.</p>
 <p class="small">This website counts which parts are used, without cookies and without what you type. <a href="https://github.com/vididvidid/Moss/blob/main/PRIVACY.md#this-website">What is counted</a></p>
 <p><a href="https://github.com/vididvidid/Moss">GitHub</a> <a href="https://github.com/vididvidid/Moss/blob/main/docs/studio.md">Guide</a> <a href="https://github.com/vididvidid/Moss/blob/main/PRIVACY.md">Privacy</a> <a href="https://github.com/vididvidid/Moss/blob/main/SECURITY.md">Security</a></p>
 </footer>
 <script src="site.js"></script>
 <script type="module" src="try.js"></script>
+<script type="module" src="wish.js"></script>
 <script type="module" src="visits.js"></script>
 </body>
 </html>
