@@ -160,7 +160,7 @@ async function check_demo() {
         await shot(page, 'review');
         await page.keyboard.press('Escape');
         assert.equal(await page.evaluate(function () { return document.activeElement.textContent.trim(); }), 'Review where it runs', 'back to where it was');
-        assert.equal(await page.locator('#told').textContent(), 'Nothing was made.');
+        await page.locator('#told', { hasText: 'Nothing was made.' }).waitFor();
 
         // A choice that changes behind an open review takes the approval away.
         await page.locator('#export button').click();
