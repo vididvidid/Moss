@@ -67,15 +67,32 @@ A day is sent the day after, once the person's Chrome is open. Days are not link
 
 ## Every update after that
 
-1. Raise `version` in `manifest.json` and `package.json`, and `MOSS_VERSION` in `src/lib/bundler.js`.
-2. Push it to `main`. When all checks pass, GitHub publishes the [release](https://github.com/vididvidid/Moss/releases) with the package and the list of changes.
-3. Upload that same package to the same store item.
+1. `node tools/new-version.mjs 0.3.0` sets the version in `manifest.json`, `package.json` and `src/lib/bundler.js`.
+2. Commit it and push it to `main`. When all checks pass, GitHub publishes the [release](https://github.com/vididvidid/Moss/releases) with the package and the list of changes.
+3. Once [GitHub may upload](#let-github-upload-it), it also sends that package to the store. Before that, upload `moss-<version>.zip` from the release by hand: developer dashboard, Moss, **Package**, **Upload new package**, then **Submit for review**.
+4. Google reviews it. People get it after that.
+
+A push without a new version sends nothing to the store.
 
 People do not reinstall anything. Chrome looks for updates every few hours and downloads them. Moss then switches over by itself while no Moss page is open and no extension on a website is connected to it. Otherwise it waits for **Settings → About Moss → Restart Moss**, or for the next start of Chrome. Extensions, settings and saved data stay.
 
 - **A new required permission with a warning** makes Chrome switch Moss off for each person until they accept it. Put new ones in `optional_permissions` where Chrome allows that.
 - **Raising `minimum_chrome_version`** stops updates for people with an older Chrome.
 - A copy added with **Load unpacked** never updates by itself. It only says that a newer version is out.
+
+## Let GitHub upload it
+
+Needed once. Google describes it under [service accounts](https://developer.chrome.com/docs/webstore/service-accounts).
+
+1. Open the [Google Cloud Console](https://console.cloud.google.com), make a project, search for **Chrome Web Store API** and enable it.
+2. Under **IAM & Admin → Service Accounts**, create an account named `moss-store`. Give it no roles.
+3. Open it, then **Keys → Add key → Create new key → JSON**. A file is downloaded. Whoever has it can upload to the store as you, so never commit it or send it to anyone.
+4. In the [developer dashboard](https://chrome.google.com/webstore/devconsole), open **Settings**. Copy the **Publisher ID** under Profile, and add the email of the service account under **Service account**.
+5. On GitHub, open **Settings → Environments → New environment**, name it `chrome-web-store`, and allow only the branch `main`. Add a secret `CWS_KEY` with the whole text of the JSON file. Tick **Required reviewers** if you want to press a button before every upload.
+6. Under **Settings → Secrets and variables → Actions → Variables**, add `CWS_PUBLISHER` with the publisher ID. This switches the upload on.
+7. Delete the downloaded JSON file.
+
+The store's text, pictures and privacy answers are still changed by hand. To stop uploads, delete `CWS_PUBLISHER`. If the key gets out, delete it in the Google Cloud Console.
 
 ## Posting news
 

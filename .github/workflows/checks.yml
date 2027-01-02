@@ -139,3 +139,31 @@ jobs:
           } > notes.md
           gh release create "v$version" package/moss-install.zip "$file" "$file.sha256" --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --title "Moss $version" --notes-file notes.md --generate-notes
+
+  store:
+    name: Send it to the Chrome Web Store
+    needs: release
+    # Waits until the store is set up: docs/publishing.md, "Let GitHub upload it".
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.CWS_PUBLISHER != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: chrome-web-store
+    concurrency:
+      group: store
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v8
+        with:
+          name: moss
+          path: package
+      - name: Upload it unless the store has this version
+        env:
+          CWS_KEY: ${{ secrets.CWS_KEY }}
+          CWS_PUBLISHER: ${{ vars.CWS_PUBLISHER }}
+          CWS_ITEM: kbejoikgfionpcpooaaieebgijfonbmi
+        run: node tools/store-upload.mjs package/moss.zip
