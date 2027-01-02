@@ -12,6 +12,11 @@ export function attach_device(host) {
     const IDLE_MS = 10 * 60e3;   // control without a phone view is given back after this long without input
     const KEYS = { Enter: 13, Escape: 27, Tab: 9, Backspace: 8, Delete: 46, ArrowUp: 38, ArrowDown: 40, ArrowLeft: 37, ArrowRight: 39 };
     if (!api) {
+        for (const name of ['control', 'input', 'get', 'set', 'clear']) {
+            host.handlers['device.' + name] = function () {
+                throw new Error('Phone view and real clicks are not part of this copy of Moss. Nothing was done.');
+            };
+        }
         return;
     }
 

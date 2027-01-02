@@ -137,6 +137,17 @@ test('device emulation does not detach another debugger and clears after interru
     assert.equal(calls.includes('detach'), false);
 });
 
+test('without the debugger every device action refuses before it does anything', function (t) {
+    const preceding = globalThis.chrome;
+    globalThis.chrome = {};
+    t.after(function () { globalThis.chrome = preceding; });
+    const host = { handlers: {}, opts: {} };
+    attach_device(host);
+    for (const name of ['control', 'input', 'get', 'set', 'clear']) {
+        assert.throws(function () { host.handlers['device.' + name]({ frame_id: 0, tab_id: 1 }, { id: 'a', grants: ['GM_device'] }, []); }, /Nothing was done/, name);
+    }
+});
+
 test('real input goes only to a tab the script controls, and control is given back', async function (t) {
     const preceding = globalThis.chrome;
     const interrupted = event();

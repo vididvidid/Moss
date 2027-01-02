@@ -1,0 +1,24 @@
+{
+    "version": 1,
+    "author": "Moss contributors",
+    "license": "MIT",
+    "release": "0.2.4",
+    "maintainer": "Not named yet",
+    "review_by": "2027-04-01",
+    "review": null,
+    "name": "Selection collector",
+    "purpose": "Keep short pieces of text while reading.",
+    "scope": [
+        "http://127.0.0.1/smoke.html"
+    ],
+    "action": "Saves the selected text when you choose it in the right-click menu.",
+    "fixture": "smoke.html, served on this computer",
+    "adjust": "How many pieces are kept",
+    "restore": "Delete entries in its popup, or remove the extension to delete all of them.",
+    "limits": [
+        "It keeps whatever you select, so do not use it on private pages.",
+        "It works wherever you press its menu item, so the scope names only the page it is tried on."
+    ],
+    "code": "popup.moss",
+    "sha256": "977ea6c863de0d3cf5e9c8924aeb03fcbee324493621ca89802ac2072b637178"
+}

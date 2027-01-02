@@ -1,14 +1,15 @@
 'use strict';
 
-import { read_recipe } from './recipe.js';
+import { read_any_recipe } from './recipe.js';
 
 /*
- * save(sender, kind) -> request access for the calling document and register its rule
+ * save(sender, kind, name, recipe) -> request access for the calling document and register its rule.
+ * recipe: the file it came from, kept as it was, or null
  */
-async function save(sender, kind, name = 'Hidden section') {
+async function save(sender, kind, name = 'Hidden section', recipe = null) {
     const site = new URL(sender.url);
     if (sender.frameId !== 0 || site.protocol !== 'https:' || site.port ||
-        !['stories', 'lessons'].includes(kind)) {
+        !(kind === 'article' ? recipe !== null : ['stories', 'lessons'].includes(kind))) {
         throw new Error('Unsupported page.');
     }
     const pattern = site.origin + '/*';
@@ -27,11 +28,29 @@ async function save(sender, kind, name = 'Hidden section') {
     for (const rule of rules) {
         if (rule.kind === kind) {
             rule.enabled = true;
+            if (kind === 'article') {
+                Object.assign(rule, { name, size: recipe.size, shared_size: recipe.size });
+            }
             await chrome.storage.local.set({ [key]: rules });
             return;
         }
     }
-    rules.push({ id: crypto.randomUUID(), kind, enabled: true, name });
+    const more = kind === 'article' ? { size: recipe.size, shared_size: recipe.size } : {};
+    rules.push({ id: crypto.randomUUID(), kind, enabled: true, name, ...more });
+    await chrome.storage.local.set({ [key]: rules });
+}
+
+/*
+ * keep_shared_size(origin, size) — remember the size that the file had, to go back to it
+ */
+async function keep_shared_size(origin, size) {
+    const key = 'rules:' + origin;
+    const rules = (await chrome.storage.local.get(key))[key] || [];
+    for (const rule of rules) {
+        if (rule.kind === 'article') {
+            rule.shared_size = size;
+        }
+    }
     await chrome.storage.local.set({ [key]: rules });
 }
 
@@ -53,7 +72,14 @@ chrome.runtime.onMessage.addListener(function (message, sender, respond) {
         return true;
     }
     if (message.type === 'import' && sender.url === chrome.runtime.getURL('popup.html')) {
-        const recipe = read_recipe(message.recipe);
+        let recipe;
+        try {
+            recipe = read_any_recipe(message.recipe);
+        } catch (error) {
+            respond({ ok: false, message: error.message });
+            return;
+        }
+        const original = message.original === undefined ? recipe : read_any_recipe(message.original);
         const request = chrome.permissions.request({ origins: [recipe.origin + '/*'] });
         request.then(async function (allowed) {
             if (!allowed) {
@@ -70,9 +96,12 @@ chrome.runtime.onMessage.addListener(function (message, sender, respond) {
                 args: [recipe.kind],
             });
             if (!match.result) {
-                throw new Error('This section is missing or ambiguous. Choose a section again.');
+                throw new Error('The part that this recipe changes is not surely on this page. Nothing was saved.');
             }
-            await save({ url: tab.url, frameId: 0 }, recipe.kind, recipe.name);
+            await save({ url: tab.url, frameId: 0 }, recipe.kind, recipe.name, recipe);
+            if (recipe.kind === 'article') {
+                await keep_shared_size(recipe.origin, original.size);
+            }
             respond({ ok: true });
         }).catch(function (error) {
             respond({ ok: false, message: error.message });

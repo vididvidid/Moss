@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Moss: make your own browser extensions</title>
+<title>Moss: turn page changes into a Chrome extension</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Make your own browser extensions in three simple steps, no code needed. Free and open source.">
+<meta name="description" content="Change how a page looks, see it at once, and keep it as your own Chrome extension. Free and open source.">
 <meta name="theme-color" content="#04432a">
 <meta property="og:title" content="Moss: make the web yours">
-<meta property="og:description" content="Make your own browser extensions in three simple steps, no code needed.">
+<meta property="og:description" content="Change how a page looks, see it at once, and keep it as your own Chrome extension.">
 <meta property="og:image" content="https://vididvidid.github.io/Moss/social.png">
 <meta property="og:url" content="https://vididvidid.github.io/Moss/">
 <meta name="twitter:card" content="summary_large_image">
@@ -27,8 +27,8 @@
 <a class="button" href="#install">Get Moss</a>
 </nav>
 <div class="pitch" id="top">
-<h1>Make the web yours</h1>
-<p>Moss lets anyone build a browser extension, no code needed. Go on, fix this noisy newspaper.</p>
+<h1>Turn page changes into a Chrome extension</h1>
+<p>Try a reading change on this made-up newspaper. Nothing to install to try it.</p>
 </div>
 <div class="try" id="try">
 <svg class="moss" viewBox="70 20 372 260" aria-hidden="true"><g class="body">
@@ -45,20 +45,37 @@
 <iframe id="page" src="daily.html" title="A made-up newspaper website that you can change" sandbox="allow-same-origin"></iframe>
 </div>
 <div class="panel">
-<h2><i>1</i>Make</h2>
-<div id="changes" role="group" aria-label="What to change"></div>
-<div class="use"><h2><i>2</i>Use</h2><button id="power" type="button" role="switch" aria-checked="false" aria-label="Your extension is on" disabled></button></div>
-<h2><i>3</i>Export</h2>
+<h2><i>1</i>Change the sample</h2>
+<fieldset id="sizes"><legend>Article text, in pixels</legend></fieldset>
+<div id="changes" role="group" aria-label="What else to change"></div>
+<h2><i>2</i>Compare</h2>
+<div id="view" role="group" aria-label="Which page to show"><button type="button" data-view="original" aria-pressed="true">Original</button><button type="button" data-view="changed" aria-pressed="false" disabled>Changed</button></div>
+<button id="reset" type="button" disabled>Reset</button>
+<p id="told" role="status">You see the original page. Pick a change to start.</p>
+<h2><i>3</i>Keep it</h2>
 <form id="export">
-<label for="where">It should work on</label>
-<input id="where" value="wikipedia.org" autocomplete="off" spellcheck="false" inputmode="url">
-<button class="button" disabled><img id="face" width="34" height="34" alt="">Download my extension</button>
+<label for="where">The one website it should work on</label>
+<input id="where" placeholder="www.example.com" autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="url">
+<button class="button" disabled><img id="face" width="34" height="34" alt="">Review where it runs</button>
 </form>
-<p id="told" role="status">Pick a change to start.</p>
-<a class="button" id="next" href="#install" hidden>Make more with Moss</a>
+<div class="on-phone" hidden><p>Extensions need Chrome on a computer.</p><button class="send" type="button">Send this page to my computer</button><p class="sent" role="status"></p></div>
+<a class="button" id="next" href="#install" hidden>Set up the desktop builder</a>
 </div>
 </div>
 </header>
+<dialog id="review" aria-labelledby="review-title">
+<h2 id="review-title">Before the files are made</h2>
+<h3>What it does</h3>
+<ul id="review-says"></ul>
+<h3>Where it runs</h3>
+<ul id="review-where"></ul>
+<p id="review-host"></p>
+<h3>What else it can do</h3>
+<p>Nothing. It asks for no other access, keeps nothing and sends nothing. It is made in this page, and what you typed is not sent anywhere.</p>
+<p>You get a zip with the project files. Chrome does not install it by itself. You add it on a computer, with Developer mode on.</p>
+<p id="review-problem" role="alert"></p>
+<div class="choose"><button class="button" id="make" type="button">Create the files</button><button id="review-cancel" type="button">Cancel</button></div>
+</dialog>
 
 <main>
 <i class="ledge" aria-hidden="true"></i>
@@ -78,7 +95,7 @@
 
 <section class="ideas" data-part="ideas" id="ideas">
 <h2>What will you make first?</h2>
-<p class="lead">All of these come with Moss, ready to use and to change.</p>
+<p class="lead">All of these come with Moss, to use and to change. Websites differ, so check each one where you need it.</p>
 <ul id="gallery"></ul>
 <a class="button" href="#install">Get all of them free</a>
 </section>
@@ -114,17 +131,17 @@
 <h2>Yours means yours</h2>
 <ul>
 <li><b>It stays with you.</b> Your extensions and what they save are kept on your computer. There is no account.</li>
-<li><b>Nothing gets lost.</b> Moss keeps a safety copy every day and the last 20 versions of each extension, so you can always go back.</li>
+<li><b>There is a way back.</b> Moss keeps a safety copy every day and the last 20 versions of each extension. They are kept in your browser, so removing Moss removes them too. Download a backup to keep one.</li>
 <li><b>It lives without Moss.</b> An exported extension works on its own, with only the code and access it uses.</li>
 <li><b>It's open.</b> Anyone can read every line of Moss. Reports that help improve it are off until you say yes.</li>
 </ul>
 </section>
 
 <section class="install" data-part="install" id="install">
-<h2>Get Moss in three steps</h2>
-<p class="lead">Free, on Windows, Mac and Linux. Moss is not in the Chrome Web Store yet, so you add it by hand, once. Changed your mind? Remove it like any other extension.</p>
+<h2>Set up the desktop builder</h2>
+<p class="lead">Moss is where you make and change extensions. It is free, on Windows, Mac and Linux. Moss is not in the Chrome Web Store yet, so you add it by hand, once. Changed your mind? Remove it like any other extension.</p>
 <p id="other" hidden></p>
-<button id="send" type="button" hidden>Send this page to my computer</button>
+<div class="on-phone" hidden><button class="send" type="button">Send this page to my computer</button><p class="sent" role="status"></p></div>
 <fieldset id="browsers"><legend>Your browser</legend></fieldset>
 <ol class="steps">
 <li>
@@ -149,6 +166,7 @@
 </svg>
 </li>
 </ol>
+<p class="last"><b>What Chrome asks.</b> Moss can change any website, so Chrome warns that it can read and change your data on all of them, and that it can use the debugger, for showing a page as a phone. It changes only the websites you choose. If that is more than you want, press Cancel. The sample above works without it.</p>
 <p class="last"><b>One last switch.</b> On the extensions page press <b>Details</b> on Moss's card and turn on <b>Allow User Scripts</b>, so your extensions can work on websites. Then click Moss in the toolbar.</p>
 </section>
 
@@ -165,7 +183,7 @@
 <section class="code" data-part="code">
 <h2>If you write code</h2>
 <ul>
-<li><b>Your userscripts work.</b> Bring scripts from Tampermonkey or Violentmonkey and export them as real Manifest V3 extensions.</li>
+<li><b>Bring your userscripts.</b> Moss can import scripts from Tampermonkey or Violentmonkey and export them as Manifest V3 extensions. Not every script works. <a href="https://github.com/vididvidid/Moss/blob/main/docs/userscript-compatibility.md">See what was tested</a>.</li>
 <li><b>Read all of it.</b> Plain JavaScript, no dependencies, no build step, MIT license.</li>
 <li><b>Help build it.</b> There are <a href="https://github.com/vididvidid/Moss/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22">good first issues</a> waiting, and a star helps others find Moss.</li>
 </ul>
@@ -179,7 +197,7 @@
 <ul id="shelf"></ul>
 <p>Moss is free and open source.</p>
 <p class="small">This website counts which parts are used, without cookies and without what you type. <a href="https://github.com/vididvidid/Moss/blob/main/PRIVACY.md#this-website">What is counted</a></p>
-<p><a href="https://github.com/vididvidid/Moss">GitHub</a> <a href="https://github.com/vididvidid/Moss/blob/main/docs/studio.md">Guide</a> <a href="https://github.com/vididvidid/Moss/blob/main/PRIVACY.md">Privacy</a> <a href="https://github.com/vididvidid/Moss/blob/main/SECURITY.md">Security</a></p>
+<p><a href="https://github.com/vididvidid/Moss">GitHub</a> <a href="larger-article-text.html">Larger article text</a> <a href="https://github.com/vididvidid/Moss/blob/main/docs/studio.md">Guide</a> <a href="https://github.com/vididvidid/Moss/blob/main/PRIVACY.md">Privacy</a> <a href="https://github.com/vididvidid/Moss/blob/main/SECURITY.md">Security</a></p>
 </footer>
 <script src="site.js"></script>
 <script type="module" src="try.js"></script>

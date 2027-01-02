@@ -174,7 +174,19 @@ async function followme_handoff(dashboard, page, mode = 'success') {
             loops: 1, need_online: false, steps: activities[id], updated_at: Date.now(),
         };
     }
-    await dashboard.locator('[data-tab="values"]').click();
+    // A person starts in the Simple view, where Saved data is not shown, and opens All options.
+    const saved_data = dashboard.locator('[data-tab="values"]');
+    const all_options = dashboard.getByRole('button', { name: 'All options', exact: true });
+    await all_options.waitFor();
+    if (mode === 'success') {
+        assert.equal(await saved_data.isVisible(), false, 'the Simple view comes first');
+        assert.match(await dashboard.locator('#code').inputValue(), /follow/i, 'the right extension is open');
+        assert.equal(await dashboard.locator('#enabled').isChecked(), true, 'it is on');
+    }
+    await all_options.click();
+    await saved_data.waitFor();
+    console.log('     Followed Simple, All options, Saved data: ' + mode);
+    await saved_data.click();
     await dashboard.locator('#values').fill(JSON.stringify(values));
     await dashboard.locator('#values-save').click();
     await dashboard.getByText(/^Values saved/).waitFor();

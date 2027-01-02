@@ -15,8 +15,10 @@
  * }
  *
  * struct update_check {
- *     status: 'current' | 'update' | 'local-changes' | 'not-newer';
+ *     status: 'current' | 'update' | 'local-changes' | 'not-newer' | 'new-access';
+ *                           new-access: it wants more than before, so a person decides
  *     code, hash, version: string;
+ *     access: string[];     what it wants that the code here does not have (see new_access)
  * }
  */
 import { fetch_text } from './github.js';
@@ -132,6 +134,41 @@ export function effective_source(script, settings) {
 }
 
 /*
+ * new_access(before, after) -> what the second code may reach and the first may not: websites it
+ * runs on or contacts, grants, and where it runs. Compared as written, so a doubt counts as new.
+ */
+export function new_access(before, after) {
+    const old = parse_meta(before).meta;
+    const next = parse_meta(after).meta;
+    const everywhere = new Set(['<all_urls>', '*://*/*', 'http*://*/*', '*']);
+    const out = [];
+    for (const [key, words] of [['match', 'runs on '], ['include', 'runs on '], ['connect', 'contacts '], ['grant', 'uses ']]) {
+        const had = new Set(old[key]);
+        let all = false;
+        for (const item of key === 'include' ? old.match.concat(old.include) : old[key]) {
+            had.add(item);
+            all = all || (key !== 'grant' && everywhere.has(item));
+        }
+        for (const item of next[key]) {
+            if (!had.has(item) && !all && item !== 'none') {
+                out.push(words + item);
+            }
+        }
+    }
+    for (const key of ['exclude', 'exclude_match']) {
+        for (const item of old[key] || []) {
+            if (!(next[key] || []).includes(item)) {
+                out.push('no longer stays away from ' + item);
+            }
+        }
+    }
+    if (next.sandbox !== old.sandbox && next.sandbox === 'extension') {
+        out.push('runs as an extension of its own');
+    }
+    return out;
+}
+
+/*
  * check_header_update(script, src, options) -> struct update_check for a script that
  * updates from its own @updateURL / @downloadURL: only a higher @version counts
  */
@@ -140,7 +177,7 @@ async function check_header_update(script, src, options) {
     const fetch_opts = { token: settings['github.token'], bust: !!options.manual, fetch_impl: options.fetch_impl };
     const version_text = await fetch_text(src.version_url, fetch_opts);
     const remote = parse_meta(version_text).meta.version;
-    const result = { status: 'current', code: script.code, hash: '', version: remote };
+    const result = { status: 'current', code: script.code, hash: '', version: remote, access: [] };
     if (compare_versions(remote, parse_meta(script.code).meta.version) <= 0) {
         return result;
     }
@@ -148,7 +185,8 @@ async function check_header_update(script, src, options) {
     if (parse_meta(code).errors.indexOf(MISSING_HEADER) >= 0) {
         throw new Error(`The file at ${src.url} has no script header.`);
     }
-    result.status = 'update';
+    result.access = new_access(script.code, code);
+    result.status = result.access.length > 0 ? 'new-access' : 'update';
     result.code = code;
     result.hash = await sha256(code);
     result.version = parse_meta(code).meta.version;
@@ -177,11 +215,12 @@ export async function check_for_update(script, opts) {
     }
 
     const hash = await sha256(code);
-    const result = { status: 'current', code: code, hash: hash, version: parsed.meta.version };
+    const result = { status: 'current', code: code, hash: hash, version: parsed.meta.version, access: [] };
     if (code === script.code || hash === src.hash) {
         // Unchanged upstream (local edits, if any, are kept).
         return result;
     }
+    result.access = new_access(script.code, code);
     const edited_here = src.hash && (await sha256(script.code)) !== src.hash;
     const may_overwrite = settings['update.overwrite_local'] && !options.manual;
     if (edited_here && !may_overwrite) {
@@ -194,7 +233,7 @@ export async function check_for_update(script, opts) {
             return result;
         }
     }
-    result.status = 'update';
+    result.status = result.access.length > 0 ? 'new-access' : 'update';
     return result;
 }
 

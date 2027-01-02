@@ -9,7 +9,7 @@ import { basename, join } from 'node:path';
 const ROOT = join(import.meta.dirname, '..');
 const SHARED = ['icons/moss.svg', 'src/fonts/Nunito-Latin.woff2', 'src/fonts/OFL.txt', 'docs/design/home.png', 'docs/design/beside.webp', 'docs/design/social.png'];
 // The demo makes its extension with Moss's own code.
-const CODE = ['app_icon.js', 'icon_png.js', 'insights_target.js', 'site-recipes.js', 'site-recipes-apps.js', 'site-recipes-daily.js', 'site-recipes-wanted.js', 'zip.js'];
+const CODE = ['app_icon.js', 'icon_png.js', 'insights_target.js', 'one_host.js', 'reading_preset.js', 'sure_part.js', 'site-recipes.js', 'site-recipes-apps.js', 'site-recipes-daily.js', 'site-recipes-wanted.js', 'zip.js'];
 
 const folder = process.argv[2];
 if (!folder) {

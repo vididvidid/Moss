@@ -9,6 +9,7 @@
  */
 import { build, build_relay, plan, slugify, MOSS_VERSION } from './bundler.js';
 import { file_extension } from './formats.js';
+import { blocks_problem } from './page_blocks.js';
 import { attach_device } from './automation-device.js';
 import { attach_split } from './automation-split.js';
 import { HOST_CORE, host_feature } from '../shared/features.js';
@@ -71,6 +72,10 @@ export async function export_extension(script, args) {
     const options = Object.assign({}, script.options);
     options.features = Object.assign({}, options.features, choices.features);
     const scoped = Object.assign({}, script, { options: options });
+    const unsafe = blocks_problem(script.code);
+    if (unsafe !== '') {
+        throw new Error(unsafe);
+    }
 
     const p = await plan(scoped, { sources: sources, settings: settings, target: 'export' });
     if (p.errors.length > 0) {

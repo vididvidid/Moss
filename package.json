@@ -21,6 +21,12 @@
     "test:home": "xvfb-run -a node tools/home-smoke.mjs",
     "test:platform": "xvfb-run -a node tools/platform-smoke.mjs",
     "test:builder": "xvfb-run -a node tools/builder-smoke.mjs",
-    "test:userscripts": "xvfb-run -a node tools/userscript-smoke.mjs"
+    "test:userscripts": "xvfb-run -a node tools/userscript-smoke.mjs",
+    "test:targets": "xvfb-run -a node tools/targets-smoke.mjs",
+    "test:site": "xvfb-run -a node tools/site-smoke.mjs",
+    "test:reading": "xvfb-run -a node tools/reading-smoke.mjs",
+    "test:access": "xvfb-run -a node tools/access-smoke.mjs",
+    "test:examples": "xvfb-run -a node tools/examples-smoke.mjs",
+    "test:print": "xvfb-run -a node tools/print-smoke.mjs"
   }
 }

@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="frame-src 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Moss Studio</title>
 <link rel="icon" href="../../icons/moss.svg">
@@ -316,6 +317,14 @@
     <div id="new-choices" class="new-cards"></div>
     <details id="new-more"><summary>More</summary><div id="new-tools-more" class="new-cards"></div><div id="new-others"></div></details>
   </div>
+  <div class="new-step" data-step="reading" hidden>
+    <form id="new-reading-form">
+      <p>Larger text in articles. Everything else on the page stays as it is.</p>
+      <fieldset id="new-reading-sizes"><legend>Text size in pixels</legend></fieldset>
+      <p id="new-reading-where"></p>
+      <button class="btn primary">Make it</button>
+    </form>
+  </div>
   <div class="new-step" data-step="describe" hidden>
     <form id="new-describe">
       <label for="new-request" id="new-ask">What should it do, and on which website?</label>
@@ -368,8 +377,8 @@
   <ul id="ai-review-access"></ul>
   <h3>What it does</h3>
   <div id="ai-review-logic"></div>
-  <button id="ai-accept" class="btn primary" type="button">Use this</button>
-  <form method="dialog"><button class="btn ghost">Discard</button></form>
+  <div class="review-foot"><button id="ai-accept" class="btn primary" type="button">Use this</button>
+  <form method="dialog"><button class="btn ghost">Discard</button></form></div>
 </dialog>
 <iframe hidden title="Isolated action runner" sandbox="allow-scripts" src="sandbox.html"></iframe>
 <script type="module" src="studio.js"></script>

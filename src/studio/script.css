@@ -41,7 +41,8 @@ header button:not(.btn)#theme-toggle { display: inline-grid; }
 #live-say { padding: 12px 16px; font-size: 16px; font-weight: 600; background: var(--bg-2); border-radius: var(--r-sm); overflow-wrap: anywhere; }
 .live[data-kind=ok] #live-say { background: var(--accent-soft); }
 .live:is([data-kind=error], [data-kind=missing], [data-kind=silent], [data-kind=stop]) #live-say { color: var(--warn); background: var(--warn-bg); }
-.live[data-kind=busy] #live-say { color: var(--muted); }
+.live[data-kind=unsure] #live-say { background: var(--warn-bg); color: var(--warn); }
+.live:is([data-kind=busy], [data-kind=edited]) #live-say { color: var(--muted); }
 #live-details summary { color: var(--muted); font-size: 14px; cursor: pointer; }
 #live-facts { margin: 8px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.5 var(--mono); }
 #live-ask { display: grid; gap: 8px; }

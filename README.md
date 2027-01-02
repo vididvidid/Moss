@@ -30,10 +30,23 @@ Building with blocks on a website is new and still experimental.
 
 ## If you write code
 
-- **Turn a userscript into a real extension.** Moss runs Tampermonkey and Violentmonkey scripts as they are, and exports any of them as a standalone Manifest V3 extension with only the code and permissions it uses.
+- **Turn a userscript into a real extension.** Moss runs many Tampermonkey and Violentmonkey scripts as they are ([what was tested](docs/userscript-compatibility.md)), and exports them as a standalone Manifest V3 extension with only the code and permissions it uses.
 - **Give a script more room.** Run it beside a page, inside the page, or as a background script with Chrome's own APIs.
 - **Read all of it.** Plain JavaScript with no dependencies and no build step. What you load is what you see here.
 - **Bring your own AI, or none.** Claude Code or Codex in your terminal, an API key, a local model, or a chat you are signed in to.
+
+## Which one do you need?
+
+| | Moss | Moss Personal | The sample on the website |
+| --- | --- | --- | --- |
+| For | making your own extensions | hiding a section or enlarging article text, without building | seeing what a small extension is |
+| Get it | [Install](#install) | load the `personal` folder with **Load unpacked**. It is an experiment and has no release | [the website](https://vididvidid.github.io/Moss/), then a zip for one secure website |
+| Chrome asks for | reading and changing all websites, the debugger, notifications | the page you press it on, and one website at a time when you save | the one website you typed |
+| You do | Developer mode, and **Allow User Scripts** | Developer mode | Developer mode |
+| Limits | a part that cannot be told apart is not kept hidden | two kinds of sections and plain articles | nothing to edit later without Moss |
+| Remove it | `chrome://extensions`. This deletes what you made, so download a backup first | `chrome://extensions` | `chrome://extensions` |
+
+All three need a computer with Chrome 120 or newer, or another browser built on Chromium. People who write code can go on to [Work on Moss](#work-on-moss).
 
 ## Install
 
@@ -49,6 +62,7 @@ Now click Moss in the toolbar and choose **New extension**. It needs Chrome 120 
 
 | I want to… | Read |
 | --- | --- |
+| make the text of articles larger | [Larger article text](https://vididvidid.github.io/Moss/larger-article-text.html) |
 | build an extension without code | [Studio guide](docs/studio.md) |
 | see every feature, header key and API | [Reference](docs/reference.md) |
 | know what happens to my data | [Privacy](PRIVACY.md) |

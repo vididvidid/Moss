@@ -206,6 +206,11 @@ function moss_core(ctx) {
                         args.push(rt.api[name]);
                     } else if (name === 'GM_device' || name === 'GM_split') {
                         // These APIs are optional objects. Userscripts probe for them with typeof.
+                        // One that does not would stop halfway, so it does not start at all.
+                        const probes = new RegExp('typeof\\s+' + name + '|!\\s*' + name + '\\b|\\(\\s*' + name + '\\s*[)&|]|' + name + '\\s*(?:\\?\\.|&&|[!=]==?)');
+                        if (String(main).includes(name + '.') && !probes.test(String(main))) {
+                            throw new Error(name + ' is not available here, so this script was not started.');
+                        }
                         args.push(undefined);
                     } else {
                         args.push(not_bundled(name));

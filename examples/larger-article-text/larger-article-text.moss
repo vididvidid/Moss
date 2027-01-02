@@ -1,0 +1,78 @@
+// ==Moss==
+// name:       Article text on www.example.com
+// version:    1.0.0
+// description: Article text at 22 pixels
+// match:      https://www.example.com/*
+// sandbox:    isolated
+// use:        moss/ui/toast as toast
+// ==/Moss==
+
+// Made with blocks. Change them under Blocks, or change this code by hand.
+// blocks: [{\"type\":\"open\",\"steps\":[{\"type\":\"article\",\"size\":22}]}]
+
+// Helpers from Moss: they keep each change on the part it was made for.
+const kept = new Map();
+function keep_while(name, find) {
+    if (kept.has(name)) {
+        return;
+    }
+    let held = null;
+
+    /*
+     * check() — the page changed: is it still the same part?
+     */
+    function check() {
+        const found = find();
+        if (found !== held) {
+            if (held !== null) {
+                held.removeAttribute(name);
+            }
+            if (found !== null) {
+                found.setAttribute(name, '');
+            }
+            held = found;
+        }
+    }
+
+    const watcher = new MutationObserver(check);
+    kept.set(name, watcher);
+    watcher.observe(document.documentElement, {
+        subtree: true, childList: true, characterData: true, attributes: true,
+        attributeFilter: ['id', 'class', 'role', 'aria-label', 'aria-labelledby'],
+    });
+    check();
+    if (typeof GM_info === 'object') {
+        document.addEventListener('moss-stop:' + GM_info.script.name, function (event) {
+            watcher.disconnect();
+            if (held !== null) {
+                held.removeAttribute(name);
+            }
+            held = null;
+            kept.delete(name);
+            event.preventDefault(); // tells Moss that the page is as it was
+        }, { once: true });
+    }
+}
+function article_here() {
+    const found = document.querySelectorAll('main > article');
+    if (found.length !== 1 || found[0].querySelector('h1') === null) {
+        return null;
+    }
+    const busy = 'form, input, textarea, select, button, dialog, [contenteditable], [role=alert], [role=alertdialog], [role=dialog], [role=status]';
+    return found[0].querySelector(busy) === null && found[0].querySelectorAll(':scope > p').length >= 3 ? found[0] : null;
+}
+function keep_article() {
+    keep_while('data-moss-article', article_here);
+}
+// End of the helpers from Moss.
+
+/*
+ * event_1() — when the page opens
+ */
+async function event_1() {
+    { // Article text size
+        GM_addStyle("[data-moss-article] > p { font-size: 22px !important; }");
+        keep_article();
+    }
+}
+event_1();

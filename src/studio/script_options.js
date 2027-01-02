@@ -78,6 +78,7 @@ export function update_status_text(u) {
         'updated': `updated${u.version ? ` to v${u.version}` : ''}`,
         'local-changes': 'newer version available, but you edited this extension here — use ↻ Update',
         'not-newer': 'source changed but @version did not go up',
+        'new-access': 'a newer version waits for your yes. Press ↻ Update now',
         'error': 'failed',
     };
     const what = value_or(words[u.status], u.status);
@@ -208,6 +209,10 @@ export async function update_from_source(s) {
             if (!confirm('You changed this extension in Moss since it was imported. Replace your changes with the latest version from the source?')) {
                 return;
             }
+        }
+        if (check.access.length > 0 && !confirm('The new version wants more than before:\n\n• It ' + check.access.join('\n• It ') + '\n\nUpdate anyway?')) {
+            await store.record_update(s.id, { status: 'new-access', error: 'You kept the version you have.' });
+            return;
         }
         const before = parse_meta(s.code).meta.version;
         app.own_write = check.code; // not an outside change: don't announce it twice

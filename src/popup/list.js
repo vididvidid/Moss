@@ -18,6 +18,7 @@ import { with_blocked_pages } from '../lib/bundler.js';
 import { by_folder, list_extensions, load_looks, problem_of, switch_item } from '../lib/extensions_list.js';
 import { glyph, mount_wordmark } from '../lib/glyphs.js';
 import { url_matches } from '../lib/meta.js';
+import { stops_cleanly } from '../lib/page_blocks.js';
 import { resolve_settings } from '../lib/settings.js';
 import { load_moss_enabled, load_scripts, load_settings_raw, save_moss_enabled } from '../lib/store.js';
 import { load_studio_apps } from '../lib/studio-moss.js';
@@ -120,6 +121,45 @@ async function load_items() {
 }
 
 /*
+ * stop_in_page(name) -> { stopped, typed }. Runs inside the website, so it may not use anything
+ * outside itself. stopped: the extension with that name took its change back. typed: a field holds
+ * something that loading the page again would lose. What is in it is not read out of the page.
+ */
+function stop_in_page(name) {
+    const stopped = name !== '' && !document.dispatchEvent(new Event('moss-stop:' + name, { cancelable: true }));
+    let typed = false;
+    for (const field of document.querySelectorAll('input, textarea, select, [contenteditable=""], [contenteditable=true]')) {
+        if (field.localName === 'select') {
+            for (const option of field.options) {
+                typed = typed || (option.selected !== option.defaultSelected && field.selectedIndex > 0);
+            }
+        } else if (['checkbox', 'radio'].includes(field.type)) {
+            typed = typed || field.checked !== field.defaultChecked;
+        } else if (field.type !== 'hidden') {
+            typed = typed || (field.value === undefined ? document.activeElement === field : field.value !== field.defaultValue);
+        }
+    }
+    return { stopped, typed };
+}
+
+/*
+ * ask_page(name) -> { stopped, typed } from every frame of the open page; neither when Chrome does
+ * not let Moss look
+ */
+async function ask_page(name) {
+    const out = { stopped: false, typed: false };
+    try {
+        for (const { result } of await chrome.scripting.executeScript({ target: { tabId: popup.tab.id, allFrames: true }, func: stop_in_page, args: [name] })) {
+            out.stopped = out.stopped || (result !== null && result.stopped);
+            out.typed = out.typed || (result !== null && result.typed);
+        }
+    } catch (error) {
+        // a page that Chrome protects: nothing of ours runs there
+    }
+    return out;
+}
+
+/*
  * toggle(item, on) — switch an extension, then do what popup.on_toggle says about the page
  */
 async function toggle(item, on) {
@@ -127,10 +167,17 @@ async function toggle(item, on) {
     await load_items();
     draw_front();
     const choice = popup.settings['popup.on_toggle'];
-    if (!runs_here(item) || choice === 'nothing') {
+    if (!runs_here(item)) {
         return;
     }
-    if (choice === 'button') {
+    const clean = !on && stops_cleanly(item.script.code);
+    const page = await ask_page(clean ? item.meta.name : '');
+    if ((clean && page.stopped) || choice === 'nothing') {
+        $('reload-bar').hidden = true;
+        return;
+    }
+    $('reload-words').textContent = page.typed ? 'You typed something on this page. Loading it again can lose that.' : 'Reload the page for the change to take effect.';
+    if (choice === 'button' || page.typed) {
         $('reload-bar').hidden = false;
         return;
     }

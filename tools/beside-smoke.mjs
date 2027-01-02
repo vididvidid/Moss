@@ -172,7 +172,7 @@ try {
     await panel.until('document.querySelector("[data-step=hide] .btn").textContent === "Heading"', 'The part is chosen');
     await panel.run('document.querySelector("#blocks-try").click()');
     await site.locator('h1').waitFor({ state: 'hidden' });
-    await panel.until('/without problems/.test(document.querySelector("#blocks-say").textContent)', 'The blocks work');
+    await panel.until('/What you picked is hidden/.test(document.querySelector("#blocks-say").textContent)', 'The blocks work');
     assert.match(await panel.run('document.querySelector("#code").value'), /GM_addStyle/, 'blocks are ordinary code');
     console.log('ok   Blocks change the website without AI or code');
     await panel.run('setTimeout(function () { window.close(); }, 50)');
@@ -242,6 +242,29 @@ try {
     await page.waitForFunction(function () { return document.querySelector('#code').value.includes('.lost4'); });
     await page.waitForFunction(function () { return !document.querySelector('#earlier-dialog').open; });
     console.log('ok   Earlier versions come back from the menu');
+
+    // What is open now has a mistake. The last one that ran without errors is at the top, and
+    // bringing it back changes this extension only.
+    const others = function () {
+        return page.evaluate(async function (own) {
+            const { scripts } = await chrome.storage.local.get('scripts');
+            delete scripts[own];
+            return JSON.stringify(scripts);
+        }, id);
+    };
+    const before = await others();
+    await page.reload();
+    await page.locator('#editor-menu summary').click();
+    await page.locator('#earlier').click();
+    await page.locator('.earlier-row').first().waitFor();
+    assert.equal(await page.locator('.earlier-row').first().getAttribute('id'), 'last-worked');
+    await page.locator('#last-worked button').click();
+    await page.waitForFunction(async function (key) {
+        const { code } = (await chrome.storage.local.get('scripts')).scripts[key];
+        return code.includes('0, 0, 200') && !code.includes('.lost');
+    }, id);
+    assert.equal(await others(), before, 'nothing else changed');
+    console.log('ok   The last version that ran without errors comes back after a reload');
 
     // Everything is gone at once: Home offers the safety copy.
     await page.evaluate(async function () {

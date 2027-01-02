@@ -1,17 +1,7 @@
 'use strict';
 
+import { access_report } from '../src/lib/access_report.js';
 import { audit_package } from './moss-audit.js';
-
-/*
- * ordered_entries(entries) -> { name, reason } rows sorted by name and reason
- */
-function ordered_entries(entries) {
-    return entries.sort(function (a, b) {
-        const x = JSON.stringify([a.name, a.scope, a.reason]);
-        const y = JSON.stringify([b.name, b.scope, b.reason]);
-        return x < y ? -1 : Number(x > y);
-    });
-}
 
 /*
  * build_report(result) -> deterministic file, module, and permission inventory
@@ -37,36 +27,8 @@ export function build_report(result) {
     for (const file of result.files) {
         files.push(file.path);
     }
-    const permissions = [];
-    const hosts = [];
-    const fields = {
-        permissions: permissions,
-        optional_permissions: permissions,
-        host_permissions: hosts,
-        optional_host_permissions: hosts,
-    };
-    for (const [field, list] of Object.entries(fields)) {
-        for (const name of result.manifest[field] || []) {
-            list.push({ name: name, scope: field.startsWith('optional_') ? 'optional' : 'required', reason: reasons.get(name) || 'manifest.' + field });
-        }
-    }
-    const matches = new Set();
-    for (const entry of result.manifest.content_scripts || []) {
-        for (const pattern of entry.matches) {
-            matches.add(pattern);
-        }
-    }
-    for (const pattern of matches) {
-        hosts.push({ name: pattern, scope: 'content-script', reason: plan ? 'script match rules' : 'manifest.content_scripts.matches' });
-    }
-    const external = result.manifest.externally_connectable || {};
-    for (const pattern of external.matches || []) {
-        hosts.push({ name: pattern, scope: 'external', reason: 'Incoming website messages' });
-    }
-    if (result.native_host) {
-        permissions.push({ name: result.native_host, scope: 'native-host', reason: 'Native companion' });
-    }
-    return { version: 1, findings: audit_package(result), files: files.sort(), modules: modules.sort(), permissions: ordered_entries(permissions), hosts: ordered_entries(hosts) };
+    const access = access_report(result.manifest, { reasons, runs_why: plan ? 'script match rules' : '', native_host: result.native_host });
+    return { version: 1, findings: audit_package(result), files: files.sort(), modules: modules.sort(), permissions: access.permissions, hosts: access.hosts };
 }
 
 /*

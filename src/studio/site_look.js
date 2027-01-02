@@ -1,13 +1,16 @@
 'use strict';
 /*
  * The preview of an extension that changes a website: a still copy of that website, with the
- * extension's design on it. Before and After compare the two. What an extension does, such as new
- * buttons, shows when it really runs, under "See it live".
+ * extension's design on it. What the extension adds, such as a button or a game, runs in a
+ * see-through page on top (look_run.js). Before and After compare the two.
  */
-import { page_parts } from '../lib/live_check.js';
+import { plan } from '../lib/bundler.js';
+import { styles_in } from '../lib/live_check.js';
 import { copy_page, look_only, still_page } from '../lib/site_snapshot.js';
+import { sources_create } from '../lib/sources.js';
 
 const SHAPE = 10 / 16;
+const SETTLE = 500; // wait this long after the last change to the code before it runs again
 
 /*
  * make(tag, details, children) -> a new element
@@ -49,17 +52,24 @@ export function make_look(root) {
     const frame = make('iframe', { title: 'The website with your design', tabIndex: -1 });
     frame.setAttribute('sandbox', 'allow-same-origin'); // no scripts
     frame.setAttribute('referrerpolicy', 'no-referrer');
-    const view = make('div', { className: 'look-view' }, [frame]);
+    frame.className = 'look-copy';
+    const layer = make('iframe', { title: 'What your extension adds', className: 'look-layer is-idle' });
+    layer.setAttribute('sandbox', 'allow-scripts'); // and nothing else: nobody has agreed to this code yet
+    const view = make('div', { className: 'look-view' }, [frame, layer]);
+    const presses = make('div', { className: 'look-commands' });
     const open = make('button', { type: 'button', className: 'btn primary' });
     const note = make('p', { className: 'look-note' });
     note.setAttribute('role', 'status');
     root.classList.add('site-look');
-    root.append(make('div', { className: 'look-bar' }, [name, again, compare]), view, open, note);
+    root.append(make('div', { className: 'look-bar' }, [name, again, compare]), view, presses, open, note);
 
     let site = { tab_id: 0, address: '', code: '' };
     let with_design = true;
     let width = 1280;
     let turn = 0;
+    let adds = { made: false, commands: [] };
+    let running = '';   // the code in the layer
+    let timer = 0;
 
     /*
      * fit() — show the website at the width it has in its tab, made smaller
@@ -68,9 +78,11 @@ export function make_look(root) {
         const scale = view.clientWidth / width;
         if (scale > 0) {
             view.style.height = Math.round(view.clientWidth * SHAPE) + 'px';
-            frame.style.width = width + 'px';
-            frame.style.height = Math.round(view.clientWidth * SHAPE / scale) + 'px';
-            frame.style.transform = 'scale(' + scale + ')';
+            for (const part of [frame, layer]) {
+                part.style.width = width + 'px';
+                part.style.height = Math.round(view.clientHeight / scale) + 'px'; // the dialog may make it less tall
+                part.style.transform = 'scale(' + scale + ')';
+            }
         }
     }
 
@@ -78,7 +90,56 @@ export function make_look(root) {
      * design() -> the style sheet to put on the copy
      */
     function design() {
-        return look_only(page_parts(site.code).styles.join('\n'));
+        return look_only(styles_in(site.code).join('\n'));
+    }
+
+    /*
+     * run() — start the extension in the layer, from the beginning
+     */
+    function run() {
+        clearTimeout(timer);
+        if (running === site.code) {
+            return;
+        }
+        running = site.code;
+        adds = { made: false, commands: [] };
+        layer.src = running === '' ? 'about:blank' : 'look_run.html';
+    }
+
+    /*
+     * start() — the layer is ready: give it the code, and the Moss modules the code uses
+     */
+    async function start() {
+        const code = running;
+        if (code === '' || !layer.src.endsWith('look_run.html')) {
+            return;
+        }
+        const parts = await plan({ id: 'preview', code, options: {} }, { sources: sources_create({}, {}), settings: {} });
+        if (code !== running || parts.mode === 'extension') {
+            return;
+        }
+        const modules = {};
+        for (const item of parts.modules) {
+            modules[item.name] = item.src;
+        }
+        // It has no address of its own, so there is no narrower target than "*".
+        layer.contentWindow.postMessage({ run: { code, modules, aliases: parts.aliases, name: parts.meta.name } }, '*');
+    }
+
+    /*
+     * show_presses() — what it puts in the toolbar popup, to press here
+     */
+    function show_presses() {
+        presses.replaceChildren();
+        for (let i = 0; i < adds.commands.length; i++) {
+            const press = make('button', { type: 'button', className: 'btn', textContent: adds.commands[i] });
+            press.addEventListener('click', function () {
+                with_design = true;
+                layer.contentWindow.postMessage({ press: i }, '*');
+                draw();
+            });
+            presses.append(press);
+        }
     }
 
     /*
@@ -87,7 +148,10 @@ export function make_look(root) {
     function draw() {
         const css = design();
         const has_design = css.trim() !== '';
-        compare.hidden = !has_design || view.hidden;
+        const has_look = has_design || adds.made;
+        compare.hidden = !has_look || view.hidden;
+        layer.classList.toggle('is-idle', !adds.made || !with_design); // still laid out, so it can say what there is to see
+        presses.hidden = view.hidden || adds.made || adds.commands.length === 0;
         before.setAttribute('aria-pressed', String(!with_design));
         after.setAttribute('aria-pressed', String(with_design));
         const inside = frame.contentDocument;
@@ -103,8 +167,10 @@ export function make_look(root) {
         inside.head.append(style); // last, like the real one
         if (!view.hidden) {
             note.textContent = site.code === '' ? 'This is how it looks now. Your change shows here as soon as the AI has answered.' :
-                has_design ? 'A still copy of the website with your design on it.' :
-                    'This one changes what the website does, not its look. See it live to try it.';
+                adds.made ? 'This is a still copy of the website, and your extension runs on top of it. Try it here.' :
+                    has_design ? 'A still copy of the website with your design on it.' :
+                        adds.commands.length > 0 ? 'Press a button to try it on this still copy of the website.' :
+                            'This one works with the website itself, so a still copy cannot show it. You see it there right after “Use this”.';
         }
     }
 
@@ -119,7 +185,7 @@ export function make_look(root) {
         note.textContent = 'Copying the website…';
         try {
             await loaded(site.tab_id);
-            const [result] = await chrome.scripting.executeScript({ target: { tabId: site.tab_id }, func: copy_page, args: [page_parts(site.code).styles] });
+            const [result] = await chrome.scripting.executeScript({ target: { tabId: site.tab_id }, func: copy_page, args: [styles_in(site.code)] });
             if (mine !== turn) {
                 return;
             }
@@ -127,6 +193,7 @@ export function make_look(root) {
             view.hidden = false;
             frame.srcdoc = still_page(result.result);
             fit();
+            run();
         } catch (error) {
             if (mine === turn) {
                 view.hidden = true;
@@ -145,6 +212,25 @@ export function make_look(root) {
             // It is a picture: nothing in it leads anywhere.
             inside.addEventListener('click', function (event) { event.preventDefault(); }, true);
             inside.addEventListener('submit', function (event) { event.preventDefault(); }, true);
+        }
+    });
+    layer.addEventListener('load', function () {
+        start().catch(function (error) { console.warn('Moss: no preview of what it adds', error); });
+    });
+    window.addEventListener('message', function (event) {
+        if (event.source !== layer.contentWindow || !event.data) {
+            return;
+        }
+        const look = event.data.look;
+        if (look && Array.isArray(look.commands)) {
+            adds = { made: look.made === true, commands: [] };
+            for (const caption of look.commands.slice(0, 6)) {
+                adds.commands.push(String(caption).slice(0, 60));
+            }
+            show_presses();
+            draw();
+        } else if (Number.isFinite(event.data.wheel) && frame.contentWindow) {
+            frame.contentWindow.scrollBy(0, event.data.wheel);
         }
     });
     before.addEventListener('click', function () {
@@ -170,6 +256,7 @@ export function make_look(root) {
             site = { ...next };
             root.hidden = false;
             if (same) {
+                run();
                 draw();
                 return;
             }
@@ -190,6 +277,10 @@ export function make_look(root) {
         set_code: function (code) {
             site.code = code;
             draw();
+            clearTimeout(timer);
+            if (!view.hidden) {
+                timer = setTimeout(run, SETTLE);
+            }
         },
         clear: function () {
             turn++;
@@ -197,6 +288,8 @@ export function make_look(root) {
             view.hidden = true;
             frame.srcdoc = '';
             site = { tab_id: 0, address: '', code: '' };
+            run();
+            layer.classList.add('is-idle');
         },
     };
 }

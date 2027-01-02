@@ -2,11 +2,14 @@
 /*
  * Step 3 for an extension written in code: review it, then download it as its own extension.
  */
+import { access_report, SCOPES } from '../lib/access_report.js';
 import { slugify } from '../lib/bundler.js';
 import { export_extension } from '../lib/exporter.js';
 import { load_looks, seed_for } from '../lib/extensions_list.js';
 import { png_icons } from '../lib/icon_png.js';
 import { parse_meta } from '../lib/meta.js';
+import { reading_of } from '../lib/page_blocks.js';
+import { read_article_recipe } from '../../personal/recipe.js';
 import { FEATURES } from '../shared/features.js';
 import { zip } from '../lib/zip.js';
 import { $, app, byte_size, current, debounce, download, format_size, h, reason_list, sources, toast } from '../workspace/common.js';
@@ -51,6 +54,22 @@ export function export_feature_rows(p) {
 }
 
 /*
+ * access_rows(result) -> rows for reason_list: what the finished manifest gives access to
+ */
+function access_rows(result) {
+    const reasons = new Map();
+    for (const item of result.plan.permissions.concat(result.plan.host_permissions)) {
+        reasons.set(item.name, item.reason);
+    }
+    const access = access_report(result.manifest, { reasons, runs_why: 'from its match rules' });
+    const rows = [];
+    for (const item of access.hosts.concat(access.permissions)) {
+        rows.push({ name: item.name, reason: SCOPES[item.scope] + ': ' + item.reason });
+    }
+    return rows;
+}
+
+/*
  * refresh_export() — rebuild the export preview from the dialog's choices
  */
 export async function refresh_export() {
@@ -84,7 +103,7 @@ export async function refresh_export() {
         exporter.result = result;
         const p = result.plan;
         $('ex-features').replaceChildren(...export_feature_rows(p));
-        $('ex-permissions').replaceChildren(reason_list(p.permissions.concat(p.host_permissions), 'None.'));
+        $('ex-permissions').replaceChildren(reason_list(access_rows(result), 'None.'));
         let total = 0;
         const rows = [];
         for (const f of result.files) {
@@ -120,6 +139,7 @@ export async function open_export() {
     $('ex-source').checked = app.settings['export.include_source'];
     $('ex-readme').checked = app.settings['export.include_readme'];
     $('ex-manifest-wrap').hidden = !app.settings['export.review_manifest'];
+    $('ex-recipe-row').hidden = reading_of($('code').value) === null;
     $('export-dialog').showModal();
     await refresh_export();
 }
@@ -143,6 +163,19 @@ export function download_export(event) {
 }
 
 /*
+ * download_recipe() — the reading preset as data for Moss Personal, which has no code in it
+ */
+function download_recipe() {
+    const preset = reading_of($('code').value);
+    if (preset === null) {
+        return;
+    }
+    const name = parse_meta($('code').value).meta.name.slice(0, 80);
+    const recipe = read_article_recipe({ version: 2, kind: 'article', name, origin: 'https://' + preset.host, size: preset.size });
+    download(new Blob([JSON.stringify(recipe, null, 4)], { type: 'application/json' }), 'moss-recipe.json');
+}
+
+/*
  * wire_export() — connect the export dialog
  */
 export function wire_export() {
@@ -161,4 +194,5 @@ export function wire_export() {
         refresh_export();
     }, 400));
     $('ex-download').addEventListener('click', download_export);
+    $('ex-recipe').addEventListener('click', download_recipe);
 }

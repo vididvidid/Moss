@@ -8,7 +8,7 @@
     const candidates = [];
     for (const section of document.querySelectorAll('main > section, main > aside')) {
         if (section.matches('[data-essential], [role], [hidden]') ||
-            section.querySelector('[data-essential],form,dialog,input,button,video,article,nav,iframe,[role]') ||
+            section.querySelector('[data-essential],form,dialog,input,select,textarea,button,video,audio,article,nav,iframe,[role],[contenteditable]') ||
             !section.getClientRects().length) {
             continue;
         }
@@ -37,12 +37,14 @@
         const undo = document.createElement('button');
         undo.textContent = 'Undo';
         undo.onclick = close;
-        message.textContent = 'Section hidden until reload';
+        message.textContent = 'Hidden on this page only. It comes back when you load the page again.';
         root.replaceChildren(message, undo);
         undo.focus();
+        let can_remember = false;
         if (location.protocol === 'https:' && !location.port) {
             for (const kind of ['stories', 'lessons']) {
                 if (globalThis.moss_target(kind) === section) {
+                    can_remember = true;
                     const save = document.createElement('button');
                     save.textContent = 'Remember on this site';
                     save.onclick = async function () {
@@ -63,6 +65,12 @@
                     root.append(save);
                 }
             }
+        }
+        if (!can_remember) {
+            const why = document.createElement('p');
+            why.textContent = 'Moss cannot remember this section, because it may not find it again safely.';
+            why.style.cssText = 'margin:8px 0 0;max-width:280px;font-size:14px';
+            root.append(why);
         }
     }
 

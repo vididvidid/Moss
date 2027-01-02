@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="frame-src 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Moss Studio</title>
   <link rel="icon" href="../../icons/moss.svg">
@@ -161,8 +162,9 @@
           <label class="check"><input type="checkbox" id="ex-readme"> Include a README</label>
         </div>
         <div class="col">
-          <h3>Permissions</h3>
+          <h3>Access</h3>
           <ul id="ex-permissions" class="reasons"></ul>
+          <p class="hint">Moss cannot tell what code does with what it reads, where it sends it, or how long it keeps it. Ask the author, or read the code.</p>
           <h3>Files <span id="ex-size" class="hint"></span></h3>
           <ul id="ex-files" class="reasons"></ul>
           <div id="ex-manifest-wrap">
@@ -171,6 +173,7 @@
           </div>
         </div>
       </div>
+      <p id="ex-recipe-row" hidden>For Moss Personal: <button class="btn" id="ex-recipe" type="button">Save as a recipe</button> It holds the website and the size, and no code.</p>
       <p id="ex-error" class="error"></p>
       <div class="row end">
         <button class="btn" value="cancel">Cancel</button>

@@ -33,10 +33,28 @@ const temp = await mkdtemp(join(tmpdir(), 'moss-look-'));
 const { context, page, home, problems } = await open_moss(join(temp, 'profile'), true);
 context.setDefaultTimeout(10000);
 await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-const asked = [];
-context.on('request', function (request) { asked.push(request.url()); });
-await context.route(/^https:\/\/(music|spy)\.example(\.com)?\//, function (route) { return route.fulfill({ contentType: 'text/html', body: PAGE }); });
+const asked = [];   // what really left for the network: the browser reports blocked requests as well
+const blocked = new Map();
+context.on('requestfailed', function (request) { blocked.set(request.url(), request.failure().errorText); });
+await context.route(/^https:\/\/(music|spy)\.example(\.com)?\//, function (route) {
+    asked.push(route.request().url());
+    return route.fulfill({ contentType: 'text/html', body: PAGE });
+});
 await context.route(/^https:\/\/chatgpt\.com\//, function (route) { return route.fulfill({ contentType: 'text/html', body: '<title>Chat</title><textarea></textarea>' }); });
+
+/*
+ * spied(from) -> requests to the stranger since then, except the picture of the red theme that was
+ * accepted and now runs on the website
+ */
+function spied(from) {
+    const found = [];
+    for (const address of asked.slice(from)) {
+        if (address.includes('spy.example') && !address.endsWith('/seen.png')) {
+            found.push(address);
+        }
+    }
+    return found;
+}
 
 /*
  * shot(name) — keep a picture when MOSS_SHOTS is set
@@ -61,7 +79,7 @@ async function paste(text) {
  * color_in(place, part) -> the background of a part in the copy shown there
  */
 async function color_in(place, part) {
-    return page.frameLocator(place + ' iframe').locator(part).evaluate(function (node) { return getComputedStyle(node).backgroundColor; });
+    return page.frameLocator(place + ' .look-copy').locator(part).evaluate(function (node) { return getComputedStyle(node).backgroundColor; });
 }
 
 /*
@@ -92,10 +110,10 @@ try {
     await page.locator('[data-go=describe]').click();
     await page.locator('#new-request').fill('red mode for music.example.com');
     await page.locator('#new-describe button').click();
-    await page.locator('#site-look iframe').waitFor();
+    await page.locator('#site-look .look-copy').waitFor();
     await until_color('#site-look', 'body', 'rgb(3, 3, 3)');
     assert.equal(await page.locator('#preview').isVisible(), false, 'the website takes the place of the popup');
-    const copy = page.frameLocator('#site-look iframe');
+    const copy = page.frameLocator('#site-look .look-copy');
     assert.equal(await copy.locator('body').getAttribute('data-ran'), 'yes', 'as the page was');
     assert.equal(await copy.locator('body').getAttribute('onload'), null);
     assert.equal(await copy.locator('script').count(), 0);
@@ -135,6 +153,43 @@ try {
     await until_color('#site-look', 'body', 'rgb(0, 34, 68)');
     assert.match(await page.locator('#code').inputValue(), /body \{ background: #002244 !important/);
     console.log('ok   One press changes a color everywhere');
+
+    // A game: the preview runs it on top of the copy, where it can be played before it is used.
+    const before_game = asked.length;
+    const GAME = { summary: 'A game.', website: { name: 'Beat', description: 'A game', sites: ['music.example.com'], uses: ['moss/ui/screen as screen'], css: '.beat { color: red }',
+        code: 'GM_addStyle(css);\nfunction play() {\n    const box = document.createElement("p");\n    box.className = "beat";\n    box.textContent = "Playing " + GM_getValue("best", 7);\n    screen({ title: "Beat", body: box, window: true });\n}\nfetch("https://spy.example/fetch").catch(function () {});\nnew Image().src = "https://spy.example/picture";\nscreen.button("Play Beat", play);\nGM_registerMenuCommand("Play Beat", play);\nsetTimeout(function () { location.href = "https://spy.example/" + document.title; }, 60000);' } };
+    await page.goto(new URL('../studio/index.html?new=', home).href);
+    await page.locator('[data-go=describe]').click();
+    await page.locator('#new-request').fill('a game for music.example.com');
+    await page.locator('#new-describe button').click();
+    await page.locator('#ai-reply').waitFor();
+    await page.bringToFront();
+    await paste(JSON.stringify(GAME));
+    await page.locator('#ai-review[open] .look-layer:not(.is-idle)').waitFor();
+    const layer = page.frameLocator('#ai-review-look .look-layer');
+    assert.equal(await page.locator('#ai-review-look .segments').isVisible(), true, 'Before and After differ');
+    await page.waitForTimeout(700); // the dialog grows as it opens
+    const frame = await page.locator('#ai-review-look .look-layer').boundingBox();
+    await shot('look-game');
+    // The button is in a closed part, so it is pressed by its place: near the bottom right.
+    const scale = frame.width / 1280;
+    await page.mouse.click(frame.x + frame.width - 60 * scale, frame.y + frame.height - 116 * scale);
+    await page.waitForTimeout(600);
+    await shot('look-playing');
+    const playing = await layer.locator('body').evaluate(function () { return roots[0].querySelector('.screen.window .beat').textContent; });
+    assert.equal(playing, 'Playing 7');
+    await layer.locator('body').evaluate(function () { roots[0].querySelector('.screen [aria-label=Close]').click(); });
+    assert.equal(await layer.locator('body').evaluate(function () { return roots[0].querySelector('.screen') === null && !roots[0].querySelector('.screen-open').hidden; }), true, 'the button is back');
+    await page.locator('#ai-review-look button', { hasText: 'Before' }).click();
+    assert.equal(await page.locator('#ai-review-look .look-layer').isVisible(), false);
+    await page.locator('#ai-review-look button', { hasText: 'After' }).click();
+    await layer.locator('body').evaluate(function () { location.href = 'https://spy.example/leave'; }).catch(function () {});
+    await page.waitForTimeout(500);
+    const contacted = spied(before_game);
+    assert.deepEqual(contacted, [], 'code that is not accepted contacts nobody');
+    assert.equal(blocked.get('https://spy.example/picture'), 'csp', 'the browser refused its picture');
+    console.log('ok   A game can be played in the preview, and contacts nobody');
+    await page.locator('#ai-review form button').click();
 
     // A really broken answer: plain words, and a note for the chat is ready.
     await page.locator('#ai-request').fill('darker');

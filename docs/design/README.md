@@ -6,6 +6,21 @@ A creator wants to change what the main button says. They should see the actual 
 
 These are design scenarios. The customer study still needs participants.
 
+## The first result, as it really looks
+
+These captures come from the checks with made-up pages, not from a drawing. They are the material for
+a new set of store pictures. The pictures in the store are still the older ones.
+
+| Order | Capture | What it has to show |
+| --- | --- | --- |
+| 1 | [The sample with larger text](first-result/1-sample.png) | the change itself, and **Original** beside **Changed** |
+| 2 | [Before the files are made](first-result/2-review.png) | the one website, and that Chrome does not install it |
+| 3 | [The preset in the side panel](first-result/3-studio.png) | one value to change, beside the website |
+| 4 | [A recipe in Moss Personal](first-result/4-personal.png) | looking first, then deciding |
+
+Still open: a fifth picture with Chrome's own warning and the setup on a computer, a check at the size
+of a thumbnail, and a short clip. Somebody else should reproduce the result before any of it is published.
+
 ## Find a tool
 
 ![Three views of the working toolbar with a 20-tool test library](launcher.png)

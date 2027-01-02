@@ -69,5 +69,5 @@ test('the live preview knows which parts the blocks are about, but not those of 
     stack.steps.push({ type: 'click', part: { selector: '#buy', name: 'Button' } });
     assert.deepEqual(page_parts(put_blocks(new_blocks('example.com'), [stack])).selectors, ['#buy']);
     const game = '// ==Moss==\n// name: Game\n// use: moss/ui/screen as screen\n// ==/Moss==\nconst css = ".card { color: red }";\nbox.querySelector(".card");';
-    assert.deepEqual(page_parts(game), { selectors: [], styles: [] });
+    assert.deepEqual(page_parts(game), { selectors: [], styles: [], made: [], sure: [] });
 });

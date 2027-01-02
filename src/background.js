@@ -949,7 +949,9 @@ async function update_one(s, st, summary, manual) {
     try {
         const check = await check_for_update(s, { settings: st.settings, manual: manual });
         if (check.status !== 'update') {
-            await record_update(s.id, { status: check.status, error: null });
+            // More access is never taken by itself. The version here stays until a person says yes.
+            const wants = check.status === 'new-access' ? 'The new version wants more: it ' + check.access.join(', it ') + '. Nothing was changed.' : null;
+            await record_update(s.id, { status: check.status, error: wants });
             return;
         }
         await put_script(apply_update(s, check));

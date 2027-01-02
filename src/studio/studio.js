@@ -37,7 +37,7 @@ import { install_watch } from '../lib/watch.js';
 import { request_permissions_for } from '../lib/permissions.js';
 import { parse_meta } from '../lib/meta.js';
 import { install_panel_bar } from './panel_bar.js';
-import { new_blocks } from '../lib/page_blocks.js';
+import { new_blocks, new_reading } from '../lib/page_blocks.js';
 import { with_icons } from '../lib/app_icon.js';
 import { load_looks, seed_for } from '../lib/extensions_list.js';
 import { png_icons } from '../lib/icon_png.js';
@@ -1829,6 +1829,8 @@ function start() {
                         download(file.name, file, 'application/json');
                     };
                     by_id('future-project').showModal();
+                } else if (source && Object.hasOwn(source, 'origin') && source.version === 2) {
+                    status('This recipe is for Moss Personal. Open it there.');
                 } else if (source && Object.hasOwn(source, 'origin')) {
                     const recipe = read_recipe(source);
                     by_id('recipe-name').textContent = recipe.name;
@@ -1923,6 +1925,7 @@ function start() {
         create: create_project,
         create_site: function (recipe, site) { return open_code(recipe_code(recipe, site)); },
         create_blocks: function (name) { void open_code(new_blocks(name), '&blocks'); },
+        create_reading: function (preset) { return open_code(new_reading(preset), '&blocks'); },
         describe: function (text) {
             by_id('ai-request').value = text;
             by_id('ai-request').dispatchEvent(new Event('input')); // show the website it names

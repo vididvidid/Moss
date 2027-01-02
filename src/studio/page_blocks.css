@@ -25,6 +25,10 @@
 .pb-fields:empty { display: none; }
 .pb-fields .btn { min-height: 36px; padding: 4px 16px; color: #15211a; background: #fff; box-shadow: none; font-size: 14px; }
 .pb-field, .pb-all { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.pb-field select { min-height: 36px; padding: 4px 12px; color: #15211a; background: #fff; border: 0; border-radius: var(--r-full); font-size: 14px; }
+.pb-step.is-off { background: none; color: var(--muted); border: 2px dashed var(--border); }
+.pb-step.is-off::before { display: none; }
+.pb-fields small { font-size: 13px; }
 .pb-field input { min-width: 0; width: 144px; min-height: 36px; padding: 4px 12px; color: #15211a; background: #fff; border: 0; border-radius: var(--r-full); font-size: 14px; }
 .pb-field input[type=number] { width: 80px; }
 .pb-field input[type=color] { width: 44px; padding: 4px; }

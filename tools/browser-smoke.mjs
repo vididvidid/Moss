@@ -1356,6 +1356,21 @@ async function activate_visual_recorder(cdp, label, device = '') {
 }
 
 /*
+ * recorder_status(cdp, wanted) -> what the recorder says, once it says that or after 4 seconds
+ */
+async function recorder_status(cdp, wanted) {
+    let text = '';
+    for (let i = 0; i < 40; i++) {
+        text = await recorder_eval(cdp, 'function () { return this.querySelector("output").textContent; }');
+        if (text === wanted) {
+            break;
+        }
+        await new Promise(function (resolve) { setTimeout(resolve, 100); });
+    }
+    return text;
+}
+
+/*
  * smoke_visual_automation(temp, origin) -> exercise the recorder's opt-in browser adapters
  */
 async function smoke_visual_automation(temp, origin) {
@@ -1389,7 +1404,13 @@ async function smoke_visual_automation(temp, origin) {
         await child.waitForURL(destination.href);
         await child.locator('moss-studio-view').waitFor({ state: 'attached' });
         const child_size = await child.evaluate(function () { return { width: innerWidth, height: innerHeight }; });
+        // Chrome's debugging bar takes 56 pixels and goes away about five seconds after the device
+        // view. Measuring while it was still there made this check fail now and then. When it is
+        // gone already, the height does not change any more.
+        const with_bar = await page.evaluate(function () { return innerHeight; });
+        await page.waitForFunction(function (height) { return innerHeight > height; }, with_bar, { timeout: 8000 }).catch(function () {});
         const parent_size = await page.evaluate(function () { return { width: innerWidth, height: innerHeight }; });
+        console.log('     Recorder sizes ' + JSON.stringify({ parent_size, child_size }));
         await host.evaluate(async function (setup) {
             const storage = {};
             for (const [address, size, steps] of setup) {
@@ -1398,27 +1419,39 @@ async function smoke_visual_automation(temp, origin) {
             }
             await chrome.storage.local.set(storage);
         }, [[destination.href, child_size, [{ x: 50, y: 25, delay: 0 }]],
-            [page.url(), parent_size, [{ type: 'companion' }]]]);
+            [page.url(), { ...parent_size, height: parent_size.height + 56 }, [{ type: 'companion' }]]]);
         await activate_visual_recorder(cdp, 'Close companion');
         await child.waitForEvent('close');
         await page.reload();
         await page.locator('moss-studio-view').waitFor({ state: 'attached' });
+
+        // A window that is 56 pixels lower than when it was recorded, as with Chrome's debugging
+        // bar: nothing may be clicked or opened.
+        const pages_before = context.pages().length;
+        await activate_visual_recorder(cdp, 'Play');
+        const refused = await recorder_status(cdp, 'Restore the recorded viewport size before playing.');
+        await page.waitForTimeout(300);
+        assert.deepEqual([refused, context.pages().length, page.url()], ['Restore the recorded viewport size before playing.', pages_before, origin + '/navigate.html']);
+
+        // The size is right again.
+        await host.evaluate(async function ([address, size]) {
+            const url = new URL(address);
+            await chrome.storage.local.set({ ['studio_recording:' + url.origin + url.pathname]: { ...size, steps: [{ type: 'companion' }] } });
+        }, [page.url(), parent_size]);
+        await page.reload();
+        await page.locator('moss-studio-view').waitFor({ state: 'attached' });
         const playback = context.waitForEvent('page');
         await activate_visual_recorder(cdp, 'Play');
-        const played = await playback;
+        const played = await playback.catch(async function () {
+            const now = await page.evaluate(function () { return { width: innerWidth, height: innerHeight }; });
+            throw new Error('No companion opened. Recorded ' + JSON.stringify(parent_size) + ', now ' + JSON.stringify(now) + ', pages ' + context.pages().length +
+                ', status "' + await recorder_status(cdp, '') + '"');
+        });
         await played.waitForEvent('close');
         await page.waitForFunction(function () {
             return !!document.querySelector('moss-studio-view');
         });
-        let result;
-        for (let i = 0; i < 40; i++) {
-            result = await recorder_eval(cdp, 'function () { return this.querySelector("output").textContent; }');
-            if (result === 'Playback complete.') {
-                break;
-            }
-            await new Promise(function (resolve) { setTimeout(resolve, 100); });
-        }
-        assert.equal(result, 'Playback complete.');
+        assert.equal(await recorder_status(cdp, 'Playback complete.'), 'Playback complete.', 'pages ' + context.pages().length);
     } finally {
         await context.close();
     }

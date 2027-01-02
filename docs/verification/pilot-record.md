@@ -1,5 +1,90 @@
 # Pilot record
 
+The first part holds rules for Plan 03, written down on 2 January 2027 **before anyone took part. No
+result exists yet.** Whoever fills this in changes "pending" and nothing else. Names, contacts,
+addresses and single answers stay outside this repository.
+
+## Does the problem come back? (E01)
+
+One job: **reading an article whose text is too small or too crowded.** Eight people, four from each
+of two places. Each tried to change the look of a page in the past 30 days.
+
+- Ask about the last two times before showing Moss. Also take people who are satisfied or gave up.
+- It **comes back** when the same thing got in the way of the same job on two different dates within 30 days. Write down whether it was shown or remembered.
+- It took **extra work** only when they did more than in the first try: repaired it on another day, asked for help after it failed, or compared a second tool.
+- Continue with five of eight coming back, three of them with extra work, and a cost that their own way leaves.
+- When browser zoom or reader view solves it, hold new work.
+
+| Asked | Comes back | With extra work | Own way is enough | Decision |
+| --- | --- | --- | --- | --- |
+| pending | pending | pending | pending | pending |
+
+The software was built before this was answered, because its owner asked for the whole plan. That is
+no evidence that people need it.
+
+## Instructions for the field, frozen (E04, E05, E07)
+
+- **Who:** 12 new people with their own computer who read a fitting public page at least three days a week and never had Moss. Enroll them before they see the setup.
+- **What:** one release, written here before the first person: pending. A new version starts a new group.
+- **Task:** make article text larger on one website, change the size once, and undo it. First 10 other people try create and undo (E05): five from a blank start, five from the preset, at most 300 seconds from the change to a checked reload.
+- **Follow-up:** day 1, and once after day 7. Ask whether, when and why. Never ask for an address or a picture of the page.
+- **Three outcomes, kept apart:** alone, with help, said no.
+
+## How to count
+
+| Word | Means |
+| --- | --- |
+| Confirmed | the person used it by choice on days 2 to 7 and gave a reason |
+| Stronger | confirmed, and also shown to us on a harmless page |
+| Not resolved | no answer, or not clear. It is never counted as a yes or a no |
+| Everyone | all who were enrolled, also those who said no or left |
+
+Made-up example with 12 people: 4 confirmed, of which 3 stronger; 1 not resolved; 7 not. Write
+"4 of 12, 1 unknown, so between 4 and 5". Never "4 of 11".
+
+Five of 12 earns a repeat with new people. At three or four, repair the biggest obstacle first. At
+two or fewer, with setup working, change the job.
+
+| | Setup alone | Created and undid | Confirmed day 7 | Stronger | Unknown | Harm | Next step |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Group 1 | pending | pending | pending | pending | pending | pending | pending |
+| Group 2, new people from another place | pending | pending | pending | pending | pending | pending | pending |
+
+Day 7 and week 4 are reported apart. Until group 2 is done, every claim is about one group.
+
+## Still useful, or still making? (E10, days 22 to 28)
+
+Two counts that are never added up: who **still uses** a result (4 of 12 needed), and who made a
+**second real edit or tool** in that week (3 of 12 needed). Only use means a small useful tool. Only
+making means a toy, or work for others.
+
+| Still uses | Made something again | Unknown | Direction |
+| --- | --- | --- | --- |
+| pending | pending | pending | pending |
+
+## Six pairs hand over a recipe (E09)
+
+Recipes and files for developers are written down apart. Nobody has to run unknown code.
+
+| | Recipe | File |
+| --- | --- | --- |
+| Named the right website, 6 of 6 needed | pending | pending |
+| Used and removed it alone, 4 of 6 needed | pending | pending |
+| Changed it by choice, 2 needed | pending | pending |
+| Said no, and why | pending | pending |
+
+## What the next quarter stops
+
+Due at the end of March 2027. Choose one: small tool, makers, script authors, or another job.
+Write down the hours spent, the strongest case against the choice, and what would change it. Then
+stop one thing that is running.
+
+| Choice | Hours | Strongest case against | Next evidence | Stopped |
+| --- | --- | --- | --- | --- |
+| pending, E10 has no result | pending | pending | pending | pending |
+
+# Earlier record (Plan 02)
+
 Use this record with the recruitment and task protocol in plan02.
 Record participant codes, task outcomes and consent to aggregate reporting.
 Keep names, contact details, site addresses and page contents outside this record.

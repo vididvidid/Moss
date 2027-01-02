@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Make article text larger without zooming the page</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="When browser zoom is enough, and how to enlarge only the paragraphs of an article in Chrome.">
+<meta name="theme-color" content="#04432a">
+<meta property="og:title" content="Make article text larger without zooming the page">
+<meta property="og:description" content="When browser zoom is enough, and how to enlarge only the paragraphs of an article.">
+<meta property="og:image" content="https://vididvidid.github.io/Moss/social.png">
+<meta property="og:url" content="https://vididvidid.github.io/Moss/larger-article-text.html">
+<link rel="canonical" href="https://vididvidid.github.io/Moss/larger-article-text.html">
+<link rel="icon" href="moss.svg">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<main>
+<section class="guide">
+<p><a href="index.html">Moss</a></p>
+<h1>Make article text larger without zooming the page</h1>
+<p class="lead"><b>Try zoom first.</b> Press Ctrl and + (⌘ and + on a Mac). Chrome remembers it for that website, and there is nothing to install. Reader mode, in Chrome's menu under More tools, is good for one long article.</p>
+
+<h2>When zoom is not enough</h2>
+<p>Zoom makes everything larger: menus, pictures and margins too. To enlarge only the paragraphs and leave the rest, something has to change the page each time it opens.</p>
+<p>You can see the difference on <a href="index.html#try">the sample newspaper</a>. Choose 22, then press <b>Original</b> and <b>Changed</b>. The header and the headline stay as they are. The picture can get a little narrower when a scrollbar appears.</p>
+
+<h2>Keep it for one website</h2>
+<ol class="list">
+<li>On <a href="index.html#try">the sample</a>, type the website and press <b>Review where it runs</b>.</li>
+<li>Read the address. <code>https://www.example.com/*</code> means every page of www.example.com, and no other name.</li>
+<li>Create the files, open <code>chrome://extensions</code> on a computer, turn on <b>Developer mode</b> and drag the file there.</li>
+</ol>
+
+<h2>Where it works</h2>
+<p>Only on pages with one plain article: one article in the main part of the page, with a main heading and at least three paragraphs. Pages with a form, a button or a message inside the article are left alone. Many websites are built in another way, and then nothing changes.</p>
+
+<h2>Undo it</h2>
+<p>Open <code>chrome://extensions</code> and switch it off or press <b>Remove</b>. Load the page again, and it is as it was. The extension keeps nothing.</p>
+
+<h2>Change the size later</h2>
+<p>Make the files again with another size, or use <a href="index.html#install">the desktop builder</a>. There, open the website, choose <b>New extension</b> in Moss and then <b>Larger article text</b>. Pick the size again there; this page cannot hand it over.</p>
+<p class="small">Tested with Chrome for Testing 151 on Linux on made-up pages. <a href="https://github.com/vididvidid/Moss/blob/main/docs/verification/reading-example.md">What was tested</a></p>
+</section>
+</main>
+</body>
+</html>

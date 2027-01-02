@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { build, plan } from '../src/lib/bundler.js';
 import { ai_report, page_parts, plain_error, verdict } from '../src/lib/live_check.js';
 
-const FINE = { started: true, errors: [], looked_for: 2, missing: [], host: 'example.com' };
+const FINE = { started: true, errors: [], looked_for: 2, missing: [], kept: [], unsure: [], host: 'example.com' };
 const SCRIPT = { id: 'a', code: '// ==Moss==\n// name: Plain\n// match: https://example.com/*\n// ==/Moss==\ndocument.title = "x";\n', options: {} };
 
 test('errors are said without jargon', function () {
@@ -38,6 +38,14 @@ test('the parts an extension looks for are read from its code', function () {
         'x.closest(\'.row\'); document.querySelectorAll(`.${name}`); document.querySelector("#a");');
     assert.deepEqual(parts.selectors, ['#a', '.row']);
     assert.deepEqual(parts.styles, ['\n.ad { display: none }\n', '.b{}']);
+});
+
+test('parts that an extension makes itself are not missed on the website', function () {
+    const code = 'GM_addStyle("#game .stat { color: red } .player { color: blue }");\nconst box = document.createElement("div");\nbox.id = "game";\n' +
+        'box.innerHTML = `<p class="stat big">0</p>`;\nconst title = document.querySelector(".title");';
+    const parts = page_parts(code);
+    assert.deepEqual(parts.made, ['game', 'stat', 'big']);
+    assert.deepEqual(parts.selectors, ['.title']);
 });
 
 test('only a watched extension carries the code that reports back', async function () {

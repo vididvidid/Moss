@@ -20,6 +20,9 @@ Thank you for helping. Ideas, bug reports, words and code are all welcome.
    npm run check
    ```
 
+   When you touch picking, blocks, the website or Moss Personal, also run the check for it, such as
+   `npm run test:targets`, `test:site`, `test:reading` or `test:access`. They need Playwright.
+
 5. Open a pull request that says what changes for the person using Moss. GitHub runs all checks, including the ones in a real browser.
 
 For anything big, open an issue first so nobody works for nothing.

@@ -3,6 +3,8 @@
  * The one place where an extension begins: describe it, pick an example, or bring your own.
  */
 import { glyph } from '../lib/glyphs.js';
+import { one_host } from '../lib/one_host.js';
+import { SIZES } from '../lib/reading_preset.js';
 import { GOALS, suggested } from '../lib/recipe_goals.js';
 import { RECIPES } from '../lib/site-recipes.js';
 import { site_pattern } from '../lib/site_rules.js';
@@ -22,7 +24,9 @@ const FIRST_CHOICES = 4;
 
 const STEP_TITLES = {
     start: 'What do you want to make?', site: 'Change a website', tool: 'Make a small tool', describe: 'Describe it to an AI',
+    reading: 'Larger article text',
 };
+const FIRST_SIZE = 22;
 
 // Starting points for the AI that no ready-made extension covers. Pressing one writes it down.
 const IDEAS = [
@@ -61,6 +65,7 @@ function by_id(id) {
  *   host.create(starter, site): make the project; host.describe(text): hand it to the AI
  *   host.create_site(recipe, site): make an extension that changes a website
  *   host.create_blocks(name): make one with blocks for that website; only beside a website
+ *   host.create_reading(preset): make the reading preset (lib/reading_preset.js) for that website
  *   host.beside: the website's tab when this is its side panel, where only that website is changed; 0
  */
 export function install_new(host) {
@@ -138,6 +143,11 @@ export function install_new(host) {
             const blocks = add_card('new-sites', 'Build with blocks', 'Experimental. No AI and no code', 'blocks', function () { host.create_blocks(new URL(site).hostname); });
             blocks.id = 'new-blocks';
             by_id('new-sites').prepend(own, blocks);
+            if (one_host(new URL(site).protocol === 'https:' ? new URL(site).hostname : '').host !== '') {
+                const reading = add_card('new-sites', 'Larger article text', 'Only the text of an article, 18 to 26 pixels', 'text', function () { go('reading'); });
+                reading.id = 'new-reading';
+                blocks.after(reading);
+            }
         }
     }
 
@@ -152,6 +162,10 @@ export function install_new(host) {
         by_id('new-back').hidden = step === first;
         by_id('new-own').hidden = step !== first;
         by_id('new-problem').textContent = '';
+        if (step === 'reading') {
+            by_id('new-reading-where').textContent = 'It works on every page of https://' + new URL(site).hostname + ' that has a plain article, and nowhere else.';
+            by_id('new-reading-sizes').querySelector('input:checked').focus();
+        }
         const field = { site: 'new-address', describe: 'new-request' }[step];
         if (field && !by_id(field).closest('[hidden]')) {
             by_id(field).focus();
@@ -174,6 +188,25 @@ export function install_new(host) {
         });
         by_id('new-goals').append(button);
     }
+    for (const size of SIZES) {
+        const label = document.createElement('label');
+        const choice = document.createElement('input');
+        choice.type = 'radio';
+        choice.name = 'reading-size';
+        choice.value = String(size);
+        choice.checked = size === FIRST_SIZE;
+        label.append(choice, ' ' + size);
+        by_id('new-reading-sizes').append(label);
+    }
+    by_id('new-reading-form').addEventListener('submit', async function (event) {
+        event.preventDefault();
+        const size = Number(by_id('new-reading-sizes').querySelector('input:checked').value);
+        try {
+            await host.create_reading({ version: 1, host: new URL(site).hostname, size });
+        } catch (error) {
+            by_id('new-problem').textContent = error.message;
+        }
+    });
     for (const idea of IDEAS) {
         const button = document.createElement('button');
         button.type = 'button';

@@ -9,6 +9,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, posix } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
+import { moss_files, without_debugger } from '../tools/no-debugger.mjs';
 
 const ROOT = join(import.meta.dirname, '..');
 
@@ -85,4 +86,22 @@ test('a package with a key keeps its identity, and the store package has none', 
     } finally {
         rmSync(folder, { recursive: true, force: true });
     }
+});
+
+test('the test copy without the debugger differs in that one permission', async function () {
+    const before = readFileSync(join(ROOT, 'manifest.json'), 'utf8');
+    const files = await moss_files();
+    const less = new Map(without_debugger(files));
+    assert.equal(less.size, files.length);
+    for (const [path, content] of files) {
+        if (path !== 'manifest.json') {
+            assert.ok(Buffer.from(less.get(path)).equals(Buffer.from(content)), path);
+            continue;
+        }
+        const wanted = JSON.parse(content);
+        wanted.permissions.splice(wanted.permissions.indexOf('debugger'), 1);
+        assert.deepEqual(JSON.parse(less.get(path)), wanted);
+    }
+    assert.equal(readFileSync(join(ROOT, 'manifest.json'), 'utf8'), before, 'Moss itself is not changed');
+    assert.ok(!less.has('tools/no-debugger.mjs') && less.has('src/lib/example_record.js'));
 });

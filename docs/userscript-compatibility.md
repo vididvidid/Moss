@@ -1,5 +1,50 @@
 # DailyScripts and Tampermonkey compatibility
 
+This page says which scripts were tried, in which version, and what they did. It is not a promise
+that every userscript works. A script that is not named here was not tested.
+
+## State on 2 January 2027
+
+| Claim | State |
+| --- | --- |
+| The suite on the scripts below | Passes with Moss 0.2.4 plus the changes in this working copy, Chrome for Testing 151.0.7922.34 on Linux. Before that it stopped at followMe: the test pressed **Saved data** without opening **All options** first. The test now does what a person does. Moss itself was not at fault. |
+| Codeforces Print 2.1 | **Do not rely on it for samples.** Lines written with a line-break element or as blocks were joined on paper, so 2 and 3 became 23. This was a fault in the script, also without Moss. |
+| Codeforces Print 2.2 | Prints nine ways of writing a sample line for line on made-up pages: by itself, in Moss and as an exported extension. Nobody has compared it with a real problem page yet. |
+
+## One script, three ways
+
+`tools/print-smoke.mjs` runs Codeforces Print by itself, in Moss and as an export, on ten problem
+addresses (the seven listed routes and three on a mirror), a profile page and another website.
+
+| | In Moss | Exported |
+| --- | --- | --- |
+| Access of its own | none, `@grant none` | none, `content_scripts` for its own match rules only |
+| One button for each problem | yes | yes |
+| Profile page and other websites | untouched | untouched |
+| Saved data | none | none |
+| Remove it | switch it off or delete it in Home | `chrome://extensions` |
+
+```sh
+# The corrected script in all three ways
+xvfb-run -a node tools/print-smoke.mjs /path/to/DailyScripts
+# An older script file, to see the joined lines
+MOSS_ONLY=plain xvfb-run -a node tools/print-smoke.mjs /path/to/old/codeforcesPrint.js --before
+```
+
+Held back until a person has done it: comparing a real problem they may use, with formulas,
+diagrams and page breaks ([record](verification/print-preview.md)). Until then there is no guide for
+coaches, and the browser's own **Print** stays the safe choice.
+
+## Convert a script you may use
+
+1. Check that the license lets you change and share it. Keep its author and license in the header.
+2. `node tools/moss.js report script.user.js` shows its files, websites and access.
+3. `node tools/moss.js build script.user.js --out ../built` makes the folder. Load it with **Load unpacked** in an empty Chrome profile.
+4. Try the same thing in Moss and in the export, and compare. Then remove it again.
+5. For the next version run `node tools/moss.js review script.user.js --out ../review --previous ../report.json`. When `new_access` is not empty, decide again: an earlier yes does not cover it.
+
+Moss cannot tell what code does with what it reads. The report leaves that open on purpose.
+
 Tested in Chromium 151 on Linux using an unpacked Moss checkout and a new
 browser profile for each run. The scripts were imported through the Moss
 dashboard with their original metadata. The live GitHub import dialog found

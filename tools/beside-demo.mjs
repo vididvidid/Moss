@@ -91,9 +91,27 @@ async function describe(kit, words) {
     });
     console.log('     AI: ' + await kit.panel.run('document.querySelector("#ai-review-summary").textContent'));
     await caption(kit.site, 'Check it, then use it');
-    await pause(kit.site, 2000);
+    await pause(kit.site, 3000);
+    if (process.env.MOSS_SHOTS) {
+        await kit.panel.shot('review');
+    }
     await press(kit, '#ai-accept');
     await settled(kit, 'shows on the website');
+}
+
+/*
+ * button_named(site, pattern) -> the name of a button on the website that fits, closed parts included
+ */
+async function button_named(site, pattern) {
+    const client = await site.context().newCDPSession(site);
+    const { nodes } = await client.send('Accessibility.getFullAXTree');
+    await client.detach();
+    for (const node of nodes) {
+        if (node.role && node.role.value === 'button' && node.name && pattern.test(node.name.value)) {
+            return node.name.value;
+        }
+    }
+    return '';
 }
 
 /*
@@ -230,7 +248,9 @@ async function make_snake(kit) {
     await press(kit, '[data-recipe=snake_game]');
     await settled(kit, 'shows on the website');
     await open_it(kit);
-    await kit.site.mouse.click(300, 400);
+    await kit.site.waitForTimeout(500);
+    const size = await kit.site.evaluate(function () { return [innerWidth, innerHeight]; });
+    await kit.site.mouse.click(size[0] / 2, size[1] / 2); // the window is in the middle
     await kit.site.keyboard.press(' ');
     for (const key of ['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowRight', 'ArrowDown']) {
         await kit.site.waitForTimeout(400);
@@ -238,6 +258,7 @@ async function make_snake(kit) {
     }
     const words = await panel_text(kit.site);
     assert.match(words, /Score \d+ · Best \d+( \||$)/, 'a round is running: ' + words);
+    assert.equal(await button_named(kit.site, /^Play Snake$/), '', 'its button steps aside');
     await pause(kit.site, 2500);
 }
 
@@ -373,7 +394,7 @@ async function make_blocks(kit) {
     await kit.panel.until('document.querySelector("[data-step=hide] .btn").textContent !== "Pick on the page"', 'The second part is chosen');
     await press(kit, '#blocks-try');
     await timed(kit, 'shows on the website', async function () {
-        await kit.panel.until('/without problems/.test(document.querySelector("#blocks-say").textContent)', 'It works', 30000);
+        await kit.panel.until('/It runs on|is hidden on/.test(document.querySelector("#blocks-say").textContent)', 'It works', 30000);
     });
     const colors = await kit.site.evaluate(function () {
         const found = new Set();
@@ -414,6 +435,29 @@ async function make_taught(kit) {
     }
 }
 
+/*
+ * make_rush(kit) -> AI and complex: a game for one website, opened by a button on that website
+ */
+async function make_rush(kit) {
+    await start(kit, 'https://music.youtube.com/');
+    await describe(kit, 'A rhythm game called Beat Rush that I can play while I listen: notes fall in four lanes and I hit them with D, F, J and K');
+    const words = await panel_text(kit.site);
+    assert.match(words, /Beat Rush/, 'its button is on the website: ' + words.slice(0, 300));
+    await press_panel(kit.site, await button_named(kit.site, /beat rush/i));
+    await pause(kit.site, 1500);
+    for (const key of ['Enter', ' ', 'd', 'f', 'j', 'k', 'd', 'j']) {
+        await kit.site.keyboard.press(key);
+        await kit.site.waitForTimeout(350);
+    }
+    if (process.env.MOSS_SHOTS) {
+        await kit.site.screenshot({ path: join(process.env.MOSS_SHOTS, 'rush-playing.png') });
+    }
+    await press_panel(kit.site, 'Close');
+    await kit.site.waitForTimeout(500);
+    assert.ok(await button_named(kit.site, /beat rush/i), 'the button is back');
+    await pause(kit.site, 1500);
+}
+
 const KINDS = [
     ['dark', 'Dark Wikipedia, ready-made', make_dark, false],
     ['table', 'Save a table, ready-made', make_table, false],
@@ -423,6 +467,7 @@ const KINDS = [
     ['copy', 'Copy button on Wikipedia, with AI', make_copy, true],
     ['filter', 'Only well-rated books, with AI', make_filter, true],
     ['taught', 'Blocks written by the AI, then changed by hand', make_taught, true],
+    ['rush', 'Beat Rush for YouTube Music, with AI', make_rush, true],
     ['recorder', 'Screen recorder, ready-made', make_recorder, false],
     ['snake', 'Snake, ready-made', make_snake, false],
     ['vpn', 'VPN switch with your own server, ready-made', make_vpn, false],

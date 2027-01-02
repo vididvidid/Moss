@@ -622,19 +622,33 @@ async function use_extension() {
 }
 
 /*
- * show_earlier() — the earlier versions of this extension, each with a button to bring it back
+ * earlier_row(version, title) -> one earlier version with a button to bring it back. What it
+ * replaces becomes an earlier version itself, so this can be taken back too.
+ */
+function earlier_row(version, title) {
+    const meta = parse_meta(version.code).meta;
+    return h('div', { class: 'earlier-row' },
+        h('span', null, h('strong', null, title), h('small', null, meta.name + (meta.version ? ', version ' + meta.version : ''))),
+        h('button', { class: 'btn', type: 'button', on_click: async function () {
+            replace_code(version.code);
+            await save();
+            $('earlier-dialog').close();
+        } }, 'Bring back'));
+}
+
+/*
+ * show_earlier() — the last version that ran without errors, then the earlier ones
  */
 async function show_earlier() {
     const rows = [];
+    const worked = await store.load_worked(app.sel.id);
+    if (worked !== null && worked.code !== $('code').value) {
+        const row = earlier_row(worked, 'Last one that ran without errors, ' + new Date(worked.saved).toLocaleString());
+        row.id = 'last-worked';
+        rows.push(row);
+    }
     for (const version of await store.load_versions(app.sel.id)) {
-        const meta = parse_meta(version.code).meta;
-        rows.push(h('div', { class: 'earlier-row' },
-            h('span', null, h('strong', null, new Date(version.saved).toLocaleString()), h('small', null, meta.name + (meta.version ? ', version ' + meta.version : ''))),
-            h('button', { class: 'btn', type: 'button', on_click: async function () {
-                replace_code(version.code);
-                await save();
-                $('earlier-dialog').close();
-            } }, 'Bring back')));
+        rows.push(earlier_row(version, new Date(version.saved).toLocaleString()));
     }
     $('earlier-list').replaceChildren(...(rows.length > 0 ? rows : [h('p', null, 'No earlier versions yet. Each change you save adds one.')]));
     $('earlier-dialog').showModal();
@@ -664,15 +678,22 @@ function render_ready() {
 const START_WITH_BLOCKS = new URLSearchParams(location.search).has('blocks'); // selecting a script rewrites the address
 let page_blocks = null; // the Blocks tab, only beside a website
 let show_change = null; // beside a website: loads it again with the new code
+let website = null; // beside a website: what beside.js gives
 
 /*
- * save_and_show() — what Save does: beside a website, the change shows there too
+ * save_and_show(always) — what Save does: beside a website, the change shows there too. always: look
+ * at the website again even when there was nothing to save
  */
-async function save_and_show() {
+async function save_and_show(always = false) {
     const before = app.sel.kind === 'script' ? current().code : '';
     await save();
-    if (show_change !== null && !app.dirty && current().code !== before) {
+    if (show_change === null || app.dirty) {
+        return;
+    }
+    if (current().code !== before) {
         await show_change(before);
+    } else {
+        await website.again(always);
     }
 }
 
@@ -805,11 +826,19 @@ async function install_code_ai(tab_id) {
     host.report = function () { return beside === null ? '' : beside.report(); };
     host.tab = function () { return beside === null ? Promise.resolve(null) : beside.tab(); };
     const assistant = install_ai(host);
-    beside = install_beside({ id: app.sel.id, tab_id, code: host.code, use_code, ask: assistant.ask });
+    beside = install_beside({
+        id: app.sel.id, tab_id, code: host.code, use_code, ask: assistant.ask,
+        told: function (kind, text) {
+            if (page_blocks !== null) {
+                page_blocks.told(kind, text);
+            }
+        },
+    });
+    website = beside;
     show_change = beside.changed;
     $('tabs').querySelector('[data-tab=basics]').textContent = 'Live';
     $('tabs').append($('save'));
-    page_blocks = install_page_blocks({ tab_id, code: host.code, set_code: replace_code, show: save_and_show });
+    page_blocks = install_page_blocks({ tab_id, code: host.code, set_code: replace_code, show: function () { return save_and_show(true); } });
     if (!$('blocks-tab').hidden && START_WITH_BLOCKS) {
         app.tab = 'blocks';
         render_tabs();
@@ -832,6 +861,9 @@ function wire() {
     $('code').addEventListener('input', function () {
         app.dirty = true;
         $('dirty').hidden = false;
+        if (website !== null) {
+            website.edited();
+        }
         update_gutter();
         refresh_problems();
         show_colors();

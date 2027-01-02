@@ -10,6 +10,7 @@
  *   updates  { [id]: { checked_at, status, error, version, updated_at } } — see updater.js
  *   values:<id>                                       — a script's GM values
  *   versions:<id> [{ code, saved }]                   — earlier code of a script, newest first
+ *   worked:<id>   { code, saved }                     — the last code that ran without errors
  *   schema_version: 2                                 — see migrate.js
  *
  * struct script {
@@ -98,6 +99,23 @@ export function load_versions(id) {
 }
 
 /*
+ * keep_worked(id, code) — remember this code as the last one that ran without errors on a website
+ */
+export async function keep_worked(id, code) {
+    const scripts = await load_scripts();
+    if (scripts[id] !== undefined && scripts[id].code === code) {
+        await area().set({ [`worked:${id}`]: { code, saved: Date.now() } });
+    }
+}
+
+/*
+ * load_worked(id) -> { code, saved }, the last code that ran without errors, or null
+ */
+export function load_worked(id) {
+    return read(`worked:${id}`, null);
+}
+
+/*
  * put_script(script) -> the stored struct script (created or replaced); code that it replaces is
  * kept as an earlier version
  */
@@ -133,7 +151,7 @@ export async function remove_script(id) {
     const scripts = await load_scripts();
     delete scripts[id];
     await area().set({ scripts: scripts });
-    await area().remove([`values:${id}`, `versions:${id}`]);
+    await area().remove([`values:${id}`, `versions:${id}`, `worked:${id}`]);
 }
 
 /*
@@ -184,7 +202,7 @@ export async function purge_trash(id) {
     const gone = [];
     for (const key of id === null ? Object.keys(trash) : [id]) {
         delete trash[key];
-        gone.push(`versions:${key}`);
+        gone.push(`versions:${key}`, `worked:${key}`);
     }
     await area().set({ trash: trash });
     await area().remove(gone);

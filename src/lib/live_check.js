@@ -8,9 +8,12 @@
  *     errors: string[];      error texts, newest first
  *     looked_for: number;    parts of the page its code names
  *     missing: string[];     those that are not on this page
+ *     kept: string[];        marks of the changes that are on the part they were made for
+ *     unsure: string[];      why other changes wait, see find_parts
  *     host: string;          the website
  * }
  */
+import { HELPERS_END, HELPERS_START } from './sure_part.js';
 
 // The first pattern that fits an error decides what it is called on screen.
 const PLAIN = [
@@ -39,32 +42,78 @@ export function plain_error(message) {
 }
 
 /*
- * page_parts(code) -> { selectors, styles }: what the code looks for on the page, and its style
- * sheets. Nothing for an extension with a screen of its own.
+ * styles_in(code) -> the style sheets that the code puts on the page
  */
-export function page_parts(code) {
-    const selectors = [];
+export function styles_in(code) {
     const styles = [];
-    if (OWN_SCREEN.test(code)) {
-        return { selectors, styles };
+    if (OWN_SCREEN.test(code) && !code.includes('GM_addStyle(')) {
+        return styles;
     }
+    for (const match of code.matchAll(/(?:GM_addStyle\(\s*|\bcss\s*=\s*)(['"`])((?:\\.|(?!\1)[^\\])*)\1/g)) {
+        styles.push(match[2].replace(/\\(['"`\\$])/g, '$1'));
+    }
+    return styles;
+}
+
+/*
+ * made_by(code) -> the ids and classes that the code gives to parts it makes itself
+ */
+function made_by(code) {
+    const names = new Set();
+    for (const match of code.matchAll(/(?:\bid|\bclass(?:Name)?|\bclassList\.(?:add|toggle))\b\\?["']?\s*[=:,(]\s*\\?(["'`])([^"'`\\]*)/g)) {
+        for (const name of match[2].split(/\s+/)) {
+            if (/^[\w-]+$/.test(name)) {
+                names.add(name);
+            }
+        }
+    }
+    return [...names];
+}
+
+/*
+ * sure_in(code) -> [{ selector, mark, name }] for each change that stays on one part (sure_part.js):
+ * name is the attribute that the part has while it is changed
+ */
+function sure_in(code) {
+    const sure = [];
+    for (const match of code.matchAll(/^\s*keep_hidden\(("(?:\\.|[^"\\])*"), "([0-9a-f]{8})"\);$/gm)) {
+        sure.push({ selector: JSON.parse(match[1]), mark: match[2], name: 'data-moss-hidden-' + match[2] });
+    }
+    if (/^\s*keep_article\(\);$/m.test(code)) {
+        sure.push({ selector: '', mark: 'article', name: 'data-moss-article' });
+    }
+    return sure;
+}
+
+/*
+ * page_parts(given) -> { selectors, styles, made, sure }: what the code looks for on the page, its
+ * style sheets, the names it gives to its own parts, which are not expected on the website, and the
+ * changes that stay on one part. Nothing for an extension with a screen of its own.
+ */
+export function page_parts(given) {
+    const selectors = [];
+    if (OWN_SCREEN.test(given)) {
+        return { selectors, styles: [], made: [], sure: [] };
+    }
+    const from = given.indexOf(HELPERS_START);
+    const to = given.indexOf(HELPERS_END);
+    const code = from >= 0 && to > from ? given.slice(0, from) + given.slice(to) : given;
     for (const match of code.matchAll(/\b(?:querySelector(?:All)?|closest|matches)\(\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1\s*\)/g)) {
         const text = match[2].replace(/\\(['"`\\])/g, '$1');
         if (!text.includes('${') && !selectors.includes(text)) {
             selectors.push(text);
         }
     }
-    for (const match of code.matchAll(/(?:GM_addStyle\(\s*|\bcss\s*=\s*)(['"`])((?:\\.|(?!\1)[^\\])*)\1/g)) {
-        styles.push(match[2].replace(/\\(['"`\\$])/g, '$1'));
-    }
-    return { selectors: selectors.slice(0, MOST_PARTS), styles };
+    return { selectors: selectors.slice(0, MOST_PARTS), styles: styles_in(code), made: made_by(code.replace(/^\/\/ blocks:.*$/m, '')), sure: sure_in(code) };
 }
 
 /*
- * find_parts(selectors, styles) -> { looked_for, missing }. Runs inside the website, so it may
- * not use anything outside itself. It reads which parts exist and nothing that is in them.
+ * find_parts(selectors, styles, made, sure) -> { looked_for, missing, kept, unsure }. Runs inside the
+ * website, so it may not use anything outside itself. It reads which parts exist and nothing that is
+ * in them. kept: the marks of changes that are on their part. unsure: why others wait, each 'missing',
+ * 'several', 'changed' or 'layout'.
  */
-export function find_parts(selectors, styles) {
+export function find_parts(selectors, styles, made, sure) {
     const all = new Set(selectors);
 
     /*
@@ -89,6 +138,13 @@ export function find_parts(selectors, styles) {
     const missing = [];
     let looked_for = 0;
     for (const selector of [...all].slice(0, 60)) {
+        let own = false; // the extension makes this part itself, perhaps only after a press
+        for (const name of selector.match(/[#.][\w-]+/g) || []) {
+            own = own || made.includes(name.slice(1));
+        }
+        if (own || selector.includes('[data-moss-')) {
+            continue;
+        }
         try {
             looked_for++;
             if (document.querySelector(selector) === null) {
@@ -98,11 +154,47 @@ export function find_parts(selectors, styles) {
             missing.push(selector);
         }
     }
-    return { looked_for, missing };
+    const kept = [];
+    const unsure = [];
+    for (const { selector, mark, name } of sure) {
+        if (document.querySelector('[' + name + ']') !== null) {
+            kept.push(mark);
+        } else if (mark === 'article') {
+            unsure.push('layout');
+        } else {
+            const count = document.querySelectorAll(selector).length;
+            unsure.push(count === 0 ? 'missing' : count > 1 ? 'several' : 'changed');
+        }
+    }
+    return { looked_for, missing, kept, unsure };
+}
+
+const WAITING = {
+    missing: 'The part you picked is not on this page. Nothing is hidden.',
+    several: 'More than one part fits what you picked. Nothing is hidden.',
+    changed: 'Another part is in that place now. Nothing is hidden.',
+    layout: 'This page has no plain article. Its text stays as it was.',
+};
+
+/*
+ * good_news(outcome) -> what to say when nothing is wrong. Only a part that was checked counts as
+ * the right one; for the rest people have to look.
+ */
+function good_news(outcome) {
+    if (outcome.looked_for > 0) {
+        return 'It runs on ' + outcome.host + '. Check that the right part changed.';
+    }
+    if (outcome.kept.length === 0) {
+        return 'It runs on ' + outcome.host + ' without errors.';
+    }
+    if (!outcome.kept.includes('article')) {
+        return 'What you picked is hidden on ' + outcome.host + '.';
+    }
+    return outcome.kept.length === 1 ? 'The article text is changed on ' + outcome.host + '.' : 'Your changes are on ' + outcome.host + '.';
 }
 
 /*
- * verdict(outcome) -> { kind: 'ok' | 'error' | 'missing' | 'silent', text } to show
+ * verdict(outcome) -> { kind: 'ok' | 'error' | 'missing' | 'silent' | 'unsure', text } to show
  */
 export function verdict(outcome) {
     if (outcome.errors.length > 0) {
@@ -111,10 +203,13 @@ export function verdict(outcome) {
     if (!outcome.started) {
         return { kind: 'silent', text: 'It did not start on this page.' };
     }
+    if (outcome.unsure.length > 0) {
+        return { kind: 'unsure', text: WAITING[outcome.unsure[0]] };
+    }
     if (outcome.looked_for > 0 && outcome.missing.length === outcome.looked_for) {
         return { kind: 'missing', text: 'It runs, but the part it should change is not on this page.' };
     }
-    return { kind: 'ok', text: 'It runs on ' + outcome.host + ' without problems.' };
+    return { kind: 'ok', text: good_news(outcome) };
 }
 
 /*
@@ -128,6 +223,9 @@ export function ai_report(outcome) {
     }
     if (!outcome.started && outcome.errors.length === 0) {
         lines.push('- the code did not start on this page');
+    }
+    for (const reason of outcome.unsure.slice(0, 3)) {
+        lines.push('- a change waits, because its part is not surely there: ' + reason);
     }
     for (const selector of outcome.missing.slice(0, 12)) {
         lines.push('- not found on this page: ' + selector.slice(0, 160));

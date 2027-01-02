@@ -1,0 +1,23 @@
+{
+    "version": 1,
+    "author": "Moss contributors",
+    "license": "MIT",
+    "release": "0.2.4",
+    "maintainer": "Not named yet",
+    "review_by": "2027-04-01",
+    "review": null,
+    "name": "Moss local toast",
+    "purpose": "Learn how a script adds one response to a page.",
+    "scope": [
+        "http://127.0.0.1/moss-toast.html"
+    ],
+    "action": "Shows one short message when a button on the page is pressed.",
+    "fixture": "moss-toast.html, served on this computer",
+    "adjust": "The words of the message",
+    "restore": "Switch it off and reload the page.",
+    "limits": [
+        "Works on the local sample page only."
+    ],
+    "code": "page-toast.moss",
+    "sha256": "7a7862a7aadefb302082b45f575fe4ea88494399bd809753067074378024890e"
+}

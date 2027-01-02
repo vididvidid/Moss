@@ -7,6 +7,7 @@ import { app_icon, icon_url } from '../lib/app_icon.js';
 import { app_picture } from '../lib/app_library.js';
 import { plan } from '../lib/bundler.js';
 import { COLLECTIONS } from '../lib/collections.js';
+import { check_record, copy_of, review_state } from '../lib/example_record.js';
 import { change_look } from '../lib/extensions_list.js';
 import { fetch_text } from '../lib/github.js';
 import { offers_for_site, PAGE_SIZE, search_market, short_count } from '../lib/market.js';
@@ -244,6 +245,50 @@ function render_collections() {
 }
 
 /*
+ * example_card(record, code, state) -> one reviewed example, with everything one should know first
+ */
+function example_card(record, code, state) {
+    const copy = h('button', { class: 'btn', type: 'button', 'aria-label': 'Make my own copy of ' + record.name }, 'Make my own copy');
+    copy.addEventListener('click', async function () {
+        const id = store.new_id();
+        app.scripts[id] = await store.put_script(copy_of(record, code, id));
+        hooks.changed();
+        toast(record.name + ' is yours to change. It is off until you switch it on.');
+    });
+    const facts_list = h('ul', { class: 'offer-access' }, h('li', null, 'Works on ' + record.scope.join(', ')));
+    for (const text of [record.action, ...record.limits, 'To undo it: ' + record.restore]) {
+        facts_list.append(h('li', null, text));
+    }
+    return h('article', { class: 'offer example' }, app_picture({ name: record.name, icon: icon_url(app_icon(record.name)) }),
+        h('div', { class: 'offer-text' }, h('strong', null, record.name), h('p', null, record.purpose),
+            h('small', null, 'by ' + record.author + ' · ' + record.license + ' · ' + state.text), facts_list), copy);
+}
+
+/*
+ * render_examples() — the examples that came with Moss and have a review that still counts. None
+ * has one yet, so nothing shows. Anything incomplete, changed or late is left out.
+ */
+async function render_examples() {
+    const list = await (await fetch(chrome.runtime.getURL('src/examples/reviewed.json'))).json();
+    const cards = [];
+    for (const item of list) {
+        try {
+            const record = check_record(item);
+            const code = await (await fetch(chrome.runtime.getURL('src/examples/' + record.code))).text();
+            const state = await review_state(record, code, new Date().toISOString().slice(0, 10));
+            if (state.reviewed) {
+                cards.push(example_card(record, code, state));
+            }
+        } catch (error) {
+            console.warn('Moss: an example is not listed', error.message);
+        }
+    }
+    if (cards.length > 0) {
+        $('collections').prepend(h('h2', null, 'Looked after'), h('p', { class: 'hint' }, 'Small examples with a review. Your copy is your own and gets no updates.'), h('div', { class: 'offers' }, cards));
+    }
+}
+
+/*
  * install_discover() -> { show(id, focus) }
  */
 export function install_discover() {
@@ -281,6 +326,7 @@ export function install_discover() {
      */
     function show(id, focus) {
         render_collections();
+        void render_examples();
         const host = decodeURIComponent(focus);
         if (id === 'site' && /^[a-z0-9.-]+$/i.test(host)) {
             $('market-search').value = '';

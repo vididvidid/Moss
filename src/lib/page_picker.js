@@ -8,6 +8,8 @@
  * pick_part() -> Promise of { one, all, count, name } for the pressed part. After Escape, one is ''.
  *   one: a selector for just this part;  all: one for everything like it, count of them
  *   name: what it is, such as "Heading"
+ *   how: what "one" goes by: 'id', 'class', 'tag', or 'place' when only its position tells it apart.
+ *     Finding one match today says nothing about tomorrow, so a place is never enough to remember.
  */
 export function pick_part() {
     const NAMES = { A: 'Link', BUTTON: 'Button', IMG: 'Picture', VIDEO: 'Video', INPUT: 'Field', TABLE: 'Table', UL: 'List', LI: 'List item', P: 'Text', NAV: 'Menu', FORM: 'Form', ASIDE: 'Side bar', HEADER: 'Top bar', FOOTER: 'Bottom bar', IFRAME: 'Embedded page' };
@@ -119,7 +121,9 @@ export function pick_part() {
             if (event.type === 'click' && node !== null) {
                 const all = alike(node);
                 const title = /^H[1-6]$/.test(node.tagName) ? 'Heading' : NAMES[node.tagName] || 'Box';
-                finish({ one: exact(node), all, count: matches(all), name: title });
+                const one = exact(node);
+                const how = one.includes(':nth-of-type(') ? 'place' : one.startsWith('#') ? 'id' : one.includes('.') ? 'class' : 'tag';
+                finish({ one, all, count: matches(all), name: title, how });
             }
         }
 

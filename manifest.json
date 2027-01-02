@@ -51,6 +51,7 @@
     "pages": [
       "src/runner/sandbox.html",
       "src/studio/sandbox.html",
+      "src/studio/look_run.html",
       "src/sidepanel/frame.html"
     ]
   },

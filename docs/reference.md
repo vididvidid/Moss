@@ -126,6 +126,7 @@ APIs:
 Each imported script remembers its source:
 - **↻ Update** (More actions or Options → Source) fetches the latest version right away, skipping GitHub's ~5-minute cache.
 - **Auto-update** (Options → Source) checks every 15 minutes up to every week. Defaults are set in Settings → Updates, along with a **Check all now** button.
+- **More access needs your yes.** When a new version would run on more websites, contact more of them or use more, Moss keeps the version you have and says what it wants. **↻ Update now** asks before it goes on.
 - **Your edits are safe.** If you edit a script in Moss, auto-update won't overwrite your edits unless you allow it in Settings, and **↻ Update** asks before replacing them. Optionally, auto-update only when `@version` goes up.
 - **Private repos** need a GitHub token in Settings → GitHub. The token is only sent to GitHub hosts.
 - **Live reload from a local file:** go to Options → Source → **Link a local file…** and pick the file. While a Moss page is open, the script reloads every time you save the file. Extensions can't read `@require file://` URLs, so this is Moss's way to develop against a local copy.

@@ -99,6 +99,10 @@ function draw_dialog() {
         } }, { label: 'Delete', style: 'danger', run: function () { void remove(item); } });
         const sheet = app_sheet(item, { problem, actions, toggle: function (entry, on) { void set_enabled(entry, on); } });
         sheet.querySelector('.sheet-actions').before(folder_field(item));
+        const credit = ((app.scripts[item.look_key] || {}).copied_from) || null;
+        if (credit !== null) {
+            sheet.querySelector('.sheet-actions').before(h('p', { class: 'hint credit' }, 'Copied from ' + credit.name + ' ' + credit.release + ' by ' + credit.author + ' (' + credit.license + ').'));
+        }
         $('app-dialog').replaceChildren(close, sheet);
         return;
     }

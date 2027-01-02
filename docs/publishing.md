@@ -59,6 +59,12 @@ Moss can send you its own errors and how much each Moss screen is used, from peo
 
 A day is sent the day after, once the person's Chrome is open. Days are not linked, so returning people cannot be counted.
 
+## Before a release
+
+- Compare the store form, pictures and description with the version you upload. On 2 January 2027 the folder `store/` beside this checkout still held packages of 0.2.1 and 0.2.2, while the code was at 0.2.4. See the [build record](verification/distribution.md#which-build-is-which).
+- Run the checks in the [rebuild record](verification/rebuild.md) in a new folder.
+- A release, a store upload, a post and a pilot each need a person's yes. No check gives it.
+
 ## Every update after that
 
 1. Raise `version` in `manifest.json` and `package.json`, and `MOSS_VERSION` in `src/lib/bundler.js`.

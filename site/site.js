@@ -43,11 +43,20 @@ for (const [name, scheme] of BROWSERS) {
 }
 show(own);
 
+/*
+ * show_phone_step() -> a phone cannot use an extension, so offer to send the page to a computer
+ */
+function show_phone_step() {
+    for (const part of document.querySelectorAll('.on-phone')) {
+        part.hidden = false;
+    }
+}
+
 const other = document.querySelector('#other');
 if (/Android|iPhone|iPad/.test(agent) || (agent.includes('Macintosh') && navigator.maxTouchPoints > 1)) {
     other.textContent = 'Moss works on a computer. Open this page there to install it.';
     other.hidden = false;
-    document.querySelector('#send').hidden = false;
+    show_phone_step();
 } else if (!agent.includes('Chrome/')) {
     other.textContent = 'Moss does not work in this browser yet. Open this page in Chrome, Edge, Brave, Opera or Vivaldi.';
     other.hidden = false;
@@ -68,17 +77,42 @@ document.querySelector('#download').addEventListener('click', function (event) {
     event.target.closest('li').classList.add('done');
 });
 
-document.querySelector('#send').addEventListener('click', async function (event) {
+/*
+ * tell_outcome(name) -> the same as tell() in outcomes.js, which only modules can load
+ */
+function tell_outcome(name) {
+    document.dispatchEvent(new CustomEvent('moss-outcome', { detail: name }));
+}
+
+/*
+ * send_page(event) -> share the address of this page, or copy it, or show it to copy by hand
+ */
+async function send_page(event) {
     const url = location.origin + location.pathname;
-    const button = event.target;
+    const said = event.target.parentElement.querySelector('.sent');
     try {
         if (navigator.share) {
             await navigator.share({ title: 'Moss: make the web yours', url });
+            said.textContent = 'Done. Open it in Chrome on your computer.';
+            tell_outcome('link_shared');
         } else {
             await navigator.clipboard.writeText(url);
-            button.textContent = 'Link copied';
+            said.textContent = 'Link copied. Open it in Chrome on your computer.';
+            tell_outcome('link_copied');
         }
-    } catch {
-        // The visitor closed the share sheet.
+    } catch (error) {
+        if (error.name === 'AbortError') {
+            said.textContent = 'Nothing was sent.';
+            tell_outcome('share_canceled');
+            return;
+        }
+        const link = document.createElement('a');
+        link.href = url;
+        link.textContent = url;
+        said.replaceChildren('Open this address on your computer: ', link);
+        tell_outcome('share_failed');
     }
-});
+}
+for (const button of document.querySelectorAll('.send')) {
+    button.addEventListener('click', send_page);
+}

@@ -179,6 +179,9 @@ body > main { display: grid; grid-template-columns: minmax(0,1fr) minmax(360px,4
 /* New extension */
 #new-extension { width: min(680px, 94vw); }
 #new-describe { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin: 0; }
+#new-reading-form { display: grid; gap: 12px; justify-items: start; margin: 0; }
+#new-reading-sizes { display: flex; flex-wrap: wrap; gap: 16px; margin: 0; padding: 0; border: 0; }
+#new-reading-sizes label { display: flex; align-items: center; gap: 4px; min-height: 44px; }
 #new-describe label { grid-column: 1/-1; font-weight: 700; }
 #new-describe textarea { padding: 12px; font-size: 16px; background: var(--bg-2); border: 1px solid var(--border); border-radius: var(--r-sm); resize: vertical; }
 #new-describe .btn { align-self: end; }

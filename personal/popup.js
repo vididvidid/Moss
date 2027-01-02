@@ -1,6 +1,7 @@
 'use strict';
 
-import { read_recipe } from './recipe.js';
+import { show_preview } from './preview.js';
+import { adjust_recipe, ARTICLE_SIZES, read_any_recipe, say_recipe } from './recipe.js';
 
 const THEME_KEY = 'moss_theme';
 
@@ -97,6 +98,61 @@ async function pending_save() {
 pending_save();
 
 /*
+ * as_recipe(rule, origin, changes) -> the recipe of a saved rule; throws when it is not a valid one
+ */
+function as_recipe(rule, origin, changes = {}) {
+    const recipe = { version: 1, name: rule.name, origin, kind: rule.kind };
+    if (rule.kind === 'article') {
+        Object.assign(recipe, { version: 2, size: rule.size });
+    }
+    return read_any_recipe({ ...recipe, ...changes });
+}
+
+/*
+ * change_rule(key, id, change) — store a change to one saved rule; change(rule) edits it
+ */
+async function change_rule(key, id, change) {
+    const rules = (await chrome.storage.local.get(key))[key] || [];
+    for (const rule of rules) {
+        if (rule.id === id) {
+            change(rule);
+        }
+    }
+    await chrome.storage.local.set({ [key]: rules });
+    await show_rules();
+}
+
+/*
+ * size_field(rule, key, origin) -> choose the text size of a saved article rule, or go back to the
+ * size that the file had
+ */
+function size_field(rule, key, origin) {
+    const place = document.createElement('div');
+    const label = document.createElement('label');
+    label.textContent = 'Text size ';
+    const choice = document.createElement('select');
+    for (const size of ARTICLE_SIZES) {
+        const option = document.createElement('option');
+        option.value = option.textContent = String(size);
+        choice.append(option);
+    }
+    choice.value = String(rule.size);
+    choice.onchange = function () {
+        const size = adjust_recipe(as_recipe(rule, origin), Number(choice.value)).size;
+        void change_rule(key, rule.id, function (item) { item.size = size; });
+    };
+    label.append(choice);
+    const back = document.createElement('button');
+    back.textContent = 'Back to the shared size, ' + rule.shared_size;
+    back.hidden = rule.size === rule.shared_size;
+    back.onclick = function () {
+        void change_rule(key, rule.id, function (item) { item.size = item.shared_size; });
+    };
+    place.append(label, back);
+    return place;
+}
+
+/*
  * show_rules() -> expose saved changes for the active site
  */
 async function show_rules() {
@@ -111,7 +167,7 @@ async function show_rules() {
     list.replaceChildren();
     for (const rule of rules) {
         const title = document.createElement('p');
-        title.textContent = rule.name + (rule.enabled ? '' : ' · Paused');
+        title.textContent = rule.name + ' · ' + say_recipe(rule) + (rule.enabled ? '' : ' · Paused');
         if (rule.enabled) {
             try {
                 const [match] = await chrome.scripting.executeScript({
@@ -122,13 +178,16 @@ async function show_rules() {
                     args: [rule.kind],
                 });
                 if (!match.result) {
-                    title.textContent += ' · Section changed. Choose again.';
+                    title.textContent += ' · Waiting. That part is not surely on this page.';
                 }
             } catch (error) {
                 title.textContent += ' · Check site access';
             }
         }
         list.append(title);
+        if (rule.kind === 'article') {
+            list.append(size_field(rule, key, origin));
+        }
         const editor = document.createElement('details');
         const summary = document.createElement('summary');
         summary.textContent = 'Edit name';
@@ -144,7 +203,7 @@ async function show_rules() {
             button.onclick = async function () {
                 const name = action === 'Save name' ? field.value.trim() : rule.previous;
                 try {
-                    read_recipe({ version: 1, name, origin, kind: rule.kind });
+                    as_recipe(rule, origin, { name });
                     const current = (await chrome.storage.local.get(key))[key] || [];
                     for (const item of current) {
                         if (item.id === rule.id) {
@@ -163,7 +222,7 @@ async function show_rules() {
         const download = document.createElement('button');
         download.textContent = 'Download recipe';
         download.onclick = function () {
-            const data = read_recipe({ version: 1, name: rule.name, origin, kind: rule.kind });
+            const data = as_recipe(rule, origin);
             const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 4)], { type: 'application/json' }));
             const link = document.createElement('a');
             link.href = url;
@@ -208,27 +267,51 @@ show_rules();
 const file = document.getElementById('import-recipe');
 const review = document.getElementById('review');
 const apply = document.getElementById('apply-recipe');
+const preview = document.getElementById('preview');
+const cancel = document.getElementById('cancel-recipe');
+
+/*
+ * close_recipe(text) — put the recipe away; nothing of it was used
+ */
+function close_recipe(text) {
+    preview.replaceChildren();
+    apply.hidden = true;
+    cancel.hidden = true;
+    file.value = '';
+    review.textContent = text;
+}
+cancel.onclick = function () {
+    close_recipe('Nothing was changed.');
+    file.focus();
+};
 file.onchange = async function () {
     apply.hidden = true;
+    cancel.hidden = true;
+    preview.replaceChildren();
     try {
         const input = file.files[0];
         if (!input || input.size > 4096) {
             throw new Error('Choose a Moss recipe under 4 KB.');
         }
-        const recipe = read_recipe(JSON.parse(await input.text()));
+        const original = read_any_recipe(JSON.parse(await input.text()));
+        let recipe = original;
+        show_preview(preview, recipe, function (changed) { recipe = changed; });
+        cancel.hidden = false;
+        // Anyone may look. Using it takes the website itself, open in this tab.
         const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
         if (!tab.url || new URL(tab.url).origin !== recipe.origin) {
-            throw new Error('Open ' + recipe.origin + ' and choose the recipe again.');
+            review.textContent = 'This is only a sample. To use it, open ' + recipe.origin + ' and choose the recipe again.';
+            return;
         }
-        review.textContent = recipe.name + ' · ' + recipe.origin + ' · ' +
-            (recipe.kind === 'stories' ? 'Hide trending stories' : 'Hide recommended lessons');
+        review.textContent = 'This is only a sample. Chrome asks before Moss may change ' + recipe.origin + '.';
         apply.hidden = false;
         apply.onclick = async function () {
-            const reply = await chrome.runtime.sendMessage({ type: 'import', tabId: tab.id, recipe });
-            review.textContent = reply.ok ? 'Saved for this site.' : reply.message;
+            const reply = await chrome.runtime.sendMessage({ type: 'import', tabId: tab.id, recipe, original });
             if (reply.ok) {
-                apply.hidden = true;
+                close_recipe('Saved for this site.');
                 await show_rules();
+            } else {
+                review.textContent = reply.message;
             }
         };
     } catch (error) {

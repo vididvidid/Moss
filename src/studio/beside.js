@@ -54,12 +54,14 @@ export async function open_beside(id, code, address) {
 }
 
 /*
- * install_beside(host) -> { changed(before), report(), tab() } and the first look at the website
+ * install_beside(host) -> { changed(before), edited(), again(always), report(), tab() } and the first
+ * look at the website
  * struct host {
  *     id: string;  tab_id: number;
  *     code: () -> string;                 the code in the editor
  *     use_code: (code) -> Promise;        put code in the editor and save it
  *     ask: (text, send) -> void;          write a request for the AI, and send it when send is true
+ *     told: (kind, text) -> void;         what the line under the title says now
  * }
  */
 export function install_beside(host) {
@@ -67,13 +69,16 @@ export function install_beside(host) {
     let on = true;
     let turn = 0;
     let loading = false;
+    let own_load = false;  // the website is loading because this page asked for it
+    let arriving = false;  // it is loading because the person went somewhere
+    let stale = false;     // the code changed after the last look
     let seen_error = 0;
     let load_began = 0;
     let fixes = 0;
     let good = '';         // the newest code that worked here
 
     /*
-     * say(kind, text) — the line under the title; kind is 'busy' or a verdict's kind
+     * say(kind, text) — the line under the title; kind is 'busy', 'edited' or a verdict's kind
      */
     function say(kind, text) {
         $('live').dataset.kind = kind;
@@ -86,6 +91,7 @@ export function install_beside(host) {
         const facts = kind === 'busy' || outcome === null ? '' : ai_report(outcome);
         $('live-details').hidden = facts === '';
         $('live-facts').textContent = facts.split('\n').slice(1).join('\n');
+        host.told(kind, text);
     }
 
     /*
@@ -106,6 +112,7 @@ export function install_beside(host) {
         if (result.kind === 'ok') {
             good = host.code();
             fixes = 0;
+            void store.keep_worked(host.id, good);
         } else if (fixes >= MOST_FIXES && good !== '' && good !== host.code()) {
             offer(result.text + ' ' + fixes + ' fixes did not help.', 'Go back to the version that worked', async function () {
                 const before = host.code();
@@ -184,7 +191,7 @@ export function install_beside(host) {
         }
         const not_built = status.sync_status && status.sync_status.errors ? status.sync_status.errors[host.id] : undefined;
         if (not_built) {
-            outcome = { started: false, errors: [not_built], looked_for: 0, missing: [], host: new URL(tab.url).host };
+            outcome = { started: false, errors: [not_built], looked_for: 0, missing: [], kept: [], unsure: [], host: new URL(tab.url).host };
             say('error', verdict(outcome).text);
             return true;
         }
@@ -236,18 +243,29 @@ export function install_beside(host) {
     async function look(reload) {
         turn++;
         const mine = turn;
-        const since = reload ? Date.now() : load_began;
+        if (reload) {
+            load_began = Date.now();
+        }
+        const since = load_began;
         outcome = null;
         loading = true;
+        stale = false;
         show_compare();
         say('busy', 'Loading the website…');
         try {
             if (reload) {
                 await chrome.runtime.sendMessage({ type: 'sync.wait' });
+                if (mine !== turn) {
+                    return;
+                }
+                own_load = true;
                 await chrome.tabs.reload(host.tab_id);
                 await pause(150); // the tab still says "complete" for a moment
             }
             await loaded(host.tab_id);
+            if (mine === turn) {
+                own_load = false;
+            }
             const tab = await chrome.tabs.get(host.tab_id);
             if (mine !== turn) {
                 return;
@@ -271,12 +289,12 @@ export function install_beside(host) {
             }
             await pause(900); // parts of the page and mistakes can both arrive a little later
             const parts = page_parts(host.code());
-            const [found] = await chrome.scripting.executeScript({ target: { tabId: host.tab_id }, func: find_parts, args: [parts.selectors, parts.styles] });
+            const [found] = await chrome.scripting.executeScript({ target: { tabId: host.tab_id }, func: find_parts, args: [parts.selectors, parts.styles, parts.made, parts.sure] });
             const errors = await errors_since(since);
             if (mine !== turn) {
                 return;
             }
-            outcome = { started, errors, looked_for: found.result.looked_for, missing: found.result.missing, host: new URL(tab.url).host };
+            outcome = { started, errors, ...found.result, host: new URL(tab.url).host };
             const result = verdict(outcome);
             say(result.kind, result.text);
             weigh(result);
@@ -287,6 +305,7 @@ export function install_beside(host) {
             }
         } finally {
             if (mine === turn) {
+                own_load = false;
                 loading = false;
                 seen_error = Date.now();
             }
@@ -331,6 +350,55 @@ export function install_beside(host) {
         await chrome.storage.session.set({ live_off: '' });
         await store.patch_script(host.id, { enabled: true });
         await look(true);
+    }
+
+    /*
+     * edited() — what was seen before says nothing about the code as it is now
+     */
+    function edited() {
+        turn++;
+        own_load = false;
+        loading = false;
+        stale = true;
+        outcome = null;
+        if (on) {
+            say('edited', 'You changed it. Save it to see it on the website.');
+        }
+    }
+
+    /*
+     * again(always) — look once more when the last look is out of date, or always
+     */
+    async function again(always) {
+        if (stale || always) {
+            await look(true);
+        }
+    }
+
+    /*
+     * moved_on(tab_id, change) — the person went to another page, or loaded this one again. What was
+     * said about the page before goes away at once, and a look that is still running does not count.
+     */
+    function moved_on(tab_id, change) {
+        if (tab_id !== host.tab_id || own_load) {
+            return;
+        }
+        if (change.status === 'loading') {
+            load_began = Date.now();
+            arriving = true;
+            if (!stale) {
+                turn++;
+                outcome = null;
+                say('busy', 'Loading the website…');
+            }
+        } else if (change.status === 'complete' && arriving) {
+            arriving = false;
+            if (!stale) {
+                void look(false);
+            }
+        } else if (change.url !== undefined && !arriving && !stale) {
+            void look(false); // the website went to another of its pages without loading
+        }
     }
 
     /*
@@ -384,17 +452,7 @@ export function install_beside(host) {
         window.close();
     });
     chrome.storage.onChanged.addListener(late_error);
-    // Someone who follows a link still sees how the extension does on the next page.
-    chrome.tabs.onUpdated.addListener(function (tab_id, change) {
-        if (tab_id !== host.tab_id || loading) {
-            return;
-        }
-        if (change.status === 'loading') {
-            load_began = Date.now();
-        } else if (change.status === 'complete' && load_began > 0) {
-            void look(false);
-        }
-    });
+    chrome.tabs.onUpdated.addListener(moved_on);
 
     /*
      * begin() — have Moss build this extension so that it reports back, then look
@@ -407,7 +465,7 @@ export function install_beside(host) {
     }
     void begin();
     return {
-        changed,
+        changed, edited, again,
         report: function () { return outcome === null ? '' : ai_report(outcome); },
         tab: function () { return tab_site(host.tab_id); },
     };

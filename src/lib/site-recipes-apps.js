@@ -104,6 +104,7 @@ function open() {
 GM_registerMenuCommand('Record the screen', open);`;
 
 const SNAKE_CODE = `const SPEED = 8; // Steps a second when the game starts
+const SHOW_BUTTON = true; // A Play button on the page
 const SIZE = 20; // Squares across the field
 const KEYS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] };
 const CELL = 24;
@@ -116,7 +117,7 @@ function play() {
     const line = document.createElement('p');
     canvas.width = SIZE * CELL;
     canvas.height = SIZE * CELL;
-    canvas.style.cssText = 'max-width:100%;max-height:75vh;border-radius:16px;background:#12261b;cursor:pointer';
+    canvas.style.cssText = 'max-width:100%;min-height:0;border-radius:16px;background:#12261b;cursor:pointer';
     line.style.cssText = 'margin:0;font-weight:600';
     const pen = canvas.getContext('2d');
     let snake = [];
@@ -224,10 +225,13 @@ function play() {
             begin();
         }
     });
-    screen({ title: 'Snake', body: [line, canvas], on_key, on_close: function () { cancelAnimationFrame(frame); } });
+    screen({ title: 'Snake', body: [line, canvas], window: true, on_key, on_close: function () { cancelAnimationFrame(frame); } });
     frame = requestAnimationFrame(loop);
 }
 
+if (SHOW_BUTTON) {
+    screen.button('Play Snake', play);
+}
 GM_registerMenuCommand('Play Snake', play);`;
 
 export const APP_RECIPES = {
@@ -237,8 +241,8 @@ export const APP_RECIPES = {
         website: { name: 'Screen recorder', description: 'Records a tab, a window or the screen and saves the video', sites: ['all websites'], uses: ['moss/ui/panel as panel'], code: RECORDER_CODE },
     },
     snake_game: {
-        title: 'A game: Snake', note: 'Play on any page, in a screen of its own', icon: 'play', category: 'Games',
-        hint: 'Games and everything else with a large screen of its own, such as a drawing board or a dashboard.',
+        title: 'A game: Snake', note: 'Play in a window on any page', icon: 'play', category: 'Games',
+        hint: 'Games and everything else with a window of its own, such as a drawing board or a dashboard: a button on the page opens it.',
         website: { name: 'Snake', description: 'The classic game, on any page', sites: ['all websites'], uses: ['moss/ui/screen as screen'], code: SNAKE_CODE },
     },
 };

@@ -14,7 +14,7 @@ import { TARGET } from './lib/insights_target.js';
 
 const SECTIONS = ['top', 'wish', 'ideas', 'about', 'home', 'trust', 'install', 'questions', 'code', 'end'];
 const NAMES = [
-    ['#power', 'try_switch'], ['#export button', 'try_download'], ['#download', 'get_moss'], ['#copy', 'copy_address'], ['#send', 'send_to_computer'], ['#next', 'make_more'], ['#yours', 'yours'],
+    ['#view button', 'try_switch'], ['#make', 'try_download'], ['#download', 'get_moss'], ['#copy', 'copy_address'], ['.send', 'send_to_computer'], ['#next', 'make_more'], ['#yours', 'yours'],
     ['.button[href="#install"]', 'go_to_install'], ['a[href*="github.com"]', 'github_link'], ['nav a', 'menu'],
 ];
 const on = location.hostname === 'vididvidid.github.io' && !navigator.webdriver &&

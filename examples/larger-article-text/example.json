@@ -1,0 +1,24 @@
+{
+    "version": 1,
+    "author": "Moss contributors",
+    "license": "MIT",
+    "release": "0.2.4",
+    "maintainer": "Not named yet",
+    "review_by": "2027-04-01",
+    "review": null,
+    "name": "Larger article text",
+    "purpose": "Read one website more easily.",
+    "scope": [
+        "https://www.example.com/*"
+    ],
+    "action": "Sets the paragraphs of a plain article to 22 pixels.",
+    "fixture": "tests/fixtures/articles.mjs",
+    "adjust": "The size: 18, 22 or 26",
+    "restore": "Stop it in the toolbar icon. The text goes back at once.",
+    "limits": [
+        "Only pages with one article straight inside the main part.",
+        "Not pages with a form, a button or an alert in the article."
+    ],
+    "code": "larger-article-text.moss",
+    "sha256": "847ed5e1959d66504a8fd2fbde3d160732a7201ac081759421f551e72d557ec5"
+}

@@ -126,6 +126,40 @@ test('update decisions: current, update, local edits, @version rule', async func
     await assert.rejects(check_for_update(s, opts), /404.*token/);
 });
 
+test('an update that wants more access waits for a person', async function () {
+    const url = 'https://example.com/a.user.js';
+    /*
+     * code(version, lines) -> a small userscript with these header lines
+     */
+    const code = function (version, lines) {
+        return '// ==UserScript==\n// @name A\n// @version ' + version + '\n// ' + lines.join('\n// ') + '\n// ==/UserScript==\na();\n';
+    };
+    const first = code('1.0', ['@match https://a.example/*', '@exclude https://a.example/pay*', '@connect a.example', '@grant GM_setValue']);
+    const cases = [
+        [['@match https://a.example/*', '@exclude https://a.example/pay*', '@connect a.example', '@grant GM_setValue'], []],
+        [['@match https://a.example/*', '@exclude https://a.example/pay*', '@grant none'], []],
+        [['@match *://*/*', '@exclude https://a.example/pay*'], ['runs on *://*/*']],
+        [['@match https://a.example/*'], ['no longer stays away from https://a.example/pay*']],
+        [['@match https://a.example/*', '@exclude https://a.example/pay*', '@connect b.example', '@grant GM_download'], ['contacts b.example', 'uses GM_download']],
+    ];
+    for (const from_header of [false, true]) {
+        for (const [lines, wants] of cases) {
+            const files = { [url]: code('1.1', lines) };
+            const options = { settings: { 'update.header_urls': true }, fetch_impl: server(files).fetch_impl };
+            const here = from_header ? first.replace('// @version', '// @updateURL ' + url + '\n// @downloadURL ' + url + '\n// @version') : first;
+            const script = { id: 's', code: here, source: from_header ? null : await source_create(url, 'a', here, {}) };
+            for (const manual of [false, true]) {
+                const check = await check_for_update(script, { ...options, manual });
+                assert.deepEqual([check.status, check.access], [wants.length > 0 ? 'new-access' : 'update', wants], lines.join());
+            }
+        }
+    }
+    const wide = code('1.0', ['@match *://*/*']);
+    const script = { id: 's', code: wide, source: await source_create(url, 'a', wide, {}) };
+    const narrower = await check_for_update(script, { fetch_impl: server({ [url]: code('1.1', ['@match https://a.example/*']) }).fetch_impl });
+    assert.equal(narrower.status, 'update', 'fewer websites need no question');
+});
+
 test('version comparison', function () {
     assert.equal(compare_versions('1.10.0', '1.9.9'), 1);
     assert.equal(compare_versions('2.0', '2.0.0'), 0);
