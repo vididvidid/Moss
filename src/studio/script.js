@@ -30,7 +30,9 @@ import { module_template, template } from '../workspace/new_code.js';
 import { install_ai } from './ai_ui.js';
 import { install_beside, open_beside } from './beside.js';
 import { install_page_blocks } from './page_blocks_ui.js';
-import { install_panel_bar, remember_site } from './panel_bar.js';
+import { forget_made, made_here, remember_made } from './just_made.js';
+import { install_panel_bar, open_new, remember_site } from './panel_bar.js';
+import { new_page } from './side_panel.js';
 import { check_code } from './check_code.js';
 import { colors_in, swap_color } from '../lib/code_colors.js';
 import { change_value, values_in } from '../lib/code_values.js';
@@ -769,6 +771,66 @@ function show_values() {
 }
 
 /*
+ * ask_keep(name) -> 'keep', 'remove' or 'stay', as the person answers
+ */
+function ask_keep(name) {
+    const dialog = $('back-dialog');
+    $('back-title').textContent = 'Keep “' + name + '”?';
+    $('back-text').textContent = 'You find it under Extensions when you keep it.' + (app.settings['general.trash'] ? ' A removed one waits in the trash, in Settings.' : '');
+    return new Promise(function (resolve) {
+        // Not the close event: it comes late, and could answer the next question.
+        dialog.querySelector('form').onsubmit = function (event) { resolve(event.submitter.value); };
+        dialog.oncancel = function () { resolve('stay'); };
+        dialog.showModal();
+    });
+}
+
+/*
+ * go_back(tab_id) — to the New screen when this extension was just made there, otherwise to
+ * Extensions. One that is still empty goes; about any other the person decides. tab_id: the website
+ * this page is beside, or 0
+ */
+async function go_back(tab_id) {
+    if (page_blocks !== null) {
+        await page_blocks.stop_picking();
+    }
+    const made = app.sel.kind === 'script' ? made_here(app.sel.id) : null;
+    if (made === null) {
+        location.href = '../dashboard/index.html';
+        return;
+    }
+    const s = current();
+    const choice = made.empty && $('code').value === made.code ? 'remove' : await ask_keep(parse_meta(s.code).meta.name);
+    if (choice === 'stay') {
+        return;
+    }
+    if (choice === 'keep' && app.dirty) {
+        await save();
+        if (app.dirty) {
+            return; // it says what is wrong with the code
+        }
+    }
+    if (choice === 'remove') {
+        app.dirty = false;
+        await (app.settings['general.trash'] ? store.trash_script(s.id) : store.remove_script(s.id));
+        await chrome.runtime.sendMessage({ type: 'sync.wait' });
+    }
+    forget_made();
+    if (tab_id === 0) {
+        const address = site_address(s.code);
+        location.href = 'index.html?step=site&new=' + encodeURIComponent(address ? new URL(address).origin : '');
+        return;
+    }
+    const tab = await chrome.tabs.get(tab_id);
+    if (choice === 'remove') {
+        await chrome.tabs.reload(tab_id); // the website as it was
+    }
+    // Chrome opens this address when the person comes back to the website's tab.
+    await chrome.sidePanel.setOptions({ tabId: tab_id, path: 'src/studio/' + new_page(tab.url || '').address + '&tab=' + tab_id, enabled: true });
+    await open_new();
+}
+
+/*
  * install_code_ai(tab_id) — the same Build with AI card as the visual editor, for changes to this
  * code. tab_id: the website this page is beside, or 0
  */
@@ -838,6 +900,7 @@ async function install_code_ai(tab_id) {
     show_change = beside.changed;
     $('tabs').querySelector('[data-tab=basics]').textContent = 'Live';
     $('tabs').append($('save'));
+    $('tabs').prepend($('go-back')); // the header does not show there
     page_blocks = install_page_blocks({ tab_id, code: host.code, set_code: replace_code, show: function () { return save_and_show(true); } });
     if (!$('blocks-tab').hidden && START_WITH_BLOCKS) {
         app.tab = 'blocks';
@@ -1000,6 +1063,9 @@ async function main() {
         }
     };
     wire();
+    $('go-back').addEventListener('click', function () {
+        go_back(Number(new URLSearchParams(location.search).get('tab')) || 0).catch(function (error) { toast(error.message, 'error'); });
+    });
     await load_all();
     await load_status();
     $('off-banner').hidden = app.enabled;
@@ -1010,6 +1076,7 @@ async function main() {
         app.tab = 'code';
         await create_script(template(/^https?:\/\/[^/\s]+$/i.test(site) ? site : ''));
         const tab_id = Number(params.get('tab')) || 0;
+        remember_made(app.sel.id, current().code, true);
         if (tab_id !== 0) {
             app.scripts[app.sel.id] = await store.patch_script(app.sel.id, { enabled: true }); // next to its website it shows at once
         }

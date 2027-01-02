@@ -9,7 +9,6 @@ import { styles_in } from '../lib/live_check.js';
 import { copy_page, look_only, still_page } from '../lib/site_snapshot.js';
 import { sources_create } from '../lib/sources.js';
 
-const SHAPE = 10 / 16;
 const SETTLE = 500; // wait this long after the last change to the code before it runs again
 
 /*
@@ -72,12 +71,12 @@ export function make_look(root) {
     let timer = 0;
 
     /*
-     * fit() — show the website at the width it has in its tab, made smaller
+     * fit() — show the website at the width it has in its tab, made smaller. The height of view comes
+     * from its style: set here, it would call this again, and Chrome reports that as an error
      */
     function fit() {
         const scale = view.clientWidth / width;
         if (scale > 0) {
-            view.style.height = Math.round(view.clientWidth * SHAPE) + 'px';
             for (const part of [frame, layer]) {
                 part.style.width = width + 'px';
                 part.style.height = Math.round(view.clientHeight / scale) + 'px'; // the dialog may make it less tall

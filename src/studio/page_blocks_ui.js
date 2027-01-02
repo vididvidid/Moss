@@ -40,6 +40,7 @@ export function install_page_blocks(host) {
     let stacks = [];
     let active = 0;      // the event that a pressed block goes to
     let picking = false;
+    let stopped = false; // the person gave up picking before the website was ready
     let follows = false; // the line beside Try it says what was seen on the website
     let waits = false;   // the last look found a change that waits for its part
     let weak = null;     // { piece, selector, tried }: a part that cannot be remembered
@@ -172,7 +173,9 @@ export function install_page_blocks(host) {
             return;
         }
         picking = true;
+        stopped = false;
         follows = false;
+        $('blocks-stop').hidden = false;
         await drop_weak();
         draw();
         say('Waiting for the website…');
@@ -180,6 +183,10 @@ export function install_page_blocks(host) {
             // A page that is still loading would take the pointer away with it.
             for (let i = 0; i < MOST_WAITS && $('live').dataset.kind === 'busy'; i++) {
                 await new Promise(function (resolve) { setTimeout(resolve, 100); });
+            }
+            if (stopped) {
+                say('');
+                return;
             }
             say('Now press that part on the website.');
             const part = await in_page(pick_part, []);
@@ -195,6 +202,17 @@ export function install_page_blocks(host) {
             say('This page cannot be pointed at. Load it again, then try once more.');
         } finally {
             picking = false;
+            $('blocks-stop').hidden = true;
+        }
+    }
+
+    /*
+     * stop_picking() — give up pointing at the website, as the Escape key does there
+     */
+    async function stop_picking() {
+        if (picking) {
+            stopped = true;
+            await in_page(function () { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })); }, []).catch(function () {});
         }
     }
 
@@ -437,8 +455,9 @@ export function install_page_blocks(host) {
         await host.show();
     }
     $('blocks-try').addEventListener('click', show_now);
+    $('blocks-stop').addEventListener('click', stop_picking);
     $('blocks-again').addEventListener('click', commit);
     $('blocks-again').addEventListener('click', refresh);
     refresh();
-    return { refresh, told };
+    return { refresh, told, stop_picking };
 }

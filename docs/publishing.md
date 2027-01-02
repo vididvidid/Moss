@@ -11,15 +11,40 @@
 
 Store description:
 
-> **Make the web yours.**
+> Make the web yours.
 >
-> Every day you use websites somebody else designed, for somebody else. With Moss you change that. Say what you want, and your browser does it.
+> Every day you use websites somebody else designed, for somebody else. With Moss you change that. Build your own browser extension in three steps, without code.
 >
-> 1. **Make.** Change a website, build a small tool, or describe it to your own AI.
-> 2. **Use.** Switch it on and see it work.
-> 3. **Export.** Download it as an extension of its own, and share it.
+> 1. Make. Change a website, build a small tool, or describe it to your own AI.
+> 2. Use. Switch it on and see it work.
+> 3. Export. Download it as an extension of its own, and share it.
 >
-> Dark mode, fewer ads, notes on a page, your own charts on a website: start from a ready-made one or from an empty page. You see what each extension may do before you use it.
+> Work right beside the website
+> Moss opens in Chrome's side panel. You change something, and the page next to it shows it at once. Not happy? Show the original again with one press.
+>
+> What you can make
+> - Larger text in the articles of one website
+> - Dark mode for a website that has none
+> - Pages without the parts that distract you
+> - Notes that stay with a page
+> - Small tools in the toolbar or the side panel
+>
+> Start from a ready-made one, or from an empty page. You can also put blocks together, which is new and still experimental.
+>
+> If you write code
+> - Run your userscripts, and export any of them as a standalone extension
+> - An export asks only for the access it uses
+> - Open source under the MIT license
+>
+> You stay in control
+> - Before you add an extension, Moss shows the websites and access it needs
+> - When an update of an extension wants more access, it waits for your yes
+> - Your extensions and their data stay on your computer. No account, no ads
+> - Reports that help improve Moss are off unless you say yes
+>
+> After installing, open Moss's details in Chrome and turn on "Allow User Scripts". Chrome asks for this once, for every tool of this kind.
+>
+> Moss needs Chrome on a computer. It can't change Chrome's own pages or the Chrome Web Store.
 
 ## First upload
 
@@ -61,7 +86,7 @@ A day is sent the day after, once the person's Chrome is open. Days are not link
 
 ## Before a release
 
-- Compare the store form, pictures and description with the version you upload. On 2 January 2027 the folder `store/` beside this checkout still held packages of 0.2.1 and 0.2.2, while the code was at 0.2.4. See the [build record](verification/distribution.md#which-build-is-which).
+- Compare the store's text, pictures and privacy answers with the version you upload. `xvfb-run -a node tools/store-pictures.mjs <folder>` makes the screenshots and the large tile from this version, without the internet. They are uploaded by hand.
 - Run the checks in the [rebuild record](verification/rebuild.md) in a new folder.
 - A release, a store upload, a post and a pilot each need a person's yes. No check gives it.
 

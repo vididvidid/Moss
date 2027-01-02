@@ -15,6 +15,7 @@
     "test:live": "xvfb-run -a node tools/live-smoke.mjs",
     "test:look": "xvfb-run -a node tools/look-smoke.mjs",
     "test:beside": "xvfb-run -a node tools/beside-smoke.mjs",
+    "test:back": "xvfb-run -a node tools/back-smoke.mjs",
     "test:wanted": "xvfb-run -a node tools/wanted-smoke.mjs",
     "test:sites": "xvfb-run -a node tools/sites-demo.mjs",
     "test:library": "xvfb-run -a node tools/library-smoke.mjs",

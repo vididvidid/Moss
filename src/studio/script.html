@@ -22,6 +22,7 @@
   <header>
     <a class="brand" href="../dashboard/index.html" aria-label="Back to your extensions"><img width="32" height="32" alt="" src="../../icons/moss.svg"><span class="brand-wordmark" data-wordmark>Moss</span> <span class="brand-sub">Studio</span></a>
     <div class="projects">
+      <button id="go-back" class="round" type="button" aria-label="Back" title="Back" data-glyph="previous"></button>
       <select id="project" aria-label="Extension"></select>
       <a class="round" href="index.html?new=" aria-label="New extension" title="New extension" data-glyph="plus"></a>
     </div>
@@ -114,7 +115,7 @@
     </div>
     <div class="pane scroll" data-pane="blocks" hidden>
       <div id="blocks-work">
-        <div id="blocks-bar"><button class="btn primary" id="blocks-try" type="button">Try it</button><p id="blocks-say" role="status"></p></div>
+        <div id="blocks-bar"><button class="btn primary" id="blocks-try" type="button">Try it</button><button class="btn" id="blocks-stop" type="button" hidden>Cancel</button><p id="blocks-say" role="status"></p></div>
         <div id="blocks-stacks"></div>
         <div id="blocks-palette"></div>
       </div>
@@ -142,6 +143,15 @@
     </div>
     <div class="problems" id="problems" role="status"></div>
   </main>
+  <dialog id="back-dialog" class="studio-dialog" aria-labelledby="back-title">
+    <h2 id="back-title"></h2>
+    <p id="back-text"></p>
+    <form method="dialog" class="buttons">
+      <button class="btn primary" value="keep">Keep it</button>
+      <button class="btn danger" value="remove">Remove it</button>
+      <button class="btn ghost" value="stay">Cancel</button>
+    </form>
+  </dialog>
   <dialog id="earlier-dialog" class="studio-dialog">
     <h2>Earlier versions</h2>
     <p class="hint">Moss keeps the last 20. Bringing one back keeps the version you have now too.</p>

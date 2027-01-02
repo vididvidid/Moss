@@ -108,9 +108,12 @@ soon as it is pasted. If one is really broken, a note for the chat is copied for
 Open a website, press the Moss icon and choose **New extension**. Studio opens in Chrome's side
 panel, next to that website, and the website stays in view the whole time:
 
-1. Say what you want in your own words, pick a ready-made change, or choose **Write code**.
+1. Write what you want in your own words, pick a ready-made change, or choose **Write code**.
 2. The website changes at once. Moss says whether it works there.
 3. Ask for another change, or open the **Code** tab, edit it and press **Save**.
+
+The arrow at the top goes back to the choices. Moss asks whether to keep what you just made; an
+extension that is still empty goes by itself.
 
 If two fixes by the AI do not help, Moss offers the last version that worked. **Edit** in the
 popup opens an extension the same way when it runs on the website you are on.

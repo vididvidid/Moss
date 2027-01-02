@@ -180,11 +180,22 @@ try {
 
     // In words, with an AI.
     panel = await new_beside(site);
+    await panel.run('window.found = []; window.addEventListener("error", function (event) { window.found.push(event.message); })');
     await panel.run('document.querySelector(".new-card.is-other").click()');
     await panel.run('document.querySelector("#new-request").value = "Show the price in red"');
     await panel.run('document.querySelector("#new-describe button").click()');
     await panel.until('document.querySelector("#ai-review").open', 'The AI answered');
+    await panel.until('document.querySelector("#ai-review .look-view") !== null && document.querySelector("#ai-review .look-view").clientHeight > 50', 'The website shows in the answer');
+    await site.waitForTimeout(600);
     await panel.shot('beside-review');
+    // The panel made narrower and wider again, as by dragging its edge.
+    for (const width of ['280px', '310px', '']) {
+        await panel.run('document.querySelector("#ai-review").style.width = "' + width + '"');
+        await site.waitForTimeout(250);
+        const [wide, tall] = await panel.run('(function (view) { return [view.offsetWidth, view.offsetHeight]; })(document.querySelector("#ai-review .look-view"))');
+        assert.ok(Math.abs(tall - wide * 10 / 16) < 3, 'the picture keeps its shape: ' + wide + ' by ' + tall);
+    }
+    assert.deepEqual(await panel.run('window.found'), [], 'Chrome has nothing to list under Errors');
     await panel.run('document.querySelector("#ai-accept").click()');
     await panel.until(LIVE + ' === "ok"', 'What the AI made is on and works');
     assert.equal(await site.evaluate(function () { return getComputedStyle(document.querySelector('.cost')).color; }), 'rgb(200, 0, 0)');

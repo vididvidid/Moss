@@ -86,7 +86,6 @@ try {
         await page.screenshot({ path: join(process.env.MOSS_SHOTS, 'ideas.png') });
     }
     await page.locator('#new-back').click();
-    await page.locator('[data-go=site]').click();
     await page.locator('[data-recipe=save_table]').click();
     await page.waitForURL(/script\.html\?id=/);
     await page.waitForFunction(function () { return document.querySelector('#code').value !== ''; });

@@ -66,6 +66,7 @@ jobs:
           - { name: live, script: live-smoke }
           - { name: look, script: look-smoke }
           - { name: beside, script: beside-smoke }
+          - { name: back, script: back-smoke }
           - { name: wanted, script: wanted-smoke }
           - { name: targets, script: targets-smoke }
           - { name: website, script: site-smoke }

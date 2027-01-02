@@ -20,6 +20,7 @@ import { compile_recipe } from '../lib/studio-recipe.js';
 import { read_recipe } from '../../personal/recipe.js';
 import { install_studio_in_moss, load_studio_apps } from '../lib/studio-moss.js';
 import { slugify } from '../lib/bundler.js';
+import { remember_made } from './just_made.js';
 import { add_project, MAX_PROJECTS, PROJECT_ACTIVE, PROJECT_STORAGE, project_ids, project_key, remove_project } from '../lib/studio-projects.js';
 import { install_detail } from './detail.js';
 import { install_icon } from './icon_ui.js';
@@ -36,7 +37,7 @@ import { init_theme } from '../lib/theme.js';
 import { install_watch } from '../lib/watch.js';
 import { request_permissions_for } from '../lib/permissions.js';
 import { parse_meta } from '../lib/meta.js';
-import { install_panel_bar } from './panel_bar.js';
+import { install_panel_bar, open_new } from './panel_bar.js';
 import { new_blocks, new_reading } from '../lib/page_blocks.js';
 import { with_icons } from '../lib/app_icon.js';
 import { load_looks, seed_for } from '../lib/extensions_list.js';
@@ -1003,15 +1004,50 @@ function create_project(starter, site) {
     render_preview();
 }
 
+let came = null; // what the New window just made: { id, prior, source, site, step }
+
 /*
- * open_code(code, view) — save a website extension and open it, on the Blocks tab for '&blocks': switched off in the code editor, or
- * switched on next to its website when this is the side panel
+ * create_from_new(starter, site, step) — create_project, and remember the way back
  */
-async function open_code(code, view = '') {
+function create_from_new(starter, site, step) {
+    const prior = project_id;
+    create_project(starter, site);
+    came = { id: project_id, prior, source: JSON.stringify(draft), site, step };
+}
+
+/*
+ * go_back() — to the New window when the open draft was just made there, otherwise to Extensions. A
+ * draft that nobody changed has done its job, so it goes; any other stays in Extensions.
+ */
+function go_back() {
+    const building = document.querySelector('.is-building') !== null;
+    if (building && panel_tab === 0 && !confirm('The AI is still writing. Go back and lose its answer?')) {
+        return; // in the side panel Chrome asks this itself
+    }
+    const made = came !== null && came.id === project_id ? came : null;
+    if (made !== null && !building && JSON.stringify(draft) === made.source) {
+        switch_project(made.prior);
+        remove_project(made.id);
+    }
+    if (panel_tab !== 0) {
+        void open_new();
+    } else if (made !== null) {
+        location.href = 'index.html?new=' + encodeURIComponent(made.site) + '&step=' + made.step;
+    } else {
+        location.href = '../dashboard/index.html';
+    }
+}
+
+/*
+ * open_code(code, view, empty) — save a website extension and open it, on the Blocks tab for '&blocks': switched off in the code editor, or
+ * switched on next to its website when this is the side panel. empty: it does nothing yet
+ */
+async function open_code(code, view = '', empty = false) {
     if (panel_tab !== 0) {
         await request_permissions_for(code); // first await: keeps the press
     }
     const script = await put_script({ id: new_id(), code, enabled: panel_tab !== 0 && !export_only(code), created_at: Date.now() });
+    remember_made(script.id, script.code, empty);
     const page = 'script.html?id=' + encodeURIComponent(script.id);
     if (panel_tab !== 0 && parse_meta(code).meta.sandbox === 'extension') {
         // It works in the background, so this website has nothing to show. Studio has all of it.
@@ -1922,9 +1958,9 @@ function start() {
     });
     const starts = install_new({
         beside: panel_tab,
-        create: create_project,
+        create: create_from_new,
         create_site: function (recipe, site) { return open_code(recipe_code(recipe, site)); },
-        create_blocks: function (name) { void open_code(new_blocks(name), '&blocks'); },
+        create_blocks: function (name) { void open_code(new_blocks(name), '&blocks', true); },
         create_reading: function (preset) { return open_code(new_reading(preset), '&blocks'); },
         describe: function (text) {
             by_id('ai-request').value = text;
@@ -1934,6 +1970,7 @@ function start() {
         },
     });
     by_id('new-project').addEventListener('click', function () { starts.open(''); });
+    by_id('go-back').addEventListener('click', go_back);
     window.addEventListener('storage', function (event) {
         if (event.key === project_key(project_id) && event.newValue !== saved_source) {
             by_id('save-state').textContent = 'Changed in another tab. Download source before reopening.';
@@ -2010,6 +2047,9 @@ function start() {
     install_groups();
     refresh();
     document.body.classList.toggle('beside', panel_tab !== 0);
+    if (panel_tab !== 0) {
+        document.querySelector('main').prepend(by_id('go-back')); // the header does not show there
+    }
     const params = new URLSearchParams(location.search);
     const requested_project = params.get('project');
     if (requested_project) {
@@ -2029,7 +2069,7 @@ function start() {
         if (panel_tab === 0) {
             history.replaceState(null, '', location.pathname);
         }
-        starts.open(params.get('new'));
+        starts.open(params.get('new'), params.get('step'));
     } else if (params.has('ai')) {
         history.replaceState(null, '', location.pathname);
         by_id('ai-connection').click();

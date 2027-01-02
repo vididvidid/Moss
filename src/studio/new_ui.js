@@ -61,8 +61,9 @@ function by_id(id) {
 }
 
 /*
- * install_new(host) -> { open(site) }
- *   host.create(starter, site): make the project; host.describe(text): hand it to the AI
+ * install_new(host) -> { open(site, step) }
+ *   host.create(starter, site, step): make the project; step: the question it was made from
+ *   host.describe(text): hand it to the AI
  *   host.create_site(recipe, site): make an extension that changes a website
  *   host.create_blocks(name): make one with blocks for that website; only beside a website
  *   host.create_reading(preset): make the reading preset (lib/reading_preset.js) for that website
@@ -73,13 +74,14 @@ export function install_new(host) {
     let site = '';
     let goal = '';
     let first = 'start';
+    let trail = []; // the questions so far, the one that shows last
 
     /*
      * begin(starter) -> true once the new project is open
      */
     function begin(starter) {
         try {
-            host.create(starter, site);
+            host.create(starter, site, trail[trail.length - 1]);
             dialog.close();
             return true;
         } catch (error) {
@@ -136,8 +138,8 @@ export function install_new(host) {
             const recipe = RECIPES[id];
             add_card('new-sites', recipe.title, recipe.note, recipe.icon, function () { void begin_site(id); }).dataset.recipe = id;
         }
-        const own = add_card('new-sites', host.beside ? 'Say it in your words' : 'Something else',
-            host.beside ? 'An AI builds it for this website' : 'Say it in your words to an AI', 'plus', function () { go('describe'); });
+        const own = add_card('new-sites', host.beside ? 'Write it in your words' : 'Something else',
+            host.beside ? 'An AI builds it for this website' : 'Write it in your words, and an AI builds it', 'plus', function () { go('describe'); });
         own.classList.add('is-other');
         if (host.beside) {
             const blocks = add_card('new-sites', 'Build with blocks', 'Experimental. No AI and no code', 'blocks', function () { host.create_blocks(new URL(site).hostname); });
@@ -152,14 +154,22 @@ export function install_new(host) {
     }
 
     /*
-     * go(step) — show one question
+     * go(step) — on to this question
      */
     function go(step) {
+        trail.push(step);
+        show(step);
+    }
+
+    /*
+     * show(step) — show one question
+     */
+    function show(step) {
         for (const part of dialog.querySelectorAll('[data-step]')) {
             part.hidden = part.dataset.step !== step;
         }
         by_id('new-title').textContent = host.beside && step === 'site' ? 'Change ' + new URL(site).host : STEP_TITLES[step];
-        by_id('new-back').hidden = step === first;
+        by_id('new-back').hidden = trail.length < 2;
         by_id('new-own').hidden = step !== first;
         by_id('new-problem').textContent = '';
         if (step === 'reading') {
@@ -175,7 +185,10 @@ export function install_new(host) {
     for (const button of dialog.querySelectorAll('[data-go]')) {
         button.addEventListener('click', function () { go(button.dataset.go); });
     }
-    by_id('new-back').addEventListener('click', function () { go(first); });
+    by_id('new-back').addEventListener('click', function () {
+        trail.pop();
+        show(trail[trail.length - 1]);
+    });
     for (const { id, title } of [{ id: '', title: 'Popular' }, ...GOALS]) {
         const button = document.createElement('button');
         button.type = 'button';
@@ -258,9 +271,9 @@ export function install_new(host) {
     });
 
     /*
-     * open(address) — show the choices, optionally for one website
+     * open(address, step) — show the choices, optionally for one website and at a later question
      */
-    function open(address) {
+    function open(address, step) {
         site = /^https?:\/\/[a-z0-9][a-z0-9.-]*(:[0-9]+)?$/i.test(address) ? address : '';
         by_id('new-address').value = site ? new URL(site).host : '';
         by_id('new-where-problem').textContent = '';
@@ -283,7 +296,11 @@ export function install_new(host) {
         } else {
             dialog.showModal();
         }
+        trail = [];
         go(first);
+        if (!host.beside && ['site', 'tool', 'describe'].includes(step)) {
+            go(step);
+        }
     }
     return { open };
 }
